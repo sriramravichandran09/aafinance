@@ -7,7 +7,7 @@ const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov
 const MONTHS_FULL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const NOW = new Date();
 const SK = "aaFam6", CK = "aaFamCfg6", CATK = "aaFamCats6", PK = "aaFamPort6", LIMK = "aaFamLims6", FXK = "aaFamFx6", THEME_K = "aaFamTheme";
-const APP_VERSION = "2026.04.16.1112";
+const APP_VERSION = "2026.04.16.1120";
 
 const THEME_CSS = {
   dark: `:root{
@@ -20,7 +20,9 @@ const THEME_CSS = {
     --aa-yr:linear-gradient(135deg,#0d1228,#111428,#0a0f24);
     --aa-port:linear-gradient(135deg,#0d1528,#0a1a2e);
     --aa-sheet-row:rgba(255,255,255,.04);
-    --aa-acc-earn:#00e5a0;--aa-acc-exp:#ff5f72;--aa-acc-inv:#4d9fff;}`,
+    --aa-acc-earn:#00e5a0;--aa-acc-exp:#ff5f72;--aa-acc-inv:#4d9fff;
+    --aa-odk2:rgba(232,234,246,.55);--aa-odk3:rgba(232,234,246,.35);--aa-odk4:rgba(232,234,246,.22);
+    --aa-odk-card:rgba(255,255,255,.05);--aa-odk-border:rgba(255,255,255,.06);}`,
   light: `:root{
     --aa-bg:#f0f2f8;--aa-bg2:#e2e6f4;--aa-bg3:#eaecf5;
     --aa-card:rgba(255,255,255,.9);--aa-card2:rgba(255,255,255,.7);
@@ -31,7 +33,9 @@ const THEME_CSS = {
     --aa-yr:linear-gradient(135deg,#111c52,#141f5c,#0f1848);
     --aa-port:linear-gradient(135deg,#0a1e4a,#091840);
     --aa-sheet-row:rgba(0,0,0,.03);
-    --aa-acc-earn:#007a4d;--aa-acc-exp:#c82d42;--aa-acc-inv:#1252b5;}`
+    --aa-acc-earn:#007a4d;--aa-acc-exp:#c82d42;--aa-acc-inv:#1252b5;
+    --aa-odk2:rgba(255,255,255,.72);--aa-odk3:rgba(255,255,255,.52);--aa-odk4:rgba(255,255,255,.38);
+    --aa-odk-card:rgba(255,255,255,.1);--aa-odk-border:rgba(255,255,255,.14);}`
 };
 const SESSION_KEY   = "aaFamSess";
 const BIO_CRED_KEY  = "aaFamBioCred";
@@ -517,17 +521,17 @@ function HomeTab({ data, cats, yr, mo, cadInr, portSum, showInr, onGoTab }) {
       {/* Hero */}
       <div style={{ background:"var(--aa-hero)", border:"1px solid rgba(0,229,160,.1)", borderRadius:18, padding:18, marginBottom:12, position:"relative", overflow:"hidden" }}>
         <div style={{ position:"absolute", top:-30, right:-30, width:120, height:120, background:"radial-gradient(circle,rgba(0,229,160,.08) 0%,transparent 70%)", pointerEvents:"none" }} />
-        <div style={{ fontSize:10, fontWeight:700, letterSpacing:1.5, textTransform:"uppercase", color:"var(--aa-text3)", marginBottom:3 }}>Cash Balance — {MONTHS_FULL[mo]} {yr}</div>
+        <div style={{ fontSize:10, fontWeight:700, letterSpacing:1.5, textTransform:"uppercase", color:"var(--aa-odk3)", marginBottom:3 }}>Cash Balance — {MONTHS_FULL[mo]} {yr}</div>
         <div style={{ fontSize:32, fontWeight:800, fontFamily:"monospace", letterSpacing:-1, color: cash >= 0 ? "#00e5a0" : "#ff5f72" }}>{fC(cash)}</div>
-        {showInr && cadInr && <div style={{ fontSize:11, color:"var(--aa-text2)", fontFamily:"monospace", marginTop:2 }}>{fI(cash, cadInr)}</div>}
+        {showInr && cadInr && <div style={{ fontSize:11, color:"var(--aa-odk2)", fontFamily:"monospace", marginTop:2 }}>{fI(cash, cadInr)}</div>}
         {chg !== null && <div style={{ fontSize:11, fontFamily:"monospace", color: parseFloat(chg)>=0?"#00e5a0":"#ff5f72", marginTop:3 }}>{parseFloat(chg)>=0?"↑":"↓"} {Math.abs(chg)}% vs {MONTHS[prevMo]}</div>}
         <div style={{ display:"flex", gap:8, marginTop:14 }}>
           {[["Income", earn, "#00e5a0", null], ["Expense", exp, "#ff5f72", ep+"%"], ["Invested", inv, "#4d9fff", ip+"%"]].map(([l,v,c,p]) => (
-            <div key={l} style={{ flex:1, background:"var(--aa-card2)", borderRadius:10, padding:"9px 10px", border:"1px solid rgba(255,255,255,.04)" }}>
-              <div style={{ fontSize:9, fontWeight:700, letterSpacing:.7, textTransform:"uppercase", color:"var(--aa-text3)", marginBottom:2 }}>{l}</div>
+            <div key={l} style={{ flex:1, background:"var(--aa-odk-card)", borderRadius:10, padding:"9px 10px", border:"1px solid var(--aa-odk-border)" }}>
+              <div style={{ fontSize:9, fontWeight:700, letterSpacing:.7, textTransform:"uppercase", color:"var(--aa-odk3)", marginBottom:2 }}>{l}</div>
               <div style={{ fontSize:13, fontWeight:700, fontFamily:"monospace", color:c }}>{fS(v)}</div>
               {p && <div style={{ fontSize:9, fontWeight:700, fontFamily:"monospace", color:c, opacity:.75 }}>{p}</div>}
-              {showInr && cadInr && <div style={{ fontSize:9, color:"var(--aa-text4)", fontFamily:"monospace" }}>{fI(v, cadInr)}</div>}
+              {showInr && cadInr && <div style={{ fontSize:9, color:"var(--aa-odk4)", fontFamily:"monospace" }}>{fI(v, cadInr)}</div>}
             </div>
           ))}
         </div>
@@ -538,24 +542,24 @@ function HomeTab({ data, cats, yr, mo, cadInr, portSum, showInr, onGoTab }) {
         <div>
           <div style={{ fontSize:9, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color:"rgba(77,159,255,.65)", marginBottom:2 }}>Portfolio Market Value</div>
           <div style={{ fontSize:20, fontWeight:800, fontFamily:"monospace", color:"#4d9fff" }}>{fC(mv)}</div>
-          {showInr && cadInr && <div style={{ fontSize:10, color:"var(--aa-text2)", fontFamily:"monospace" }}>{fI(mv, cadInr)}</div>}
+          {showInr && cadInr && <div style={{ fontSize:10, color:"var(--aa-odk2)", fontFamily:"monospace" }}>{fI(mv, cadInr)}</div>}
         </div>
         <div style={{ textAlign:"right" }}>
           <div style={{ fontSize:22, fontWeight:800, fontFamily:"monospace", color: profit>=0?"#00e5a0":"#ff5f72" }}>{profit>=0?"+":""}{pct.toFixed(1)}%</div>
           <div style={{ fontSize:11, fontFamily:"monospace", color: profit>=0?"#00e5a0":"#ff5f72" }}>{profit>=0?"+":""}{fS(profit)}</div>
-          <div style={{ fontSize:9, color:"var(--aa-text3)", marginTop:2 }}>Overall P&amp;L · tap for detail</div>
+          <div style={{ fontSize:9, color:"var(--aa-odk3)", marginTop:2 }}>Overall P&amp;L · tap for detail</div>
         </div>
       </div>
 
       {/* Yearly Summary */}
       <div style={{ background:"var(--aa-yr)", border:"1px solid rgba(77,159,255,.13)", borderRadius:18, padding:18, marginBottom:12, position:"relative", overflow:"hidden" }}>
         <div style={{ position:"absolute", top:-30, right:-30, width:120, height:120, background:"radial-gradient(circle,rgba(77,159,255,.07) 0%,transparent 70%)", pointerEvents:"none" }} />
-        <div style={{ fontSize:10, fontWeight:700, letterSpacing:1.5, textTransform:"uppercase", color:"var(--aa-text3)", marginBottom:3 }}>Year Summary — {yr}</div>
+        <div style={{ fontSize:10, fontWeight:700, letterSpacing:1.5, textTransform:"uppercase", color:"var(--aa-odk3)", marginBottom:3 }}>Year Summary — {yr}</div>
         <div style={{ fontSize:32, fontWeight:800, fontFamily:"monospace", letterSpacing:-1, color: ySav >= 0 ? "#00e5a0" : "#ff5f72" }}>{fS(ySav)}</div>
         <div style={{ fontSize:11, fontFamily:"monospace", color: ySav >= 0 ? "rgba(0,229,160,.55)" : "rgba(255,95,114,.55)", marginTop:2 }}>
           {ySav >= 0 ? "Saved" : "Deficit"} · {ySp}% of income
         </div>
-        {showInr && cadInr && <div style={{ fontSize:11, color:"var(--aa-text3)", fontFamily:"monospace", marginTop:1 }}>{fI(ySav, cadInr)}</div>}
+        {showInr && cadInr && <div style={{ fontSize:11, color:"var(--aa-odk3)", fontFamily:"monospace", marginTop:1 }}>{fI(ySav, cadInr)}</div>}
         {yEarn > 0 && (
           <div style={{ height:6, borderRadius:3, overflow:"hidden", display:"flex", gap:2, margin:"12px 0" }}>
             <div style={{ width:`${yEp}%`, background:"#ff5f72", borderRadius:"3px 0 0 3px", minWidth: yExp>0?3:0 }} />
@@ -565,8 +569,8 @@ function HomeTab({ data, cats, yr, mo, cadInr, portSum, showInr, onGoTab }) {
         )}
         <div style={{ display:"flex", gap:8 }}>
           {[["Income", yEarn, "#00e5a0", null], ["Expense", yExp, "#ff5f72", yEp+"%"], ["Invest", yInv, "#4d9fff", yIp+"%"]].map(([l,v,c,p]) => (
-            <div key={l} style={{ flex:1, background:"var(--aa-card2)", borderRadius:10, padding:"9px 10px", border:"1px solid rgba(255,255,255,.04)" }}>
-              <div style={{ fontSize:9, fontWeight:700, letterSpacing:.7, textTransform:"uppercase", color:"var(--aa-text3)", marginBottom:2 }}>{l}</div>
+            <div key={l} style={{ flex:1, background:"var(--aa-odk-card)", borderRadius:10, padding:"9px 10px", border:"1px solid var(--aa-odk-border)" }}>
+              <div style={{ fontSize:9, fontWeight:700, letterSpacing:.7, textTransform:"uppercase", color:"var(--aa-odk3)", marginBottom:2 }}>{l}</div>
               <div style={{ fontSize:13, fontWeight:700, fontFamily:"monospace", color:c }}>{fS(v)}</div>
               {p && <div style={{ fontSize:9, fontWeight:700, fontFamily:"monospace", color:c, opacity:.7 }}>{p}</div>}
             </div>
@@ -1089,31 +1093,31 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort }) {
 }
 
 // ─── SETTINGS TAB ────────────────────────────────────────────────────────────
+function SettingRow({ label, sub, right }) {
+  return (
+    <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:"11px 0", borderBottom:"1px solid rgba(255,255,255,.05)" }}>
+      <div><div style={{ fontSize:13, fontWeight:600 }}>{label}</div>{sub && <div style={{ fontSize:11, color:"var(--aa-text3)", marginTop:1 }}>{sub}</div>}</div>
+      {right}
+    </div>
+  );
+}
+
+function Dot({ color }) {
+  return <div style={{ width:8, height:8, borderRadius:"50%", background:color, flexShrink:0 }} />;
+}
+
+function Toggle({ on, onClick }) {
+  return (
+    <button onClick={onClick} style={{ width:42, height:24, background: on?"#00e5a0":"var(--aa-border2)", borderRadius:12, position:"relative", cursor:"pointer", border:"none", transition:"background .3s", flexShrink:0 }}>
+      <div style={{ position:"absolute", width:18, height:18, borderRadius:"50%", background:"#fff", top:3, left: on?21:3, transition:"left .3s", boxShadow:"0 1px 4px rgba(0,0,0,.3)" }} />
+    </button>
+  );
+}
+
 function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet, sheetLoading, onLogout, onClear, user, theme, onToggleTheme }) {
   const [editCfg, setEditCfg] = useState(false);
   const [form, setForm] = useState({ sid:cfg?.sid||"", ak:cfg?.ak||"", sa:cfg?.sa||"" });
   const isSri = user === "sriramravi19@gmail.com";
-
-  function SettingRow({ label, sub, right }) {
-    return (
-      <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:"11px 0", borderBottom:"1px solid rgba(255,255,255,.05)" }}>
-        <div><div style={{ fontSize:13, fontWeight:600 }}>{label}</div>{sub && <div style={{ fontSize:11, color:"var(--aa-text3)", marginTop:1 }}>{sub}</div>}</div>
-        {right}
-      </div>
-    );
-  }
-
-  function Dot({ color }) {
-    return <div style={{ width:8, height:8, borderRadius:"50%", background:color, flexShrink:0 }} />;
-  }
-
-  function Toggle({ on, onClick }) {
-    return (
-      <button onClick={onClick} style={{ width:42, height:24, background: on?"#00e5a0":"var(--aa-border2)", borderRadius:12, position:"relative", cursor:"pointer", border:"none", transition:"background .2s", flexShrink:0 }}>
-        <div style={{ position:"absolute", width:18, height:18, borderRadius:"50%", background:"#fff", top:3, left: on?21:3, transition:"left .2s", boxShadow:"0 1px 4px rgba(0,0,0,.3)" }} />
-      </button>
-    );
-  }
 
   return (
     <div>
