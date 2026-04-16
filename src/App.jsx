@@ -7,7 +7,7 @@ const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov
 const MONTHS_FULL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const NOW = new Date();
 const SK = "aaFam6", CK = "aaFamCfg6", CATK = "aaFamCats6", PK = "aaFamPort6", LIMK = "aaFamLims6", FXK = "aaFamFx6", THEME_K = "aaFamTheme";
-const APP_VERSION = "1.0.0";
+const APP_VERSION = "2026.04.16.1112";
 
 const THEME_CSS = {
   dark: `:root{
@@ -27,9 +27,9 @@ const THEME_CSS = {
     --aa-border:rgba(0,0,0,.08);--aa-border2:rgba(0,0,0,.14);--aa-line:rgba(0,0,0,.06);
     --aa-text:#0d1020;--aa-text2:rgba(13,16,32,.55);--aa-text3:rgba(13,16,32,.4);--aa-text4:rgba(13,16,32,.28);
     --aa-input:rgba(0,0,0,.05);--aa-input-border:rgba(0,0,0,.12);
-    --aa-hero:linear-gradient(135deg,#a8ccff,#9de8c8,#b0baff);
-    --aa-yr:linear-gradient(135deg,#b8c8fd,#bec5fd,#b8c2fe);
-    --aa-port:linear-gradient(135deg,#b0c8ff,#a8c4ff);
+    --aa-hero:linear-gradient(135deg,#0e2244,#0a3d28,#0f1448);
+    --aa-yr:linear-gradient(135deg,#111c52,#141f5c,#0f1848);
+    --aa-port:linear-gradient(135deg,#0a1e4a,#091840);
     --aa-sheet-row:rgba(0,0,0,.03);
     --aa-acc-earn:#007a4d;--aa-acc-exp:#c82d42;--aa-acc-inv:#1252b5;}`
 };
