@@ -1492,18 +1492,37 @@ export default function App() {
       const today = new Date().toISOString().slice(0, 10);
       if (c?.date === today) return;
     }
+    const timeout = (ms) => new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), ms));
+    let rate = null;
+    // Source 1: frankfurter.app
     try {
-      const r = await fetch("https://api.frankfurter.app/latest?from=CAD&to=INR");
+      const r = await Promise.race([
+        fetch("https://api.frankfurter.app/latest?from=CAD&to=INR"),
+        timeout(5000),
+      ]);
       const j = await r.json();
-      const rate = j.rates?.INR || 61.5;
+      if (j.rates?.INR) rate = j.rates.INR;
+    } catch { /* try next */ }
+    // Source 2: fawazahmed0 currency API (jsdelivr CDN — very reliable)
+    if (!rate) {
+      try {
+        const r = await Promise.race([
+          fetch("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/cad.min.json"),
+          timeout(5000),
+        ]);
+        const j = await r.json();
+        if (j.cad?.inr) rate = j.cad.inr;
+      } catch { /* both failed */ }
+    }
+    if (rate) {
       const today = new Date().toISOString().slice(0, 10);
       ls.set(FXK, { rate, date: today });
       setCadInr(rate);
       if (force) showToast(`₹${rate.toFixed(2)} updated ✓`);
-    } catch {
+    } else {
       const c = ls.get(FXK);
-      setCadInr(c?.rate || 61.5);
-      if (force) showToast("Rate refresh failed ✗");
+      if (c?.rate) setCadInr(c.rate);
+      if (force) showToast("Rate unavailable — using last known ₹" + (c?.rate?.toFixed(2) || "—"));
     }
   }
 
