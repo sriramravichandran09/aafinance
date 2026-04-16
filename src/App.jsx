@@ -6,7 +6,31 @@ const ALLOWED = ["sriramravi19@gmail.com", "swaroopa3090@gmail.com"];
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const MONTHS_FULL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const NOW = new Date();
-const SK = "aaFam6", CK = "aaFamCfg6", CATK = "aaFamCats6", PK = "aaFamPort6", LIMK = "aaFamLims6", FXK = "aaFamFx6";
+const SK = "aaFam6", CK = "aaFamCfg6", CATK = "aaFamCats6", PK = "aaFamPort6", LIMK = "aaFamLims6", FXK = "aaFamFx6", THEME_K = "aaFamTheme";
+const APP_VERSION = "1.0.0";
+
+const THEME_CSS = {
+  dark: `:root{
+    --aa-bg:#07080f;--aa-bg2:#131627;--aa-bg3:#0d0f1c;
+    --aa-card:rgba(255,255,255,.042);--aa-card2:rgba(255,255,255,.04);
+    --aa-border:rgba(255,255,255,.06);--aa-border2:rgba(255,255,255,.1);--aa-line:rgba(255,255,255,.05);
+    --aa-text:#e8eaf6;--aa-text2:rgba(232,234,246,.5);--aa-text3:rgba(232,234,246,.3);--aa-text4:rgba(232,234,246,.22);
+    --aa-input:rgba(255,255,255,.06);--aa-input-border:rgba(255,255,255,.1);
+    --aa-hero:linear-gradient(135deg,#0a1628,#0e1f1a,#0a0f24);
+    --aa-yr:linear-gradient(135deg,#0d1228,#111428,#0a0f24);
+    --aa-port:linear-gradient(135deg,#0d1528,#0a1a2e);
+    --aa-sheet-row:rgba(255,255,255,.04);}`,
+  light: `:root{
+    --aa-bg:#f0f2f8;--aa-bg2:#e2e6f4;--aa-bg3:#eaecf5;
+    --aa-card:rgba(255,255,255,.9);--aa-card2:rgba(255,255,255,.7);
+    --aa-border:rgba(0,0,0,.08);--aa-border2:rgba(0,0,0,.14);--aa-line:rgba(0,0,0,.06);
+    --aa-text:#0d1020;--aa-text2:rgba(13,16,32,.55);--aa-text3:rgba(13,16,32,.4);--aa-text4:rgba(13,16,32,.28);
+    --aa-input:rgba(0,0,0,.05);--aa-input-border:rgba(0,0,0,.12);
+    --aa-hero:linear-gradient(135deg,#daeafe,#d9f5eb,#dce4fe);
+    --aa-yr:linear-gradient(135deg,#dde3fd,#e0e5fd,#dce2fe);
+    --aa-port:linear-gradient(135deg,#dde6ff,#d9e5ff);
+    --aa-sheet-row:rgba(0,0,0,.03);}`
+};
 const SESSION_KEY   = "aaFamSess";
 const BIO_CRED_KEY  = "aaFamBioCred";
 const INACTIVITY_MS = 20 * 60 * 1000; // 20 minutes
@@ -190,25 +214,25 @@ function seedDemo() {
 
 // ─── STYLES ──────────────────────────────────────────────────────────────────
 const S = {
-  app: { display:"flex", flexDirection:"column", height:"100vh", background:"#07080f", color:"#e8eaf6", fontFamily:"system-ui,-apple-system,sans-serif", overflow:"hidden", position:"relative" },
+  app: { display:"flex", flexDirection:"column", height:"100vh", background:"var(--aa-bg)", color:"var(--aa-text)", fontFamily:"system-ui,-apple-system,sans-serif", overflow:"hidden", position:"relative" },
   // topbar
-  topbar: { display:"flex", alignItems:"center", justifyContent:"space-between", padding:"12px 16px 10px", borderBottom:"1px solid rgba(255,255,255,.06)", flexShrink:0, background:"#07080f" },
+  topbar: { display:"flex", alignItems:"center", justifyContent:"space-between", padding:"12px 16px 10px", borderBottom:"1px solid var(--aa-border)", flexShrink:0, background:"var(--aa-bg)" },
   brand: { display:"flex", alignItems:"center", gap:8 },
   brandIco: { width:30, height:30, borderRadius:8, background:"rgba(0,229,160,.1)", border:"1px solid rgba(0,229,160,.18)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:16, flexShrink:0 },
   brandName: { fontSize:15, fontWeight:800, letterSpacing:"-.4px" },
   topRight: { display:"flex", alignItems:"center", gap:8 },
   fxChip: { padding:"4px 9px", background:"rgba(255,184,77,.1)", border:"1px solid rgba(255,184,77,.22)", borderRadius:8, fontSize:10, fontWeight:700, color:"#ffb84d", fontFamily:"monospace", cursor:"pointer" },
-  uChip: { display:"flex", alignItems:"center", gap:5, padding:"4px 9px 4px 5px", background:"rgba(255,255,255,.042)", border:"1px solid rgba(255,255,255,.08)", borderRadius:20, cursor:"pointer", fontSize:11, fontWeight:600, color:"rgba(232,234,246,.5)" },
-  uAv: { width:22, height:22, borderRadius:"50%", background:"linear-gradient(135deg,#00e5a0,#4d9fff)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:10, fontWeight:700, color:"#000", flexShrink:0 },
+  uChip: { display:"flex", alignItems:"center", gap:5, padding:"4px 9px 4px 5px", background:"var(--aa-card)", border:"1px solid var(--aa-border2)", borderRadius:20, cursor:"pointer", fontSize:11, fontWeight:600, color:"var(--aa-text2)" },
+  uAv: { width:22, height:22, borderRadius:"50%", background:"linear-gradient(135deg,#00e5a0,#4d9fff)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:9, fontWeight:700, color:"#000", flexShrink:0 },
   // timebar
-  timebar: { display:"flex", alignItems:"center", gap:6, padding:"7px 16px", overflowX:"auto", flexShrink:0, background:"#07080f" },
-  yrSel: { display:"flex", alignItems:"center", gap:4, padding:"5px 10px", background:"#131627", border:"1px solid rgba(255,255,255,.08)", borderRadius:8, fontSize:12, fontWeight:700, flexShrink:0, color:"#e8eaf6" },
+  timebar: { display:"flex", alignItems:"center", gap:6, padding:"7px 16px", overflowX:"auto", flexShrink:0, background:"var(--aa-bg)" },
+  yrSel: { display:"flex", alignItems:"center", gap:4, padding:"5px 10px", background:"var(--aa-bg2)", border:"1px solid var(--aa-border2)", borderRadius:8, fontSize:12, fontWeight:700, flexShrink:0, color:"var(--aa-text)" },
   // tabbar
-  tabbar: { display:"flex", padding:"0 16px", gap:0, borderBottom:"1px solid rgba(255,255,255,.06)", overflowX:"auto", flexShrink:0, background:"#07080f" },
+  tabbar: { display:"flex", padding:"0 16px", gap:0, borderBottom:"1px solid var(--aa-border)", overflowX:"auto", flexShrink:0, background:"var(--aa-bg)" },
   // content
-  content: { flex:1, overflowY:"auto", overflowX:"hidden", padding:"14px 16px 16px", background:"#07080f" },
+  content: { flex:1, overflowY:"auto", overflowX:"hidden", padding:"14px 16px 16px", background:"var(--aa-bg)" },
   // bnav
-  bnav: { display:"flex", background:"rgba(7,8,15,.97)", borderTop:"1px solid rgba(255,255,255,.06)", padding:"6px 4px 8px", flexShrink:0 },
+  bnav: { display:"flex", background:"var(--aa-bg)", borderTop:"1px solid var(--aa-border)", padding:"6px 4px 8px", flexShrink:0 },
 };
 
 // ─── TINY UI ATOMS ───────────────────────────────────────────────────────────
@@ -218,8 +242,8 @@ function Pill({ active, onClick, children, color = "#00e5a0", small }) {
       padding: small ? "4px 10px" : "6px 14px",
       borderRadius: 20, border: "none", cursor: "pointer",
       fontFamily: "inherit", fontSize: small ? 10 : 12, fontWeight: 600,
-      background: active ? color : "rgba(255,255,255,.07)",
-      color: active ? "#000" : "rgba(232,234,246,.45)",
+      background: active ? color : "var(--aa-input)",
+      color: active ? "#000" : "var(--aa-text2)",
       flexShrink: 0, transition: "all .15s",
       boxShadow: active ? `0 2px 10px ${color}44` : "none",
     }}>{children}</button>
@@ -233,8 +257,8 @@ function NavBtn({ active, icon, label, onClick }) {
       padding:"5px 4px", borderRadius:8, border:"none", background:"transparent",
       cursor:"pointer", fontFamily:"inherit",
     }}>
-      <span style={{ fontSize:18, color: active ? "#00e5a0" : "rgba(232,234,246,.3)" }}>{icon}</span>
-      <span style={{ fontSize:9, fontWeight:600, color: active ? "#00e5a0" : "rgba(232,234,246,.3)", textTransform:"uppercase", letterSpacing:.3 }}>{label}</span>
+      <span style={{ fontSize:18, color: active ? "#00e5a0" : "var(--aa-text3)" }}>{icon}</span>
+      <span style={{ fontSize:9, fontWeight:600, color: active ? "#00e5a0" : "var(--aa-text3)", textTransform:"uppercase", letterSpacing:.3 }}>{label}</span>
     </button>
   );
 }
@@ -243,7 +267,7 @@ function TabBtn({ active, onClick, children }) {
   return (
     <button onClick={onClick} style={{
       padding:"8px 13px", fontSize:11, fontWeight:600,
-      color: active ? "#e8eaf6" : "rgba(232,234,246,.4)",
+      color: active ? "var(--aa-text)" : "var(--aa-text2)",
       cursor:"pointer", borderBottom: active ? "2px solid #00e5a0" : "2px solid transparent",
       borderTop:"none", borderLeft:"none", borderRight:"none",
       background:"none", whiteSpace:"nowrap", flexShrink:0,
@@ -254,23 +278,23 @@ function TabBtn({ active, onClick, children }) {
 
 function Card({ children, style={} }) {
   return (
-    <div style={{ background:"rgba(255,255,255,.042)", border:"1px solid rgba(255,255,255,.06)", borderRadius:14, padding:"12px 14px", marginBottom:10, ...style }}>
+    <div style={{ background:"var(--aa-card)", border:"1px solid rgba(255,255,255,.06)", borderRadius:14, padding:"12px 14px", marginBottom:10, ...style }}>
       {children}
     </div>
   );
 }
 
 function SLabel({ children }) {
-  return <div style={{ fontSize:9, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color:"rgba(232,234,246,.3)", paddingBottom:6, paddingTop:10, display:"flex", alignItems:"center", gap:8 }}>
+  return <div style={{ fontSize:9, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color:"var(--aa-text3)", paddingBottom:6, paddingTop:10, display:"flex", alignItems:"center", gap:8 }}>
     {children}
-    <div style={{ flex:1, height:1, background:"rgba(255,255,255,.05)" }} />
+    <div style={{ flex:1, height:1, background:"var(--aa-line)" }} />
   </div>;
 }
 
 function Toast({ msg }) {
   if (!msg) return null;
   return (
-    <div style={{ position:"absolute", bottom:72, left:"50%", transform:"translateX(-50%)", background:"#1a1d2e", border:"1px solid rgba(255,255,255,.1)", borderRadius:10, padding:"8px 16px", fontSize:12, fontWeight:600, whiteSpace:"nowrap", zIndex:100, pointerEvents:"none", color:"#e8eaf6" }}>
+    <div style={{ position:"absolute", bottom:72, left:"50%", transform:"translateX(-50%)", background:"var(--aa-bg2)", border:"1px solid var(--aa-border2)", borderRadius:10, padding:"8px 16px", fontSize:12, fontWeight:600, whiteSpace:"nowrap", zIndex:100, pointerEvents:"none", color:"var(--aa-text)" }}>
       {msg}
     </div>
   );
@@ -307,7 +331,7 @@ function CalcInput({ value, onChange, accent }) {
   return (
     <div>
       <div style={{ position:"relative", display:"flex", alignItems:"center" }}>
-        <span style={{ position:"absolute", left:10, color:"rgba(232,234,246,.35)", fontSize:13, fontWeight:700, fontFamily:"monospace" }}>$</span>
+        <span style={{ position:"absolute", left:10, color:"var(--aa-text3)", fontSize:13, fontWeight:700, fontFamily:"monospace" }}>$</span>
         <input
           value={raw}
           onChange={handleChange}
@@ -316,8 +340,8 @@ function CalcInput({ value, onChange, accent }) {
           placeholder="0 or =1500+2500"
           style={{
             width:"100%", padding:"9px 36px 9px 26px",
-            background:"rgba(255,255,255,.06)", border:`1px solid ${preview?.ok === false ? "#ff5f72" : preview ? accent+"88" : "rgba(255,255,255,.1)"}`,
-            borderRadius:9, color:"#e8eaf6", fontFamily:"monospace", fontSize:13, fontWeight:600, outline:"none",
+            background:"var(--aa-input)", border:`1px solid ${preview?.ok === false ? "#ff5f72" : preview ? accent+"88" : "var(--aa-border2)"}`,
+            borderRadius:9, color:"var(--aa-text)", fontFamily:"monospace", fontSize:13, fontWeight:600, outline:"none",
             boxShadow: preview?.ok ? `0 0 0 2px ${accent}18` : "none",
           }}
         />
@@ -344,13 +368,13 @@ function LoginScreen({ onLogin }) {
   }
 
   return (
-    <div style={{ display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", height:"100vh", padding:"32px 28px", background:"#07080f", gap:0, position:"relative", overflow:"hidden" }}>
+    <div style={{ display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", height:"100vh", padding:"32px 28px", background:"var(--aa-bg)", gap:0, position:"relative", overflow:"hidden" }}>
       <div style={{ position:"absolute", top:-80, left:"50%", transform:"translateX(-50%)", width:280, height:280, background:"radial-gradient(circle,rgba(0,229,160,.07) 0%,transparent 70%)", pointerEvents:"none" }} />
       <div style={{ fontSize:52, marginBottom:14 }}>💰</div>
       <div style={{ fontSize:26, fontWeight:800, letterSpacing:-1, background:"linear-gradient(135deg,#00e5a0,#4d9fff)", WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent" }}>
         AA Family Finance
       </div>
-      <div style={{ fontSize:13, color:"rgba(232,234,246,.45)", margin:"8px 0 32px", textAlign:"center", lineHeight:1.7 }}>
+      <div style={{ fontSize:13, color:"var(--aa-text2)", margin:"8px 0 32px", textAlign:"center", lineHeight:1.7 }}>
         Aarin and Aara's Family · Private Dashboard<br />Access restricted to authorised members
       </div>
       {/* Hidden username field so iOS Keychain pairs the password with an account */}
@@ -364,7 +388,7 @@ function LoginScreen({ onLogin }) {
         value={pw}
         onChange={e => { setPw(e.target.value); setErr(""); }}
         onKeyDown={e => { if (e.key === "Enter") attempt("sriramravi19@gmail.com"); }}
-        style={{ width:"100%", padding:"14px 16px", borderRadius:14, border:`1px solid ${err?"#ff5f72":"rgba(255,255,255,.1)"}`, background:"rgba(255,255,255,.06)", color:"#e8eaf6", fontSize:15, fontFamily:"inherit", outline:"none", marginBottom:8, boxSizing:"border-box" }}
+        style={{ width:"100%", padding:"14px 16px", borderRadius:14, border:`1px solid ${err?"#ff5f72":"var(--aa-border2)"}`, background:"var(--aa-input)", color:"var(--aa-text)", fontSize:15, fontFamily:"inherit", outline:"none", marginBottom:8, boxSizing:"border-box" }}
       />
       {err && <div style={{ color:"#ff5f72", fontSize:12, marginBottom:10, alignSelf:"flex-start" }}>{err}</div>}
       <div style={{ display:"flex", gap:10, width:"100%", marginTop: err ? 0 : 8 }}>
@@ -383,7 +407,7 @@ function LoginScreen({ onLogin }) {
       </div>
       <button
         onClick={() => onLogin("sriramravi19@gmail.com", true)}
-        style={{ marginTop:18, padding:"11px 24px", background:"rgba(255,255,255,.04)", border:"1px solid rgba(255,255,255,.08)", borderRadius:12, fontSize:12, color:"rgba(232,234,246,.45)", textAlign:"center", cursor:"pointer", width:"100%", fontFamily:"inherit" }}
+        style={{ marginTop:18, padding:"11px 24px", background:"var(--aa-card2)", border:"1px solid rgba(255,255,255,.08)", borderRadius:12, fontSize:12, color:"var(--aa-text2)", textAlign:"center", cursor:"pointer", width:"100%", fontFamily:"inherit" }}
       >
         ▶ Demo Mode — explore without sign-in
       </button>
@@ -408,14 +432,14 @@ function LockScreen({ user, onUnlock, onLogout }) {
   }
 
   return (
-    <div style={{ display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", height:"100vh", background:"#07080f", padding:"32px 28px", position:"relative", overflow:"hidden" }}>
+    <div style={{ display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", height:"100vh", background:"var(--aa-bg)", padding:"32px 28px", position:"relative", overflow:"hidden" }}>
       <div style={{ position:"absolute", top:-60, left:"50%", transform:"translateX(-50%)", width:300, height:300, background:"radial-gradient(circle,rgba(77,159,255,.06) 0%,transparent 65%)", pointerEvents:"none" }} />
 
       <div style={{ width:76, height:76, borderRadius:"50%", background:avatarGrad, display:"flex", alignItems:"center", justifyContent:"center", fontSize:28, fontWeight:800, color:"#000", marginBottom:14, boxShadow:`0 4px 28px ${glowColor}` }}>
         {initials}
       </div>
       <div style={{ fontSize:22, fontWeight:800, letterSpacing:-.5, marginBottom:3 }}>{name}</div>
-      <div style={{ fontSize:12, color:"rgba(232,234,246,.3)", marginBottom:10 }}>AA Family Finance · Locked</div>
+      <div style={{ fontSize:12, color:"var(--aa-text3)", marginBottom:10 }}>AA Family Finance · Locked</div>
       <div style={{ fontSize:11, color:"rgba(232,234,246,.2)", marginBottom:32, textAlign:"center" }}>
         Tap the field below — Face ID / Touch ID will appear if your password is saved
       </div>
@@ -434,15 +458,15 @@ function LockScreen({ user, onUnlock, onLogout }) {
         onChange={e => { setPw(e.target.value); setErr(""); }}
         onKeyDown={e => e.key === "Enter" && tryPassword()}
         style={{ width:"100%", padding:"14px 16px", borderRadius:14,
-          border:`1px solid ${err ? "#ff5f72" : "rgba(255,255,255,.1)"}`,
-          background:"rgba(255,255,255,.06)", color:"#e8eaf6", fontSize:15,
+          border:`1px solid ${err ? "#ff5f72" : "var(--aa-border2)"}`,
+          background:"var(--aa-input)", color:"var(--aa-text)", fontSize:15,
           fontFamily:"inherit", outline:"none", marginBottom:err?0:8, boxSizing:"border-box" }}
       />
       {err && <div style={{ color:"#ff5f72", fontSize:12, margin:"6px 0 8px", alignSelf:"flex-start" }}>{err}</div>}
       <button onClick={tryPassword} style={{ width:"100%", padding:"14px 0", borderRadius:14, border:"none", cursor:"pointer", fontSize:15, fontWeight:700, color:"#000", background:"linear-gradient(135deg,#00e5a0,#00c87a)", fontFamily:"inherit", marginTop:8 }}>
         Unlock
       </button>
-      <button onClick={onLogout} style={{ marginTop:28, background:"none", border:"none", color:"rgba(232,234,246,.22)", fontSize:12, cursor:"pointer", fontFamily:"inherit" }}>
+      <button onClick={onLogout} style={{ marginTop:28, background:"none", border:"none", color:"var(--aa-text4)", fontSize:12, cursor:"pointer", fontFamily:"inherit" }}>
         Sign out completely
       </button>
     </div>
@@ -489,47 +513,47 @@ function HomeTab({ data, cats, yr, mo, cadInr, portSum, showInr, onGoTab }) {
   return (
     <div>
       {/* Hero */}
-      <div style={{ background:"linear-gradient(135deg,#0a1628,#0e1f1a,#0a0f24)", border:"1px solid rgba(0,229,160,.1)", borderRadius:18, padding:18, marginBottom:12, position:"relative", overflow:"hidden" }}>
+      <div style={{ background:"var(--aa-hero)", border:"1px solid rgba(0,229,160,.1)", borderRadius:18, padding:18, marginBottom:12, position:"relative", overflow:"hidden" }}>
         <div style={{ position:"absolute", top:-30, right:-30, width:120, height:120, background:"radial-gradient(circle,rgba(0,229,160,.08) 0%,transparent 70%)", pointerEvents:"none" }} />
-        <div style={{ fontSize:10, fontWeight:700, letterSpacing:1.5, textTransform:"uppercase", color:"rgba(232,234,246,.3)", marginBottom:3 }}>Cash Balance — {MONTHS_FULL[mo]} {yr}</div>
+        <div style={{ fontSize:10, fontWeight:700, letterSpacing:1.5, textTransform:"uppercase", color:"var(--aa-text3)", marginBottom:3 }}>Cash Balance — {MONTHS_FULL[mo]} {yr}</div>
         <div style={{ fontSize:32, fontWeight:800, fontFamily:"monospace", letterSpacing:-1, color: cash >= 0 ? "#00e5a0" : "#ff5f72" }}>{fC(cash)}</div>
-        {showInr && cadInr && <div style={{ fontSize:11, color:"rgba(232,234,246,.45)", fontFamily:"monospace", marginTop:2 }}>{fI(cash, cadInr)}</div>}
+        {showInr && cadInr && <div style={{ fontSize:11, color:"var(--aa-text2)", fontFamily:"monospace", marginTop:2 }}>{fI(cash, cadInr)}</div>}
         {chg !== null && <div style={{ fontSize:11, fontFamily:"monospace", color: parseFloat(chg)>=0?"#00e5a0":"#ff5f72", marginTop:3 }}>{parseFloat(chg)>=0?"↑":"↓"} {Math.abs(chg)}% vs {MONTHS[prevMo]}</div>}
         <div style={{ display:"flex", gap:8, marginTop:14 }}>
           {[["Income", earn, "#00e5a0", null], ["Expense", exp, "#ff5f72", ep+"%"], ["Invested", inv, "#4d9fff", ip+"%"]].map(([l,v,c,p]) => (
-            <div key={l} style={{ flex:1, background:"rgba(255,255,255,.04)", borderRadius:10, padding:"9px 10px", border:"1px solid rgba(255,255,255,.04)" }}>
-              <div style={{ fontSize:9, fontWeight:700, letterSpacing:.7, textTransform:"uppercase", color:"rgba(232,234,246,.3)", marginBottom:2 }}>{l}</div>
+            <div key={l} style={{ flex:1, background:"var(--aa-card2)", borderRadius:10, padding:"9px 10px", border:"1px solid rgba(255,255,255,.04)" }}>
+              <div style={{ fontSize:9, fontWeight:700, letterSpacing:.7, textTransform:"uppercase", color:"var(--aa-text3)", marginBottom:2 }}>{l}</div>
               <div style={{ fontSize:13, fontWeight:700, fontFamily:"monospace", color:c }}>{fS(v)}</div>
               {p && <div style={{ fontSize:9, fontWeight:700, fontFamily:"monospace", color:c, opacity:.75 }}>{p}</div>}
-              {showInr && cadInr && <div style={{ fontSize:9, color:"rgba(232,234,246,.25)", fontFamily:"monospace" }}>{fI(v, cadInr)}</div>}
+              {showInr && cadInr && <div style={{ fontSize:9, color:"var(--aa-text4)", fontFamily:"monospace" }}>{fI(v, cadInr)}</div>}
             </div>
           ))}
         </div>
       </div>
 
       {/* Portfolio card */}
-      <div onClick={() => onGoTab("port")} style={{ background:"linear-gradient(135deg,#0d1528,#0a1a2e)", border:"1px solid rgba(77,159,255,.16)", borderRadius:16, padding:15, marginBottom:12, display:"flex", justifyContent:"space-between", alignItems:"center", cursor:"pointer" }}>
+      <div onClick={() => onGoTab("port")} style={{ background:"var(--aa-port)", border:"1px solid rgba(77,159,255,.16)", borderRadius:16, padding:15, marginBottom:12, display:"flex", justifyContent:"space-between", alignItems:"center", cursor:"pointer" }}>
         <div>
           <div style={{ fontSize:9, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color:"rgba(77,159,255,.65)", marginBottom:2 }}>Portfolio Market Value</div>
           <div style={{ fontSize:20, fontWeight:800, fontFamily:"monospace", color:"#4d9fff" }}>{fC(mv)}</div>
-          {showInr && cadInr && <div style={{ fontSize:10, color:"rgba(232,234,246,.4)", fontFamily:"monospace" }}>{fI(mv, cadInr)}</div>}
+          {showInr && cadInr && <div style={{ fontSize:10, color:"var(--aa-text2)", fontFamily:"monospace" }}>{fI(mv, cadInr)}</div>}
         </div>
         <div style={{ textAlign:"right" }}>
           <div style={{ fontSize:22, fontWeight:800, fontFamily:"monospace", color: profit>=0?"#00e5a0":"#ff5f72" }}>{profit>=0?"+":""}{pct.toFixed(1)}%</div>
           <div style={{ fontSize:11, fontFamily:"monospace", color: profit>=0?"#00e5a0":"#ff5f72" }}>{profit>=0?"+":""}{fS(profit)}</div>
-          <div style={{ fontSize:9, color:"rgba(232,234,246,.3)", marginTop:2 }}>Overall P&amp;L · tap for detail</div>
+          <div style={{ fontSize:9, color:"var(--aa-text3)", marginTop:2 }}>Overall P&amp;L · tap for detail</div>
         </div>
       </div>
 
       {/* Yearly Summary */}
-      <div style={{ background:"linear-gradient(135deg,#0d1228,#111428,#0a0f24)", border:"1px solid rgba(77,159,255,.13)", borderRadius:18, padding:18, marginBottom:12, position:"relative", overflow:"hidden" }}>
+      <div style={{ background:"var(--aa-yr)", border:"1px solid rgba(77,159,255,.13)", borderRadius:18, padding:18, marginBottom:12, position:"relative", overflow:"hidden" }}>
         <div style={{ position:"absolute", top:-30, right:-30, width:120, height:120, background:"radial-gradient(circle,rgba(77,159,255,.07) 0%,transparent 70%)", pointerEvents:"none" }} />
-        <div style={{ fontSize:10, fontWeight:700, letterSpacing:1.5, textTransform:"uppercase", color:"rgba(232,234,246,.3)", marginBottom:3 }}>Year Summary — {yr}</div>
+        <div style={{ fontSize:10, fontWeight:700, letterSpacing:1.5, textTransform:"uppercase", color:"var(--aa-text3)", marginBottom:3 }}>Year Summary — {yr}</div>
         <div style={{ fontSize:32, fontWeight:800, fontFamily:"monospace", letterSpacing:-1, color: ySav >= 0 ? "#00e5a0" : "#ff5f72" }}>{fS(ySav)}</div>
         <div style={{ fontSize:11, fontFamily:"monospace", color: ySav >= 0 ? "rgba(0,229,160,.55)" : "rgba(255,95,114,.55)", marginTop:2 }}>
           {ySav >= 0 ? "Saved" : "Deficit"} · {ySp}% of income
         </div>
-        {showInr && cadInr && <div style={{ fontSize:11, color:"rgba(232,234,246,.3)", fontFamily:"monospace", marginTop:1 }}>{fI(ySav, cadInr)}</div>}
+        {showInr && cadInr && <div style={{ fontSize:11, color:"var(--aa-text3)", fontFamily:"monospace", marginTop:1 }}>{fI(ySav, cadInr)}</div>}
         {yEarn > 0 && (
           <div style={{ height:6, borderRadius:3, overflow:"hidden", display:"flex", gap:2, margin:"12px 0" }}>
             <div style={{ width:`${yEp}%`, background:"#ff5f72", borderRadius:"3px 0 0 3px", minWidth: yExp>0?3:0 }} />
@@ -539,8 +563,8 @@ function HomeTab({ data, cats, yr, mo, cadInr, portSum, showInr, onGoTab }) {
         )}
         <div style={{ display:"flex", gap:8 }}>
           {[["Income", yEarn, "#00e5a0", null], ["Expense", yExp, "#ff5f72", yEp+"%"], ["Invest", yInv, "#4d9fff", yIp+"%"]].map(([l,v,c,p]) => (
-            <div key={l} style={{ flex:1, background:"rgba(255,255,255,.04)", borderRadius:10, padding:"9px 10px", border:"1px solid rgba(255,255,255,.04)" }}>
-              <div style={{ fontSize:9, fontWeight:700, letterSpacing:.7, textTransform:"uppercase", color:"rgba(232,234,246,.3)", marginBottom:2 }}>{l}</div>
+            <div key={l} style={{ flex:1, background:"var(--aa-card2)", borderRadius:10, padding:"9px 10px", border:"1px solid rgba(255,255,255,.04)" }}>
+              <div style={{ fontSize:9, fontWeight:700, letterSpacing:.7, textTransform:"uppercase", color:"var(--aa-text3)", marginBottom:2 }}>{l}</div>
               <div style={{ fontSize:13, fontWeight:700, fontFamily:"monospace", color:c }}>{fS(v)}</div>
               {p && <div style={{ fontSize:9, fontWeight:700, fontFamily:"monospace", color:c, opacity:.7 }}>{p}</div>}
             </div>
@@ -551,7 +575,7 @@ function HomeTab({ data, cats, yr, mo, cadInr, portSum, showInr, onGoTab }) {
       {/* Allocation bar */}
       {earn > 0 && (
         <Card style={{ marginBottom:12 }}>
-          <div style={{ fontSize:9, fontWeight:700, letterSpacing:1, textTransform:"uppercase", color:"rgba(232,234,246,.3)", marginBottom:8 }}>Income Allocation — {MONTHS[mo]}</div>
+          <div style={{ fontSize:9, fontWeight:700, letterSpacing:1, textTransform:"uppercase", color:"var(--aa-text3)", marginBottom:8 }}>Income Allocation — {MONTHS[mo]}</div>
           <div style={{ height:10, borderRadius:5, overflow:"hidden", display:"flex", gap:2, marginBottom:8 }}>
             <div style={{ width:`${ep}%`, background:"#ff5f72", borderRadius:"5px 0 0 5px", minWidth: exp>0?3:0 }} />
             <div style={{ width:`${ip}%`, background:"#4d9fff", minWidth: inv>0?3:0 }} />
@@ -559,7 +583,7 @@ function HomeTab({ data, cats, yr, mo, cadInr, portSum, showInr, onGoTab }) {
           </div>
           <div style={{ display:"flex", gap:12, flexWrap:"wrap" }}>
             {[["Expense", ep, "#ff5f72"], ["Invest", ip, "#4d9fff"], ["Balance", sp, "#00e5a0"]].map(([l,p,c]) => (
-              <div key={l} style={{ display:"flex", alignItems:"center", gap:4, fontSize:10, color:"rgba(232,234,246,.45)" }}>
+              <div key={l} style={{ display:"flex", alignItems:"center", gap:4, fontSize:10, color:"var(--aa-text2)" }}>
                 <div style={{ width:8, height:8, borderRadius:2, background:c, flexShrink:0 }} />{l} {p}%
               </div>
             ))}
@@ -572,16 +596,16 @@ function HomeTab({ data, cats, yr, mo, cadInr, portSum, showInr, onGoTab }) {
       <Card>
         <div style={{ display:"flex", gap:10, flexWrap:"wrap", marginBottom:10 }}>
           {[["Income","#00e5a0"],["Expenses","#ff5f72"],["Invested","#4d9fff"]].map(([l,c]) => (
-            <div key={l} style={{ display:"flex", alignItems:"center", gap:4, fontSize:10, color:"rgba(232,234,246,.45)" }}>
+            <div key={l} style={{ display:"flex", alignItems:"center", gap:4, fontSize:10, color:"var(--aa-text2)" }}>
               <div style={{ width:9, height:9, borderRadius:2, background:c }} />{l}
             </div>
           ))}
         </div>
         <ResponsiveContainer width="100%" height={170}>
           <BarChart data={trendData} barSize={12} barCategoryGap="25%">
-            <XAxis dataKey="name" tick={{ fill:"rgba(232,234,246,.35)", fontSize:10 }} axisLine={false} tickLine={false} />
-            <YAxis tick={{ fill:"rgba(232,234,246,.3)", fontSize:9 }} axisLine={false} tickLine={false} tickFormatter={v => fS(v)} width={48} />
-            <Tooltip contentStyle={{ background:"#131627", border:"1px solid rgba(255,255,255,.1)", borderRadius:8, fontSize:12 }} formatter={v => fC(v)} />
+            <XAxis dataKey="name" tick={{ fill:"var(--aa-text3)", fontSize:10 }} axisLine={false} tickLine={false} />
+            <YAxis tick={{ fill:"var(--aa-text3)", fontSize:9 }} axisLine={false} tickLine={false} tickFormatter={v => fS(v)} width={48} />
+            <Tooltip contentStyle={{ background:"var(--aa-bg2)", border:"1px solid var(--aa-border2)", borderRadius:8, fontSize:12 }} formatter={v => fC(v)} />
             <Bar dataKey="Income"   fill="#00e5a0" radius={[3,3,0,0]} />
             <Bar dataKey="Expense"  fill="#ff5f72" radius={[3,3,0,0]} />
             <Bar dataKey="Invested" fill="#4d9fff" radius={[3,3,0,0]} />
@@ -640,17 +664,17 @@ function SectionTab({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, onAdd
   return (
     <div>
       {/* Section total */}
-      <div style={{ background:"#131627", border:"1px solid rgba(255,255,255,.08)", borderRadius:14, padding:"13px 15px", marginBottom:12 }}>
+      <div style={{ background:"var(--aa-bg2)", border:"1px solid rgba(255,255,255,.08)", borderRadius:14, padding:"13px 15px", marginBottom:12 }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:6 }}>
-          <div style={{ fontSize:11, fontWeight:600, color:"rgba(232,234,246,.45)" }}>{labels[sec]} — {MONTHS[mo]} {yr}</div>
+          <div style={{ fontSize:11, fontWeight:600, color:"var(--aa-text2)" }}>{labels[sec]} — {MONTHS[mo]} {yr}</div>
           <div>
             <div style={{ fontSize:15, fontWeight:800, fontFamily:"monospace", color:acc, textAlign:"right" }}>{fC(total)}</div>
-            {showInr && cadInr && <div style={{ fontSize:10, fontFamily:"monospace", color:"rgba(232,234,246,.3)", textAlign:"right" }}>{fI(total, cadInr)}</div>}
+            {showInr && cadInr && <div style={{ fontSize:10, fontFamily:"monospace", color:"var(--aa-text3)", textAlign:"right" }}>{fI(total, cadInr)}</div>}
           </div>
         </div>
         {pct !== null && (
           <div style={{ display:"flex", alignItems:"center", gap:8, marginTop:8 }}>
-            <div style={{ flex:1, height:5, background:"rgba(255,255,255,.06)", borderRadius:3, overflow:"hidden" }}>
+            <div style={{ flex:1, height:5, background:"var(--aa-input)", borderRadius:3, overflow:"hidden" }}>
               <div style={{ height:"100%", width:`${Math.min(parseFloat(pct),100)}%`, background:acc, borderRadius:3 }} />
             </div>
             <div style={{ fontSize:11, fontWeight:700, fontFamily:"monospace", color:acc, flexShrink:0 }}>{pct}% of income</div>
@@ -660,7 +684,7 @@ function SectionTab({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, onAdd
 
       <SLabel>
         {secCats.length} Categories
-        <button onClick={() => editMode ? exitEditMode() : enterEditMode()} style={{ background:"none", border:"none", color: editMode ? "#00e5a0" : "rgba(232,234,246,.3)", cursor:"pointer", fontSize:10, fontWeight:700, padding:"0 2px", fontFamily:"inherit", letterSpacing:.5 }}>
+        <button onClick={() => editMode ? exitEditMode() : enterEditMode()} style={{ background:"none", border:"none", color: editMode ? "#00e5a0" : "var(--aa-text3)", cursor:"pointer", fontSize:10, fontWeight:700, padding:"0 2px", fontFamily:"inherit", letterSpacing:.5 }}>
           {editMode ? "✓ Done" : "✏️ Rename"}
         </button>
       </SLabel>
@@ -679,10 +703,10 @@ function SectionTab({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, onAdd
         const rrspStartYr  = effectiveLim ? rrspYearRange(yr, mo).startYr : null;
         const lTypeLabel   = limType(cat.k);
         const rrspLabel    = rrspStartYr ? `${lTypeLabel} ${rrspStartYr}–${String(rrspStartYr + 1).slice(-2)}` : "";
-        const balColor     = effectiveLim ? (rrspBalance < effectiveLim * 0.15 ? "#ff5f72" : rrspBalance < effectiveLim * 0.4 ? "#ffb84d" : "rgba(232,234,246,.35)") : "";
+        const balColor     = effectiveLim ? (rrspBalance < effectiveLim * 0.15 ? "#ff5f72" : rrspBalance < effectiveLim * 0.4 ? "#ffb84d" : "var(--aa-text3)") : "";
 
         return (
-          <div key={cat.k} style={{ background:"rgba(255,255,255,.042)", border:"1px solid rgba(255,255,255,.06)", borderRadius:12, marginBottom:7, overflow:"hidden" }}>
+          <div key={cat.k} style={{ background:"var(--aa-card)", border:"1px solid rgba(255,255,255,.06)", borderRadius:12, marginBottom:7, overflow:"hidden" }}>
             <div style={{ display:"flex", alignItems:"center", padding:"10px 12px", gap:9, userSelect:"none" }}>
               <div onClick={() => togCat(cat.k)} style={{ width:28, height:28, borderRadius:7, background:IBG[sec], display:"flex", alignItems:"center", justifyContent:"center", fontSize:13, flexShrink:0, cursor:"pointer" }}>{cat.i}</div>
               <div onClick={() => !editMode && togCat(cat.k)} style={{ flex:1, minWidth:0, cursor: editMode ? "default" : "pointer" }}>
@@ -692,7 +716,7 @@ function SectionTab({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, onAdd
                     onClick={e => e.stopPropagation()}
                     onChange={e => setEditNames(prev => ({ ...prev, [cat.k]: e.target.value }))}
                     onKeyDown={e => e.key === "Enter" && exitEditMode()}
-                    style={{ fontSize:12, fontWeight:600, background:"rgba(255,255,255,.07)", border:"1px solid rgba(0,229,160,.35)", borderRadius:6, color:"#e8eaf6", padding:"2px 7px", outline:"none", width:"100%", fontFamily:"inherit" }}
+                    style={{ fontSize:12, fontWeight:600, background:"var(--aa-input)", border:"1px solid rgba(0,229,160,.35)", borderRadius:6, color:"var(--aa-text)", padding:"2px 7px", outline:"none", width:"100%", fontFamily:"inherit" }}
                   />
                 ) : (
                   <div style={{ fontSize:12, fontWeight:600, whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis", maxWidth:150 }}>{cat.n}</div>
@@ -704,28 +728,28 @@ function SectionTab({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, onAdd
                 )}
               </div>
               <div onClick={() => togCat(cat.k)} style={{ textAlign:"right", flexShrink:0, cursor:"pointer" }}>
-                <div style={{ fontSize:13, fontWeight:700, fontFamily:"monospace", color: val > 0 ? acc : "rgba(232,234,246,.3)" }}>{val > 0 ? fC(val) : "—"}</div>
-                {val > 0 && showInr && cadInr && <div style={{ fontSize:9, fontFamily:"monospace", color:"rgba(232,234,246,.3)" }}>{fI(val, cadInr)}</div>}
+                <div style={{ fontSize:13, fontWeight:700, fontFamily:"monospace", color: val > 0 ? acc : "var(--aa-text3)" }}>{val > 0 ? fC(val) : "—"}</div>
+                {val > 0 && showInr && cadInr && <div style={{ fontSize:9, fontFamily:"monospace", color:"var(--aa-text3)" }}>{fI(val, cadInr)}</div>}
               </div>
-              <span onClick={() => togCat(cat.k)} style={{ fontSize:9, color:"rgba(232,234,246,.3)", transform: isOpen?"rotate(180deg)":"rotate(0deg)", transition:"transform .2s", marginLeft:3, cursor:"pointer" }}>▼</span>
+              <span onClick={() => togCat(cat.k)} style={{ fontSize:9, color:"var(--aa-text3)", transform: isOpen?"rotate(180deg)":"rotate(0deg)", transition:"transform .2s", marginLeft:3, cursor:"pointer" }}>▼</span>
             </div>
 
             {isOpen && (
               <div style={{ padding:"0 12px 13px" }}>
                 {effectiveLim && (
                   <div style={{ marginBottom:8 }}>
-                    <div style={{ display:"flex", justifyContent:"space-between", fontSize:9, color:"rgba(232,234,246,.3)", marginBottom:3, fontFamily:"monospace" }}>
+                    <div style={{ display:"flex", justifyContent:"space-between", fontSize:9, color:"var(--aa-text3)", marginBottom:3, fontFamily:"monospace" }}>
                       <span>{rrspLabel} · Mar {rrspStartYr} – Feb {rrspStartYr + 1}</span>
                       <span style={{ color: rrspPct > 85 ? "#ff5f72" : "" }}>{fC(rrspTotal)} / {fC(effectiveLim)}</span>
                     </div>
-                    <div style={{ height:5, background:"rgba(255,255,255,.07)", borderRadius:3, overflow:"hidden" }}>
+                    <div style={{ height:5, background:"var(--aa-input)", borderRadius:3, overflow:"hidden" }}>
                       <div style={{ height:"100%", width:`${Math.min(rrspPct,100)}%`, background: rrspPct > 85 ? "linear-gradient(90deg,#ffb84d,#ff5f72)" : "linear-gradient(90deg,#4d9fff,#9b7ff4)", borderRadius:3 }} />
                     </div>
                     {/* Annual limit editor */}
                     <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginTop:6 }}>
                       {editingLim === cat.k ? (
                         <>
-                          <span style={{ fontSize:9, color:"rgba(232,234,246,.3)", fontFamily:"monospace", marginRight:6, flexShrink:0 }}>{lTypeLabel} {rrspStartYr}:</span>
+                          <span style={{ fontSize:9, color:"var(--aa-text3)", fontFamily:"monospace", marginRight:6, flexShrink:0 }}>{lTypeLabel} {rrspStartYr}:</span>
                           <input
                             type="number"
                             defaultValue={effectiveLim}
@@ -743,13 +767,13 @@ function SectionTab({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, onAdd
                               if (v > 0) { onSetLim(cat.k, rrspStartYr, v); }
                               setEditingLim(null);
                             }}
-                            style={{ flex:1, background:"rgba(255,255,255,.08)", border:"1px solid rgba(77,159,255,.4)", borderRadius:6, color:"#e8eaf6", padding:"3px 8px", fontSize:11, fontFamily:"monospace", outline:"none", marginRight:4 }}
+                            style={{ flex:1, background:"var(--aa-border2)", border:"1px solid rgba(77,159,255,.4)", borderRadius:6, color:"var(--aa-text)", padding:"3px 8px", fontSize:11, fontFamily:"monospace", outline:"none", marginRight:4 }}
                           />
-                          <button onClick={() => setEditingLim(null)} style={{ background:"none", border:"none", color:"rgba(232,234,246,.35)", cursor:"pointer", fontSize:12, padding:"0 2px", lineHeight:1 }}>✕</button>
+                          <button onClick={() => setEditingLim(null)} style={{ background:"none", border:"none", color:"var(--aa-text3)", cursor:"pointer", fontSize:12, padding:"0 2px", lineHeight:1 }}>✕</button>
                         </>
                       ) : (
                         <>
-                          <span style={{ fontSize:9, color:"rgba(232,234,246,.25)", fontFamily:"monospace" }}>{lTypeLabel} {rrspStartYr} limit: {fC(effectiveLim)}</span>
+                          <span style={{ fontSize:9, color:"var(--aa-text4)", fontFamily:"monospace" }}>{lTypeLabel} {rrspStartYr} limit: {fC(effectiveLim)}</span>
                           <button onClick={() => setEditingLim(cat.k)} style={{ background:"none", border:"none", color:"rgba(77,159,255,.45)", cursor:"pointer", fontSize:11, padding:"0 2px", lineHeight:1 }} title="Edit annual limit">✏️</button>
                         </>
                       )}
@@ -767,7 +791,7 @@ function SectionTab({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, onAdd
         );
       })}
 
-      <button onClick={() => onAddCat(sec)} style={{ display:"flex", alignItems:"center", gap:8, padding:"10px 12px", background:"transparent", border:"1px dashed rgba(255,255,255,.1)", borderRadius:12, cursor:"pointer", color:"rgba(232,234,246,.4)", fontSize:12, fontWeight:500, width:"100%", marginBottom:8, fontFamily:"inherit", transition:"all .2s" }}>
+      <button onClick={() => onAddCat(sec)} style={{ display:"flex", alignItems:"center", gap:8, padding:"10px 12px", background:"transparent", border:"1px dashed var(--aa-border2)", borderRadius:12, cursor:"pointer", color:"var(--aa-text2)", fontSize:12, fontWeight:500, width:"100%", marginBottom:8, fontFamily:"inherit", transition:"all .2s" }}>
         ＋ Add custom category
       </button>
     </div>
@@ -789,9 +813,9 @@ function YearlyTab({ data, cats, yr, cadInr, showInr, onSelectMonth, lims }) {
         {[["Income",yE,"#00e5a0","💚"],["Expenses",yX,"#ff5f72","🔴"],["Investments",yI,"#4d9fff","🔵"],["Net Balance",yB,yB>=0?"#00e5a0":"#ff5f72","🏦"]].map(([l,v,c,ic]) => (
           <Card key={l} style={{ padding:"12px 13px" }}>
             <div style={{ fontSize:16, marginBottom:3 }}>{ic}</div>
-            <div style={{ fontSize:9, fontWeight:700, letterSpacing:.8, textTransform:"uppercase", color:"rgba(232,234,246,.3)" }}>{l}</div>
+            <div style={{ fontSize:9, fontWeight:700, letterSpacing:.8, textTransform:"uppercase", color:"var(--aa-text3)" }}>{l}</div>
             <div style={{ fontSize:15, fontWeight:800, fontFamily:"monospace", color:c, marginTop:2 }}>{fC(v)}</div>
-            {showInr && cadInr && <div style={{ fontSize:9, fontFamily:"monospace", color:"rgba(232,234,246,.3)" }}>{fI(v,cadInr)}</div>}
+            {showInr && cadInr && <div style={{ fontSize:9, fontFamily:"monospace", color:"var(--aa-text3)" }}>{fI(v,cadInr)}</div>}
           </Card>
         ))}
       </div>
@@ -799,16 +823,16 @@ function YearlyTab({ data, cats, yr, cadInr, showInr, onSelectMonth, lims }) {
       <Card>
         <div style={{ display:"flex", gap:10, flexWrap:"wrap", marginBottom:10 }}>
           {[["Income","#00e5a0"],["Expenses","#ff5f72"],["Invested","#4d9fff"]].map(([l,c]) => (
-            <div key={l} style={{ display:"flex", alignItems:"center", gap:4, fontSize:10, color:"rgba(232,234,246,.45)" }}>
+            <div key={l} style={{ display:"flex", alignItems:"center", gap:4, fontSize:10, color:"var(--aa-text2)" }}>
               <div style={{ width:9, height:9, borderRadius:2, background:c }} />{l}
             </div>
           ))}
         </div>
         <ResponsiveContainer width="100%" height={190}>
           <BarChart data={chartData} barSize={10} barCategoryGap="20%">
-            <XAxis dataKey="name" tick={{ fill:"rgba(232,234,246,.35)", fontSize:9 }} axisLine={false} tickLine={false} />
-            <YAxis tick={{ fill:"rgba(232,234,246,.3)", fontSize:9 }} axisLine={false} tickLine={false} tickFormatter={v => fS(v)} width={46} />
-            <Tooltip contentStyle={{ background:"#131627", border:"1px solid rgba(255,255,255,.1)", borderRadius:8, fontSize:12 }} formatter={v => fC(v)} />
+            <XAxis dataKey="name" tick={{ fill:"var(--aa-text3)", fontSize:9 }} axisLine={false} tickLine={false} />
+            <YAxis tick={{ fill:"var(--aa-text3)", fontSize:9 }} axisLine={false} tickLine={false} tickFormatter={v => fS(v)} width={46} />
+            <Tooltip contentStyle={{ background:"var(--aa-bg2)", border:"1px solid var(--aa-border2)", borderRadius:8, fontSize:12 }} formatter={v => fC(v)} />
             <Bar dataKey="Income"   fill="#00e5a0" radius={[3,3,0,0]} />
             <Bar dataKey="Expense"  fill="#ff5f72" radius={[3,3,0,0]} />
             <Bar dataKey="Invested" fill="#4d9fff" radius={[3,3,0,0]} />
@@ -819,9 +843,9 @@ function YearlyTab({ data, cats, yr, cadInr, showInr, onSelectMonth, lims }) {
       <SLabel>Month by Month</SLabel>
       <div style={{ border:"1px solid rgba(255,255,255,.08)", borderRadius:12, overflow:"hidden", marginBottom:12 }}>
         {/* Header */}
-        <div style={{ display:"grid", gridTemplateColumns:"40px repeat(4,1fr)", padding:"7px 11px", background:"#131627", borderBottom:"1px solid rgba(255,255,255,.05)" }}>
+        <div style={{ display:"grid", gridTemplateColumns:"40px repeat(4,1fr)", padding:"7px 11px", background:"var(--aa-bg2)", borderBottom:"1px solid rgba(255,255,255,.05)" }}>
           {["Mo","Income","Expense","Invest","Balance"].map((h,i) => (
-            <div key={h} style={{ fontSize:9, fontWeight:700, letterSpacing:.7, textTransform:"uppercase", color:"rgba(232,234,246,.3)", textAlign: i===0?"left":"right" }}>{h}</div>
+            <div key={h} style={{ fontSize:9, fontWeight:700, letterSpacing:.7, textTransform:"uppercase", color:"var(--aa-text3)", textAlign: i===0?"left":"right" }}>{h}</div>
           ))}
         </div>
         {MONTHS.map((mo, m) => {
@@ -830,15 +854,15 @@ function YearlyTab({ data, cats, yr, cadInr, showInr, onSelectMonth, lims }) {
           return (
             <div key={mo}>
               <div onClick={() => onSelectMonth(m)} style={{ display:"grid", gridTemplateColumns:"40px repeat(4,1fr)", padding:"7px 11px", borderBottom:"1px solid rgba(255,255,255,.03)", cursor:"pointer" }}
-                onMouseOver={ev => ev.currentTarget.style.background="rgba(255,255,255,.04)"}
+                onMouseOver={ev => ev.currentTarget.style.background="var(--aa-card2)"}
                 onMouseOut={ev => ev.currentTarget.style.background="transparent"}
               >
-                <div style={{ fontSize:11, fontWeight:700, color:"rgba(232,234,246,.5)" }}>{mo}</div>
+                <div style={{ fontSize:11, fontWeight:700, color:"var(--aa-text2)" }}>{mo}</div>
                 {[
-                  [has?fS(e):"—", has?"#00e5a0":"rgba(232,234,246,.25)"],
-                  [has?fS(x):"—", has?"#ff5f72":"rgba(232,234,246,.25)"],
-                  [has?fS(i):"—", has?"#4d9fff":"rgba(232,234,246,.25)"],
-                  [has?fS(b):"—", has?(b>=0?"#00e5a0":"#ff5f72"):"rgba(232,234,246,.25)"],
+                  [has?fS(e):"—", has?"#00e5a0":"var(--aa-text4)"],
+                  [has?fS(x):"—", has?"#ff5f72":"var(--aa-text4)"],
+                  [has?fS(i):"—", has?"#4d9fff":"var(--aa-text4)"],
+                  [has?fS(b):"—", has?(b>=0?"#00e5a0":"#ff5f72"):"var(--aa-text4)"],
                 ].map(([v,c],j) => (
                   <div key={j} style={{ fontSize:11, fontWeight: j===3?800:600, fontFamily:"monospace", textAlign:"right", color:c, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{v}</div>
                 ))}
@@ -846,15 +870,15 @@ function YearlyTab({ data, cats, yr, cadInr, showInr, onSelectMonth, lims }) {
               {showInr && cadInr && has && (
                 <div style={{ display:"grid", gridTemplateColumns:"40px repeat(4,1fr)", padding:"1px 11px 4px", background:"rgba(255,255,255,.01)" }}>
                   <div />
-                  {[e,x,i,b].map((v,j) => <div key={j} style={{ fontSize:8, fontFamily:"monospace", color:"rgba(232,234,246,.22)", textAlign:"right" }}>{v?fI(v,cadInr):""}</div>)}
+                  {[e,x,i,b].map((v,j) => <div key={j} style={{ fontSize:8, fontFamily:"monospace", color:"var(--aa-text4)", textAlign:"right" }}>{v?fI(v,cadInr):""}</div>)}
                 </div>
               )}
             </div>
           );
         })}
         {/* Total row */}
-        <div style={{ display:"grid", gridTemplateColumns:"40px repeat(4,1fr)", padding:"9px 11px", background:"rgba(255,255,255,.04)", borderTop:"1px solid rgba(255,255,255,.08)" }}>
-          <div style={{ fontSize:11, fontWeight:700, color:"rgba(232,234,246,.5)" }}>Total</div>
+        <div style={{ display:"grid", gridTemplateColumns:"40px repeat(4,1fr)", padding:"9px 11px", background:"var(--aa-card2)", borderTop:"1px solid rgba(255,255,255,.08)" }}>
+          <div style={{ fontSize:11, fontWeight:700, color:"var(--aa-text2)" }}>Total</div>
           {[
             [fS(yE),"#00e5a0"],
             [fS(yX),"#ff5f72"],
@@ -865,7 +889,7 @@ function YearlyTab({ data, cats, yr, cadInr, showInr, onSelectMonth, lims }) {
           ))}
         </div>
       </div>
-      <div style={{ fontSize:10, color:"rgba(232,234,246,.25)", textAlign:"center", marginBottom:12 }}>Tap any row to go to that month</div>
+      <div style={{ fontSize:10, color:"var(--aa-text4)", textAlign:"center", marginBottom:12 }}>Tap any row to go to that month</div>
 
       {/* Contribution limit bars (RRSP/TFSA/FHSA) — Mar→Feb period */}
       {cats.inv.filter(c=>c.lim).map(cat => {
@@ -878,18 +902,18 @@ function YearlyTab({ data, cats, yr, cadInr, showInr, onSelectMonth, lims }) {
         const endYr = String(yr+1).slice(-2);
         const lt = limType(cat.k);
         return (
-          <div key={cat.k} style={{ background:"rgba(255,255,255,.042)", border:"1px solid rgba(255,255,255,.06)", borderRadius:12, padding:"11px 13px", marginBottom:8 }}>
+          <div key={cat.k} style={{ background:"var(--aa-card)", border:"1px solid rgba(255,255,255,.06)", borderRadius:12, padding:"11px 13px", marginBottom:8 }}>
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:3 }}>
               <div style={{ fontSize:12, fontWeight:600 }}>{cat.i} {cat.n}</div>
-              <div style={{ fontSize:11, fontFamily:"monospace", color: warn?"#ff5f72":"rgba(232,234,246,.45)" }}>{fC(yt)} / {fC(effLim)}</div>
+              <div style={{ fontSize:11, fontFamily:"monospace", color: warn?"#ff5f72":"var(--aa-text2)" }}>{fC(yt)} / {fC(effLim)}</div>
             </div>
-            <div style={{ fontSize:9, color:"rgba(232,234,246,.3)", marginBottom:4, fontFamily:"monospace" }}>
+            <div style={{ fontSize:9, color:"var(--aa-text3)", marginBottom:4, fontFamily:"monospace" }}>
               {lt} {yr}–{endYr} · Mar {yr} – Feb {yr+1}
             </div>
-            <div style={{ height:5, background:"rgba(255,255,255,.07)", borderRadius:3, overflow:"hidden" }}>
+            <div style={{ height:5, background:"var(--aa-input)", borderRadius:3, overflow:"hidden" }}>
               <div style={{ height:"100%", width:`${pU}%`, background: warn?"linear-gradient(90deg,#ffb84d,#ff5f72)":"linear-gradient(90deg,#4d9fff,#9b7ff4)", borderRadius:3 }} />
             </div>
-            <div style={{ fontSize:9, color: warn?"#ff5f72":"rgba(232,234,246,.3)", marginTop:3 }}>Remaining: {fC(effLim-yt)}</div>
+            <div style={{ fontSize:9, color: warn?"#ff5f72":"var(--aa-text3)", marginTop:3 }}>Remaining: {fC(effLim-yt)}</div>
           </div>
         );
       })}
@@ -921,9 +945,9 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort }) {
 
   if (!port.length && !showAdd) {
     return (
-      <div style={{ textAlign:"center", padding:"40px 20px", color:"rgba(232,234,246,.4)" }}>
+      <div style={{ textAlign:"center", padding:"40px 20px", color:"var(--aa-text2)" }}>
         <div style={{ fontSize:40, marginBottom:12 }}>📈</div>
-        <div style={{ fontSize:15, fontWeight:700, marginBottom:8, color:"#e8eaf6" }}>No portfolio data yet</div>
+        <div style={{ fontSize:15, fontWeight:700, marginBottom:8, color:"var(--aa-text)" }}>No portfolio data yet</div>
         <div style={{ fontSize:12, lineHeight:1.7, marginBottom:20 }}>Add holdings manually or populate your <code style={{ fontFamily:"monospace", color:"#4d9fff" }}>portfolio_data</code> sheet</div>
         <button onClick={() => setShowAdd(true)} style={{ background:"rgba(0,229,160,.14)", border:"1px solid rgba(0,229,160,.28)", borderRadius:12, padding:"11px 20px", color:"#00e5a0", fontSize:13, fontWeight:700, cursor:"pointer", fontFamily:"inherit" }}>+ Add Holding</button>
       </div>
@@ -933,14 +957,14 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort }) {
   return (
     <div>
       {/* Summary */}
-      <div style={{ background:"linear-gradient(135deg,#0d1528,#0a1a2e)", border:"1px solid rgba(77,159,255,.16)", borderRadius:18, padding:17, marginBottom:12 }}>
+      <div style={{ background:"var(--aa-port)", border:"1px solid rgba(77,159,255,.16)", borderRadius:18, padding:17, marginBottom:12 }}>
         <div style={{ fontSize:9, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color:"rgba(77,159,255,.6)", marginBottom:3 }}>Total Portfolio</div>
         <div style={{ fontSize:26, fontWeight:800, fontFamily:"monospace", color:"#4d9fff" }}>{fC(mv)}</div>
-        {showInr && cadInr && <div style={{ fontSize:11, color:"rgba(232,234,246,.4)", fontFamily:"monospace" }}>{fI(mv,cadInr)}</div>}
+        {showInr && cadInr && <div style={{ fontSize:11, color:"var(--aa-text2)", fontFamily:"monospace" }}>{fI(mv,cadInr)}</div>}
         <div style={{ display:"flex", gap:16, marginTop:12 }}>
           {[["Total P&L", fC(profit), profit>=0?"#00e5a0":"#ff5f72"], ["Return", (profit>=0?"+":"")+pct.toFixed(2)+"%", profit>=0?"#00e5a0":"#ff5f72"]].map(([l,v,c]) => (
             <div key={l}>
-              <div style={{ fontSize:9, fontWeight:700, textTransform:"uppercase", color:"rgba(232,234,246,.3)" }}>{l}</div>
+              <div style={{ fontSize:9, fontWeight:700, textTransform:"uppercase", color:"var(--aa-text3)" }}>{l}</div>
               <div style={{ fontSize:17, fontWeight:800, fontFamily:"monospace", color:c }}>{v}</div>
             </div>
           ))}
@@ -948,9 +972,9 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort }) {
       </div>
 
       <SLabel>{port.length} Holdings</SLabel>
-      <div style={{ background:"rgba(255,255,255,.042)", border:"1px solid rgba(255,255,255,.06)", borderRadius:12, overflow:"hidden", marginBottom:12 }}>
-        <div style={{ display:"grid", gridTemplateColumns:"1fr 68px 58px", padding:"7px 12px", background:"#131627", borderBottom:"1px solid rgba(255,255,255,.05)" }}>
-          {["Holding","Value CAD","P&L%"].map((h,i) => <div key={h} style={{ fontSize:9, fontWeight:700, letterSpacing:.8, textTransform:"uppercase", color:"rgba(232,234,246,.3)", textAlign:i===0?"left":"right" }}>{h}</div>)}
+      <div style={{ background:"var(--aa-card)", border:"1px solid rgba(255,255,255,.06)", borderRadius:12, overflow:"hidden", marginBottom:12 }}>
+        <div style={{ display:"grid", gridTemplateColumns:"1fr 68px 58px", padding:"7px 12px", background:"var(--aa-bg2)", borderBottom:"1px solid rgba(255,255,255,.05)" }}>
+          {["Holding","Value CAD","P&L%"].map((h,i) => <div key={h} style={{ fontSize:9, fontWeight:700, letterSpacing:.8, textTransform:"uppercase", color:"var(--aa-text3)", textAlign:i===0?"left":"right" }}>{h}</div>)}
         </div>
         {port.map((p, idx) => {
           const mv2=p.mvCAD||0, pct2=p.pct||0;
@@ -958,21 +982,21 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort }) {
           return (
             <div key={idx} onClick={() => setDetail(idx)}
               style={{ padding:"10px 12px", borderBottom:"1px solid rgba(255,255,255,.04)", cursor:"pointer" }}
-              onMouseOver={e=>e.currentTarget.style.background="rgba(255,255,255,.04)"}
+              onMouseOver={e=>e.currentTarget.style.background="var(--aa-card2)"}
               onMouseOut={e=>e.currentTarget.style.background="transparent"}
             >
               <div style={{ display:"grid", gridTemplateColumns:"1fr 68px 58px", alignItems:"center", gap:4 }}>
                 <div>
                   <div style={{ fontSize:12, fontWeight:600, whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis" }}>{p.name}</div>
-                  <div style={{ fontSize:10, color:"rgba(232,234,246,.3)", marginTop:1 }}>{p.cur} · {p.pos} units</div>
+                  <div style={{ fontSize:10, color:"var(--aa-text3)", marginTop:1 }}>{p.cur} · {p.pos} units</div>
                 </div>
                 <div style={{ textAlign:"right" }}>
                   <div style={{ fontSize:12, fontWeight:700, fontFamily:"monospace" }}>{fS(mv2)}</div>
-                  {showInr && cadInr && <div style={{ fontSize:9, fontFamily:"monospace", color:"rgba(232,234,246,.3)" }}>{fI(mv2,cadInr)}</div>}
+                  {showInr && cadInr && <div style={{ fontSize:9, fontFamily:"monospace", color:"var(--aa-text3)" }}>{fI(mv2,cadInr)}</div>}
                 </div>
                 <div style={{ textAlign:"right", fontSize:12, fontWeight:800, fontFamily:"monospace", color: pct2>=0?"#00e5a0":"#ff5f72" }}>{pct2>=0?"+":""}{pct2.toFixed(1)}%</div>
               </div>
-              <div style={{ marginTop:6, height:3, background:"rgba(255,255,255,.06)", borderRadius:2, overflow:"hidden" }}>
+              <div style={{ marginTop:6, height:3, background:"var(--aa-input)", borderRadius:2, overflow:"hidden" }}>
                 <div style={{ height:"100%", width:`${bw}%`, background: pct2>=0?"#00e5a0":"#ff5f72", borderRadius:2, opacity:.7 }} />
               </div>
             </div>
@@ -980,7 +1004,7 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort }) {
         })}
       </div>
 
-      <button onClick={() => setShowAdd(!showAdd)} style={{ display:"flex", alignItems:"center", gap:8, padding:"10px 12px", background:"transparent", border:"1px dashed rgba(255,255,255,.1)", borderRadius:12, cursor:"pointer", color:"rgba(232,234,246,.4)", fontSize:12, fontWeight:500, width:"100%", marginBottom:12, fontFamily:"inherit" }}>
+      <button onClick={() => setShowAdd(!showAdd)} style={{ display:"flex", alignItems:"center", gap:8, padding:"10px 12px", background:"transparent", border:"1px dashed var(--aa-border2)", borderRadius:12, cursor:"pointer", color:"var(--aa-text2)", fontSize:12, fontWeight:500, width:"100%", marginBottom:12, fontFamily:"inherit" }}>
         ＋ Add holding manually
       </button>
 
@@ -990,12 +1014,12 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort }) {
           <div style={{ fontSize:13, fontWeight:700, marginBottom:12, color:"#00e5a0" }}>Add Holding</div>
           {[["name","Name (e.g. Apple Inc)","text"],["cur","Currency: CAD / USD / INR","text"],["pos","Units / Shares","number"],["avg","Avg buy price","number"],["price","Current price","number"]].map(([k,ph,type]) => (
             <input key={k} type={type} placeholder={ph} value={form[k]} onChange={e=>setForm(f=>({...f,[k]:e.target.value}))}
-              style={{ width:"100%", padding:"9px 12px", background:"rgba(255,255,255,.06)", border:"1px solid rgba(255,255,255,.1)", borderRadius:9, color:"#e8eaf6", fontFamily:"inherit", fontSize:13, outline:"none", marginBottom:8 }}
+              style={{ width:"100%", padding:"9px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:9, color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none", marginBottom:8 }}
             />
           ))}
           <div style={{ display:"flex", gap:8 }}>
             <button onClick={addHolding} style={{ flex:1, padding:11, borderRadius:10, border:"none", cursor:"pointer", fontSize:13, fontWeight:700, color:"#000", background:"#00e5a0", fontFamily:"inherit" }}>Add</button>
-            <button onClick={() => setShowAdd(false)} style={{ flex:1, padding:11, borderRadius:10, border:"1px solid rgba(255,255,255,.1)", cursor:"pointer", fontSize:13, fontWeight:700, color:"rgba(232,234,246,.5)", background:"rgba(255,255,255,.04)", fontFamily:"inherit" }}>Cancel</button>
+            <button onClick={() => setShowAdd(false)} style={{ flex:1, padding:11, borderRadius:10, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:13, fontWeight:700, color:"var(--aa-text2)", background:"var(--aa-card2)", fontFamily:"inherit" }}>Cancel</button>
           </div>
         </Card>
       )}
@@ -1016,18 +1040,18 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort }) {
         }
         return (
           <div onClick={closeDetail} style={{ position:"absolute", inset:0, background:"rgba(0,0,0,.78)", zIndex:60, display:"flex", alignItems:"flex-end", justifyContent:"center" }}>
-            <div onClick={e=>e.stopPropagation()} style={{ background:"#0d0f1c", borderRadius:"20px 20px 0 0", padding:"18px 20px 32px", width:"100%", border:"1px solid rgba(255,255,255,.08)", borderBottom:"none" }}>
-              <div style={{ width:34, height:4, background:"rgba(255,255,255,.13)", borderRadius:2, margin:"0 auto 14px" }} />
+            <div onClick={e=>e.stopPropagation()} style={{ background:"var(--aa-bg3)", borderRadius:"20px 20px 0 0", padding:"18px 20px 32px", width:"100%", border:"1px solid rgba(255,255,255,.08)", borderBottom:"none" }}>
+              <div style={{ width:34, height:4, background:"var(--aa-border2)", borderRadius:2, margin:"0 auto 14px" }} />
               {editForm ? (
                 <>
                   <div style={{ fontSize:13, fontWeight:700, color:"#00e5a0", marginBottom:12 }}>Edit Holding</div>
                   {[["name","Name","text"],["cur","Currency (CAD/USD/INR)","text"],["pos","Units / Shares","number"],["avg","Avg buy price","number"],["price","Current price","number"]].map(([k,ph,type]) => (
                     <input key={k} type={type} placeholder={ph} value={editForm[k]} onChange={e=>setEditForm(f=>({...f,[k]:e.target.value}))}
-                      style={{ width:"100%", padding:"9px 12px", background:"rgba(255,255,255,.06)", border:"1px solid rgba(255,255,255,.1)", borderRadius:9, color:"#e8eaf6", fontFamily:"inherit", fontSize:13, outline:"none", marginBottom:8, boxSizing:"border-box" }} />
+                      style={{ width:"100%", padding:"9px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:9, color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none", marginBottom:8, boxSizing:"border-box" }} />
                   ))}
                   <div style={{ display:"flex", gap:8, marginTop:4 }}>
                     <button onClick={saveEdit} style={{ flex:1, padding:12, borderRadius:10, border:"none", cursor:"pointer", fontSize:13, fontWeight:700, color:"#000", background:"#00e5a0", fontFamily:"inherit" }}>Save</button>
-                    <button onClick={() => setEditForm(null)} style={{ flex:1, padding:12, borderRadius:10, border:"1px solid rgba(255,255,255,.1)", cursor:"pointer", fontSize:13, fontWeight:700, color:"rgba(232,234,246,.5)", background:"rgba(255,255,255,.04)", fontFamily:"inherit" }}>Cancel</button>
+                    <button onClick={() => setEditForm(null)} style={{ flex:1, padding:12, borderRadius:10, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:13, fontWeight:700, color:"var(--aa-text2)", background:"var(--aa-card2)", fontFamily:"inherit" }}>Cancel</button>
                   </div>
                 </>
               ) : (
@@ -1035,19 +1059,19 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort }) {
                   <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:3 }}>
                     <div>
                       <div style={{ fontSize:16, fontWeight:800 }}>{p.name}</div>
-                      <div style={{ fontSize:12, color:"rgba(232,234,246,.4)", marginTop:2 }}>{p.cur} · {p.pos} units @ avg {p.avg}</div>
+                      <div style={{ fontSize:12, color:"var(--aa-text2)", marginTop:2 }}>{p.cur} · {p.pos} units @ avg {p.avg}</div>
                     </div>
-                    <button onClick={startEdit} style={{ background:"rgba(255,255,255,.07)", border:"1px solid rgba(255,255,255,.1)", borderRadius:8, padding:"5px 10px", color:"rgba(232,234,246,.6)", fontSize:12, cursor:"pointer", fontFamily:"inherit", flexShrink:0 }}>✏️ Edit</button>
+                    <button onClick={startEdit} style={{ background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:8, padding:"5px 10px", color:"var(--aa-text)", fontSize:12, cursor:"pointer", fontFamily:"inherit", flexShrink:0 }}>✏️ Edit</button>
                   </div>
                   <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8, margin:"14px 0" }}>
                     {[["Market Value",fC(p.mvCAD||0),"#4d9fff"],["P&L",fC(p.profit||0),(p.profit||0)>=0?"#00e5a0":"#ff5f72"],["Return",(p.pct||0).toFixed(2)+"%",(p.pct||0)>=0?"#00e5a0":"#ff5f72"],["INR Value",cadInr?fI(p.mvCAD||0,cadInr):"—","#ffb84d"]].map(([l,v,c]) => (
-                      <div key={l} style={{ background:"#131627", borderRadius:8, padding:"10px 12px" }}>
-                        <div style={{ fontSize:9, fontWeight:700, textTransform:"uppercase", color:"rgba(232,234,246,.3)", marginBottom:2 }}>{l}</div>
+                      <div key={l} style={{ background:"var(--aa-bg2)", borderRadius:8, padding:"10px 12px" }}>
+                        <div style={{ fontSize:9, fontWeight:700, textTransform:"uppercase", color:"var(--aa-text3)", marginBottom:2 }}>{l}</div>
                         <div style={{ fontSize:14, fontWeight:800, fontFamily:"monospace", color:c }}>{v}</div>
                       </div>
                     ))}
                   </div>
-                  <button onClick={closeDetail} style={{ width:"100%", padding:13, borderRadius:12, border:"1px solid rgba(255,255,255,.1)", cursor:"pointer", fontSize:14, fontWeight:700, color:"rgba(232,234,246,.5)", background:"rgba(255,255,255,.04)", fontFamily:"inherit" }}>Close</button>
+                  <button onClick={closeDetail} style={{ width:"100%", padding:13, borderRadius:12, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:14, fontWeight:700, color:"var(--aa-text2)", background:"var(--aa-card2)", fontFamily:"inherit" }}>Close</button>
                   <button onClick={() => { const np=[...port]; np.splice(detail,1); onSetPort(np); closeDetail(); }}
                     style={{ width:"100%", padding:12, borderRadius:12, border:"1px solid rgba(255,95,114,.25)", cursor:"pointer", fontSize:13, fontWeight:700, color:"#ff5f72", background:"rgba(255,95,114,.1)", fontFamily:"inherit", marginTop:8 }}>
                     Remove Holding
@@ -1063,7 +1087,7 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort }) {
 }
 
 // ─── SETTINGS TAB ────────────────────────────────────────────────────────────
-function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet, sheetLoading, onLogout, onClear, user }) {
+function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet, sheetLoading, onLogout, onClear, user, theme, onToggleTheme }) {
   const [editCfg, setEditCfg] = useState(false);
   const [form, setForm] = useState({ sid:cfg?.sid||"", ak:cfg?.ak||"", sa:cfg?.sa||"" });
   const isSri = user === "sriramravi19@gmail.com";
@@ -1071,7 +1095,7 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet
   function SettingRow({ label, sub, right }) {
     return (
       <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:"11px 0", borderBottom:"1px solid rgba(255,255,255,.05)" }}>
-        <div><div style={{ fontSize:13, fontWeight:600 }}>{label}</div>{sub && <div style={{ fontSize:11, color:"rgba(232,234,246,.35)", marginTop:1 }}>{sub}</div>}</div>
+        <div><div style={{ fontSize:13, fontWeight:600 }}>{label}</div>{sub && <div style={{ fontSize:11, color:"var(--aa-text3)", marginTop:1 }}>{sub}</div>}</div>
         {right}
       </div>
     );
@@ -1083,7 +1107,7 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet
 
   function Toggle({ on, onClick }) {
     return (
-      <button onClick={onClick} style={{ width:42, height:24, background: on?"#00e5a0":"rgba(255,255,255,.1)", borderRadius:12, position:"relative", cursor:"pointer", border:"none", transition:"background .2s", flexShrink:0 }}>
+      <button onClick={onClick} style={{ width:42, height:24, background: on?"#00e5a0":"var(--aa-border2)", borderRadius:12, position:"relative", cursor:"pointer", border:"none", transition:"background .2s", flexShrink:0 }}>
         <div style={{ position:"absolute", width:18, height:18, borderRadius:"50%", background:"#fff", top:3, left: on?21:3, transition:"left .2s", boxShadow:"0 1px 4px rgba(0,0,0,.3)" }} />
       </button>
     );
@@ -1094,11 +1118,11 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet
       <SLabel>Account</SLabel>
       <Card style={{ display:"flex", alignItems:"center", gap:12, marginBottom:12 }}>
         <div style={{ width:46, height:46, borderRadius:"50%", background:"linear-gradient(135deg,#00e5a0,#4d9fff)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:16, fontWeight:700, color:"#000", flexShrink:0 }}>
-          {isSri?"Sr":"Sa"}
+          {isSri?"Sri":"Saru"}
         </div>
         <div style={{ flex:1 }}>
           <div style={{ fontSize:14, fontWeight:700 }}>{isSri?"Sri":"Saru"}</div>
-          <div style={{ fontSize:11, color:"rgba(232,234,246,.35)", marginTop:2 }}>{user}</div>
+          <div style={{ fontSize:11, color:"var(--aa-text3)", marginTop:2 }}>{user}</div>
         </div>
         <button onClick={onLogout} style={{ background:"rgba(255,95,114,.1)", border:"1px solid rgba(255,95,114,.25)", borderRadius:8, padding:"7px 12px", color:"#ff5f72", fontSize:12, fontWeight:600, cursor:"pointer", fontFamily:"inherit" }}>Sign out</button>
       </Card>
@@ -1109,30 +1133,31 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet
         <SettingRow label="Write access" sub={cfg?.sa?"Service account key set — writes enabled":"No key — read only"} right={<Dot color={cfg?.sa?"#00e5a0":"#ffb84d"} />} />
         {cfg?.sid && <SettingRow label="Sheet ID" sub={<span style={{ fontFamily:"monospace", fontSize:10, wordBreak:"break-all" }}>{cfg.sid}</span>} right={null} />}
       </Card>
-      <button onClick={() => setEditCfg(!editCfg)} style={{ width:"100%", padding:11, borderRadius:12, border:"1px solid rgba(255,255,255,.08)", background:"rgba(255,255,255,.042)", color:"rgba(232,234,246,.5)", fontSize:13, fontWeight:600, cursor:"pointer", fontFamily:"inherit", marginBottom:8 }}>
+      <button onClick={() => setEditCfg(!editCfg)} style={{ width:"100%", padding:11, borderRadius:12, border:"1px solid rgba(255,255,255,.08)", background:"var(--aa-card)", color:"var(--aa-text2)", fontSize:13, fontWeight:600, cursor:"pointer", fontFamily:"inherit", marginBottom:8 }}>
         {editCfg ? "Close Config" : "Edit Sheets Configuration"}
       </button>
       {editCfg && (
         <Card style={{ border:"1px solid rgba(0,229,160,.2)", marginBottom:8 }}>
           {[["sid","Spreadsheet ID"],["ak","API Key (AIzaSy...)"]].map(([k,ph]) => (
             <input key={k} placeholder={ph} value={form[k]} onChange={e=>setForm(f=>({...f,[k]:e.target.value}))}
-              style={{ width:"100%", padding:"10px 12px", background:"rgba(255,255,255,.06)", border:"1px solid rgba(255,255,255,.1)", borderRadius:9, color:"#e8eaf6", fontFamily:"inherit", fontSize:13, outline:"none", marginBottom:8 }}
+              style={{ width:"100%", padding:"10px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:9, color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none", marginBottom:8 }}
             />
           ))}
           <textarea placeholder={"Service Account JSON\n{\"type\":\"service_account\",\"project_id\":\"...\", ...}"} value={form.sa} onChange={e=>setForm(f=>({...f,sa:e.target.value}))}
             rows={4}
-            style={{ width:"100%", padding:"10px 12px", background:"rgba(255,255,255,.06)", border:"1px solid rgba(255,255,255,.1)", borderRadius:9, color:"#e8eaf6", fontFamily:"monospace", fontSize:11, outline:"none", marginBottom:8, resize:"vertical", boxSizing:"border-box" }}
+            style={{ width:"100%", padding:"10px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:9, color:"var(--aa-text)", fontFamily:"monospace", fontSize:11, outline:"none", marginBottom:8, resize:"vertical", boxSizing:"border-box" }}
           />
           <button onClick={() => { onSaveCfg(form); setEditCfg(false); }} style={{ width:"100%", padding:12, borderRadius:11, border:"none", cursor:"pointer", fontSize:13, fontWeight:700, color:"#000", background:"#00e5a0", fontFamily:"inherit" }}>Save Configuration</button>
         </Card>
       )}
-      <button onClick={onSyncSheet} disabled={sheetLoading} style={{ width:"100%", padding:11, borderRadius:12, border:"1px solid rgba(0,229,160,.2)", background:"rgba(0,229,160,.07)", color: sheetLoading ? "rgba(232,234,246,.25)" : "#00e5a0", fontSize:13, fontWeight:600, cursor: sheetLoading ? "default" : "pointer", fontFamily:"inherit", marginBottom:8 }}>
+      <button onClick={onSyncSheet} disabled={sheetLoading} style={{ width:"100%", padding:11, borderRadius:12, border:"1px solid rgba(0,229,160,.2)", background:"rgba(0,229,160,.07)", color: sheetLoading ? "var(--aa-text4)" : "#00e5a0", fontSize:13, fontWeight:600, cursor: sheetLoading ? "default" : "pointer", fontFamily:"inherit", marginBottom:8 }}>
         {sheetLoading ? "Loading from Sheet…" : "↓ Pull latest from Sheet"}
       </button>
 
       <SLabel>Display</SLabel>
       <Card style={{ padding:"4px 14px" }}>
         <SettingRow label="Show INR below CAD" sub={cadInr ? "Rate: ₹"+cadInr.toFixed(2) : "Fetching rate…"} right={<Toggle on={showInr} onClick={onToggleInr} />} />
+        <SettingRow label="Dark mode" sub={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} right={<Toggle on={theme === 'dark'} onClick={onToggleTheme} />} />
       </Card>
 
       <SLabel>Data</SLabel>
@@ -1144,9 +1169,9 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet
 
       <SLabel>Share with {isSri ? "Saru" : "Sri"}</SLabel>
       <Card style={{ border:"1px solid rgba(77,159,255,.18)", background:"rgba(77,159,255,.07)" }}>
-        <div style={{ fontSize:12, color:"rgba(232,234,246,.5)", lineHeight:1.8 }}>
+        <div style={{ fontSize:12, color:"var(--aa-text2)", lineHeight:1.8 }}>
           {cfg?.sid ? (
-            <>✅ Sheets connected!<br /><strong style={{ color:"rgba(232,234,246,.7)" }}>For {isSri?"Saru":"Sri"}:</strong><br />
+            <>✅ Sheets connected!<br /><strong style={{ color:"var(--aa-text)" }}>For {isSri?"Saru":"Sri"}:</strong><br />
             1. Open this same app URL<br />
             2. Tap ⚙️ → Edit Sheets Configuration<br />
             3. Enter the same Sheet ID &amp; API Key<br />
@@ -1154,6 +1179,10 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet
           ) : "Connect Google Sheets first (Edit Sheets Configuration above), then share the app URL + Sheet ID with your partner."}
         </div>
       </Card>
+
+      <div style={{ textAlign:"center", padding:"20px 0 8px", color:"var(--aa-text4)", fontSize:11 }}>
+        AA Finance · v{APP_VERSION}
+      </div>
     </div>
   );
 }
@@ -1164,20 +1193,20 @@ function AddCatModal({ sec, onAdd, onClose }) {
   const labels = { earn:"Earnings", exp:"Expenses", inv:"Investments" };
   return (
     <div onClick={onClose} style={{ position:"absolute", inset:0, background:"rgba(0,0,0,.78)", zIndex:60, display:"flex", alignItems:"flex-end" }}>
-      <div onClick={e=>e.stopPropagation()} style={{ background:"#0d0f1c", borderRadius:"20px 20px 0 0", padding:"18px 20px 32px", width:"100%", border:"1px solid rgba(255,255,255,.08)", borderBottom:"none" }}>
-        <div style={{ width:34, height:4, background:"rgba(255,255,255,.13)", borderRadius:2, margin:"0 auto 14px" }} />
+      <div onClick={e=>e.stopPropagation()} style={{ background:"var(--aa-bg3)", borderRadius:"20px 20px 0 0", padding:"18px 20px 32px", width:"100%", border:"1px solid rgba(255,255,255,.08)", borderBottom:"none" }}>
+        <div style={{ width:34, height:4, background:"var(--aa-border2)", borderRadius:2, margin:"0 auto 14px" }} />
         <div style={{ fontSize:16, fontWeight:800, marginBottom:4 }}>Add to {labels[sec]}</div>
-        <div style={{ fontSize:12, color:"rgba(232,234,246,.4)", marginBottom:16, lineHeight:1.6 }}>New category saves locally and syncs to your Sheet automatically.</div>
+        <div style={{ fontSize:12, color:"var(--aa-text2)", marginBottom:16, lineHeight:1.6 }}>New category saves locally and syncs to your Sheet automatically.</div>
         {[["icon","Emoji icon (e.g. 🏦)"],["name","Category name"],["lim","Contribution limit (optional)"]].map(([k,ph]) => (
           <input key={k} placeholder={ph} value={form[k]} onChange={e=>setForm(f=>({...f,[k]:e.target.value}))}
-            style={{ width:"100%", padding:"10px 12px", background:"rgba(255,255,255,.07)", border:"1px solid rgba(255,255,255,.1)", borderRadius:11, color:"#e8eaf6", fontFamily:"inherit", fontSize:13, outline:"none", marginBottom:9 }}
+            style={{ width:"100%", padding:"10px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:11, color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none", marginBottom:9 }}
           />
         ))}
         <button onClick={() => { if (!form.name.trim()) return; onAdd(sec, { k:"c_"+Date.now(), n:form.name.trim(), i:form.icon.trim()||"📌", lim:parseFloat(form.lim)||null }); }}
           style={{ width:"100%", padding:13, borderRadius:12, border:"none", cursor:"pointer", fontSize:14, fontWeight:700, color:"#000", background:"linear-gradient(135deg,#00e5a0,#00c4ea)", fontFamily:"inherit" }}>
           Add Category
         </button>
-        <button onClick={onClose} style={{ width:"100%", padding:12, borderRadius:12, border:"1px solid rgba(255,255,255,.1)", cursor:"pointer", fontSize:13, fontWeight:700, color:"rgba(232,234,246,.5)", background:"rgba(255,255,255,.04)", fontFamily:"inherit", marginTop:8 }}>Cancel</button>
+        <button onClick={onClose} style={{ width:"100%", padding:12, borderRadius:12, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:13, fontWeight:700, color:"var(--aa-text2)", background:"var(--aa-card2)", fontFamily:"inherit", marginTop:8 }}>Cancel</button>
       </div>
     </div>
   );
@@ -1444,6 +1473,7 @@ export default function App() {
   const [toastMsg,setToast] = useState("");
   const [addCatSec, setAddCatSec] = useState(null);
   const [sheetLoading, setSheetLoading] = useState(false);
+  const [theme, setTheme] = useState(() => ls.get(THEME_K) || 'dark');
 
   // persist
   useEffect(() => { ls.set(SK, data); }, [data]);
@@ -1451,6 +1481,14 @@ export default function App() {
   useEffect(() => { ls.set(PK, port); }, [port]);
   useEffect(() => { ls.set(LIMK, lims); }, [lims]);
   useEffect(() => { if (cfg) ls.set(CK, cfg); }, [cfg]);
+
+  // Inject CSS variables for current theme
+  useEffect(() => {
+    let el = document.getElementById('aa-theme');
+    if (!el) { el = document.createElement('style'); el.id = 'aa-theme'; document.head.appendChild(el); }
+    el.textContent = THEME_CSS[theme];
+    ls.set(THEME_K, theme);
+  }, [theme]);
 
   // Inactivity lock — 20 min of no interaction
   useEffect(() => {
@@ -1674,7 +1712,7 @@ export default function App() {
       <div style={S.topbar}>
         <div style={S.brand}>
           <div style={S.brandIco}>💰</div>
-          <div><div style={S.brandName}>AA Finance</div><div style={{ fontSize:10, color:"rgba(232,234,246,.3)" }}>Sri &amp; Saru</div></div>
+          <div><div style={S.brandName}>AA Finance</div><div style={{ fontSize:10, color:"var(--aa-text3)" }}>Sri &amp; Saru</div></div>
         </div>
         <div style={S.topRight}>
           <div style={{ ...S.fxChip, opacity: cadInr ? 1 : .5 }} onClick={() => fetchFX(true)}>
@@ -1690,13 +1728,13 @@ export default function App() {
       {/* TIMEBAR */}
       <div style={{ ...S.timebar, gap:8 }}>
         <div style={S.yrSel}>📅
-          <select value={yr} onChange={e=>setYr(parseInt(e.target.value))} style={{ background:"transparent", border:"none", color:"#e8eaf6", fontSize:12, fontWeight:700, outline:"none", cursor:"pointer", fontFamily:"inherit" }}>
-            {years.map(y => <option key={y} value={y} style={{ background:"#1a1d2e" }}>{y}</option>)}
+          <select value={yr} onChange={e=>setYr(parseInt(e.target.value))} style={{ background:"transparent", border:"none", color:"var(--aa-text)", fontSize:12, fontWeight:700, outline:"none", cursor:"pointer", fontFamily:"inherit" }}>
+            {years.map(y => <option key={y} value={y} style={{ background:"var(--aa-bg2)" }}>{y}</option>)}
           </select>
         </div>
         <div style={S.yrSel}>
           <select value={mo} onChange={e=>setMo(parseInt(e.target.value))} style={{ background:"transparent", border:"none", color:"#00e5a0", fontSize:12, fontWeight:700, outline:"none", cursor:"pointer", fontFamily:"inherit" }}>
-            {MONTHS.map((m,i) => <option key={i} value={i} style={{ background:"#1a1d2e", color:"#e8eaf6" }}>{m}</option>)}
+            {MONTHS.map((m,i) => <option key={i} value={i} style={{ background:"var(--aa-bg2)", color:"var(--aa-text)" }}>{m}</option>)}
           </select>
         </div>
       </div>
@@ -1731,6 +1769,8 @@ export default function App() {
           onLogout={() => { if (confirm("Sign out?")) handleLogout(); }}
           onClear={() => { if (confirm("Delete ALL local data?")) { [SK,CATK,PK].forEach(k=>ls.del(k)); setData({}); setCats({ earn:[...DCATS.earn], exp:[...DCATS.exp], inv:[...DCATS.inv] }); setPort([]); showToast("Data cleared"); } }}
           user={user}
+          theme={theme}
+          onToggleTheme={() => setTheme(t => t === 'dark' ? 'light' : 'dark')}
         />}
       </div>
 
