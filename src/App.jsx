@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from "recharts";
 
 // ─── CONSTANTS ───────────────────────────────────────────────────────────────
@@ -19,17 +19,19 @@ const THEME_CSS = {
     --aa-hero:linear-gradient(135deg,#0a1628,#0e1f1a,#0a0f24);
     --aa-yr:linear-gradient(135deg,#0d1228,#111428,#0a0f24);
     --aa-port:linear-gradient(135deg,#0d1528,#0a1a2e);
-    --aa-sheet-row:rgba(255,255,255,.04);}`,
+    --aa-sheet-row:rgba(255,255,255,.04);
+    --aa-acc-earn:#00e5a0;--aa-acc-exp:#ff5f72;--aa-acc-inv:#4d9fff;}`,
   light: `:root{
     --aa-bg:#f0f2f8;--aa-bg2:#e2e6f4;--aa-bg3:#eaecf5;
     --aa-card:rgba(255,255,255,.9);--aa-card2:rgba(255,255,255,.7);
     --aa-border:rgba(0,0,0,.08);--aa-border2:rgba(0,0,0,.14);--aa-line:rgba(0,0,0,.06);
     --aa-text:#0d1020;--aa-text2:rgba(13,16,32,.55);--aa-text3:rgba(13,16,32,.4);--aa-text4:rgba(13,16,32,.28);
     --aa-input:rgba(0,0,0,.05);--aa-input-border:rgba(0,0,0,.12);
-    --aa-hero:linear-gradient(135deg,#daeafe,#d9f5eb,#dce4fe);
-    --aa-yr:linear-gradient(135deg,#dde3fd,#e0e5fd,#dce2fe);
-    --aa-port:linear-gradient(135deg,#dde6ff,#d9e5ff);
-    --aa-sheet-row:rgba(0,0,0,.03);}`
+    --aa-hero:linear-gradient(135deg,#a8ccff,#9de8c8,#b0baff);
+    --aa-yr:linear-gradient(135deg,#b8c8fd,#bec5fd,#b8c2fe);
+    --aa-port:linear-gradient(135deg,#b0c8ff,#a8c4ff);
+    --aa-sheet-row:rgba(0,0,0,.03);
+    --aa-acc-earn:#007a4d;--aa-acc-exp:#c82d42;--aa-acc-inv:#1252b5;}`
 };
 const SESSION_KEY   = "aaFamSess";
 const BIO_CRED_KEY  = "aaFamBioCred";
@@ -98,7 +100,7 @@ const DCATS = {
   ],
 };
 
-const ACC = { earn:"#00e5a0", exp:"#ff5f72", inv:"#4d9fff" };
+const ACC = { earn:"var(--aa-acc-earn)", exp:"var(--aa-acc-exp)", inv:"var(--aa-acc-inv)" };
 const IBG = { earn:"rgba(0,229,160,.15)", exp:"rgba(255,95,114,.15)", inv:"rgba(77,159,255,.15)" };
 const CHART_COLORS = ["#00e5a0","#4d9fff","#ff5f72","#ffb84d","#9b7ff4","#2dd4bf","#f59e0b","#ec4899"];
 
@@ -1690,12 +1692,35 @@ export default function App() {
   const tabItems = [["home","🏠 Home"],["earn","💰 Income"],["exp","🛒 Expenses"],["inv","📈 Invest"],["yr","📅 Yearly"],["port","📊 Portfolio"],["settings","⚙️"]];
   const swipeTabs = ["home","earn","exp","inv","yr"];
   const [swipeStart, setSwipeStart] = useState(null);
-  function onTouchStart(e) { setSwipeStart({ x: e.touches[0].clientX, y: e.touches[0].clientY }); }
+  const [ptrDist, setPtrDist] = useState(0);
+  const ptrRef = useRef({ startY: 0, atTop: false });
+
+  function onTouchStart(e) {
+    const scrollTop = e.currentTarget.scrollTop;
+    setSwipeStart({ x: e.touches[0].clientX, y: e.touches[0].clientY, scrollTop });
+    ptrRef.current = { startY: e.touches[0].clientY, atTop: scrollTop === 0 };
+  }
+  function onTouchMove(e) {
+    if (!ptrRef.current.atTop) return;
+    const dy = e.touches[0].clientY - ptrRef.current.startY;
+    if (dy > 0) setPtrDist(Math.min(dy * 0.5, 68));
+    else setPtrDist(0);
+  }
   function onTouchEnd(e) {
     if (!swipeStart) return;
     const dx = e.changedTouches[0].clientX - swipeStart.x;
     const dy = e.changedTouches[0].clientY - swipeStart.y;
+    const savedScrollTop = swipeStart.scrollTop;
     setSwipeStart(null);
+    // Pull-to-refresh: downward swipe from the top
+    if (ptrDist >= 52 && savedScrollTop === 0) {
+      setPtrDist(0);
+      showToast("Refreshing…");
+      setTimeout(() => window.location.reload(), 350);
+      return;
+    }
+    setPtrDist(0);
+    // Horizontal tab swipe
     if (Math.abs(dx) < 60 || Math.abs(dy) > Math.abs(dx) * 0.8) return;
     const idx = swipeTabs.indexOf(tab);
     if (idx === -1) return;
@@ -1746,8 +1771,16 @@ export default function App() {
         ))}
       </div>
 
+      {/* PULL-TO-REFRESH INDICATOR */}
+      {ptrDist > 0 && (
+        <div style={{ height: ptrDist, display:"flex", alignItems:"center", justifyContent:"center", overflow:"hidden", transition:"height .1s", flexShrink:0, background:"var(--aa-bg)" }}>
+          <div style={{ fontSize:18, opacity: ptrDist >= 52 ? 1 : ptrDist / 52, transform:`rotate(${(ptrDist/68)*360}deg)`, transition:"opacity .1s" }}>↻</div>
+          <span style={{ fontSize:10, color:"var(--aa-text3)", marginLeft:6, fontWeight:600 }}>{ptrDist >= 52 ? "Release to refresh" : "Pull to refresh"}</span>
+        </div>
+      )}
+
       {/* CONTENT */}
-      <div style={S.content} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      <div style={S.content} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
         {tab === "home"     && <HomeTab data={data} cats={cats} yr={yr} mo={mo} cadInr={cadInr} portSum={portSum} showInr={showInr} onGoTab={setTab} />}
         {(tab==="earn"||tab==="exp"||tab==="inv") && (
           <SectionTab sec={tab} data={data} cats={cats} yr={yr} mo={mo} cadInr={cadInr} showInr={showInr}
