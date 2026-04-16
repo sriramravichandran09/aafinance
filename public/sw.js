@@ -1,4 +1,4 @@
-const CACHE = 'aa-finance-202604161136'
+const CACHE = 'aa-finance-202604161141'
 
 self.addEventListener('install', () => self.skipWaiting())
 

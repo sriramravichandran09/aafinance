@@ -7,7 +7,7 @@ const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov
 const MONTHS_FULL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const NOW = new Date();
 const SK = "aaFam6", CK = "aaFamCfg6", CATK = "aaFamCats6", PK = "aaFamPort6", LIMK = "aaFamLims6", FXK = "aaFamFx6", THEME_K = "aaFamTheme";
-const APP_VERSION = "2026.04.16.1136";
+const APP_VERSION = "2026.04.16.1141";
 
 const THEME_CSS = {
   dark: `:root{
@@ -1223,21 +1223,66 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet
 
 // ─── ADD CATEGORY MODAL ───────────────────────────────────────────────────────
 function AddCatModal({ sec, onAdd, onClose }) {
-  const [form, setForm] = useState({ icon:"", name:"", lim:"" });
+  const [form, setForm]     = useState({ icon:"", name:"", lim:"" });
+  const [hasLim, setHasLim] = useState(false);
   const labels = { earn:"Earnings", exp:"Expenses", inv:"Investments" };
+
+  function handleAdd() {
+    if (!form.name.trim()) return;
+    const lim = sec === "inv" && hasLim ? (parseFloat(form.lim) || null) : null;
+    onAdd(sec, { k:"c_"+Date.now(), n:form.name.trim(), i:form.icon.trim()||"📌", lim });
+  }
+
   return (
     <div onClick={onClose} style={{ position:"absolute", inset:0, background:"rgba(0,0,0,.78)", zIndex:60, display:"flex", alignItems:"flex-end" }}>
       <div onClick={e=>e.stopPropagation()} style={{ background:"var(--aa-bg3)", borderRadius:"20px 20px 0 0", padding:"18px 20px 32px", width:"100%", border:"1px solid rgba(255,255,255,.08)", borderBottom:"none" }}>
         <div style={{ width:34, height:4, background:"var(--aa-border2)", borderRadius:2, margin:"0 auto 14px" }} />
         <div style={{ fontSize:16, fontWeight:800, marginBottom:4 }}>Add to {labels[sec]}</div>
         <div style={{ fontSize:12, color:"var(--aa-text2)", marginBottom:16, lineHeight:1.6 }}>New category saves locally and syncs to your Sheet automatically.</div>
-        {[["icon","Emoji icon (e.g. 🏦)"],["name","Category name"],["lim","Contribution limit (optional)"]].map(([k,ph]) => (
+
+        {[["icon","Emoji icon (e.g. 🏦)"],["name","Category name"]].map(([k,ph]) => (
           <input key={k} placeholder={ph} value={form[k]} onChange={e=>setForm(f=>({...f,[k]:e.target.value}))}
-            style={{ width:"100%", padding:"10px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:11, color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none", marginBottom:9 }}
+            style={{ width:"100%", padding:"10px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:11, color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none", marginBottom:9, boxSizing:"border-box" }}
           />
         ))}
-        <button onClick={() => { if (!form.name.trim()) return; onAdd(sec, { k:"c_"+Date.now(), n:form.name.trim(), i:form.icon.trim()||"📌", lim:parseFloat(form.lim)||null }); }}
-          style={{ width:"100%", padding:13, borderRadius:12, border:"none", cursor:"pointer", fontSize:14, fontWeight:700, color:"#000", background:"linear-gradient(135deg,#00e5a0,#00c4ea)", fontFamily:"inherit" }}>
+
+        {/* Yearly limit — invest tab only */}
+        {sec === "inv" && (
+          <div style={{ marginBottom:9 }}>
+            <button
+              onClick={() => { setHasLim(v => !v); setForm(f => ({ ...f, lim:"" })); }}
+              style={{ display:"flex", alignItems:"center", gap:8, background:"none", border:"none", cursor:"pointer", padding:"4px 0", marginBottom: hasLim ? 8 : 0, fontFamily:"inherit" }}
+            >
+              <div style={{
+                width:18, height:18, borderRadius:5, border:`2px solid ${hasLim ? "#4d9fff" : "var(--aa-border2)"}`,
+                background: hasLim ? "#4d9fff" : "transparent",
+                display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, transition:"all .15s"
+              }}>
+                {hasLim && <span style={{ color:"#000", fontSize:11, fontWeight:800, lineHeight:1 }}>✓</span>}
+              </div>
+              <span style={{ fontSize:13, fontWeight:600, color: hasLim ? "var(--aa-text)" : "var(--aa-text2)" }}>Set yearly contribution limit</span>
+            </button>
+
+            {hasLim && (
+              <div style={{ display:"flex", alignItems:"center", background:"var(--aa-input)", border:"1px solid #4d9fff55", borderRadius:11, overflow:"hidden" }}>
+                <span style={{ padding:"10px 10px 10px 14px", fontSize:14, fontWeight:700, color:"var(--aa-text2)" }}>$</span>
+                <input
+                  type="number" inputMode="numeric" min="0" placeholder="e.g. 7000"
+                  value={form.lim} onChange={e => setForm(f => ({ ...f, lim:e.target.value }))}
+                  style={{ flex:1, padding:"10px 12px 10px 0", background:"transparent", border:"none", color:"var(--aa-text)", fontFamily:"monospace", fontSize:14, fontWeight:700, outline:"none" }}
+                />
+              </div>
+            )}
+            {hasLim && (
+              <div style={{ fontSize:10, color:"var(--aa-text3)", marginTop:5, lineHeight:1.5 }}>
+                Shows a progress bar &amp; remaining balance — like TFSA, FHSA, RRSP
+              </div>
+            )}
+          </div>
+        )}
+
+        <button onClick={handleAdd}
+          style={{ width:"100%", padding:13, borderRadius:12, border:"none", cursor:"pointer", fontSize:14, fontWeight:700, color:"#000", background:"linear-gradient(135deg,#00e5a0,#00c4ea)", fontFamily:"inherit", marginTop:4 }}>
           Add Category
         </button>
         <button onClick={onClose} style={{ width:"100%", padding:12, borderRadius:12, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:13, fontWeight:700, color:"var(--aa-text2)", background:"var(--aa-card2)", fontFamily:"inherit", marginTop:8 }}>Cancel</button>
