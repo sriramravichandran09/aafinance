@@ -7,7 +7,7 @@ const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov
 const MONTHS_FULL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const NOW = new Date();
 const SK = "aaFam6", CK = "aaFamCfg6", CATK = "aaFamCats6", PK = "aaFamPort6", LIMK = "aaFamLims6", FXK = "aaFamFx6", THEME_K = "aaFamTheme";
-const APP_VERSION = "2026.04.16.1120";
+const APP_VERSION = "2026.04.16.1136";
 
 const THEME_CSS = {
   dark: `:root{
@@ -422,15 +422,33 @@ function LoginScreen({ onLogin }) {
 }
 
 // ─── LOCK SCREEN ─────────────────────────────────────────────────────────────
-// Uses iOS/Android native autofill: tap the password field → Face ID / fingerprint
-// prompt fires automatically when the browser has the password saved in Keychain.
+// Primary flow: tap "Unlock" → focuses password field from a user-gesture click
+// → iOS Keychain detects user interaction → Face ID / Touch ID fires automatically.
+// Programmatic autoFocus on mount does NOT trigger Face ID (iOS security policy).
 function LockScreen({ user, onUnlock, onLogout }) {
-  const [pw, setPw]   = useState("");
-  const [err, setErr] = useState("");
-  const name      = user === "sriramravi19@gmail.com" ? "Sri" : user === "swaroopa3090@gmail.com" ? "Saru" : "Demo";
-  const initials  = name.slice(0, 2).toUpperCase();
+  const [pw, setPw]      = useState("");
+  const [err, setErr]    = useState("");
+  const [manual, setManual] = useState(false);
+  const inputRef         = useRef(null);
+
+  const name       = user === "sriramravi19@gmail.com" ? "Sri" : user === "swaroopa3090@gmail.com" ? "Saru" : "Demo";
+  const initials   = name.slice(0, 2).toUpperCase();
   const avatarGrad = name === "Sri" ? "linear-gradient(135deg,#00e5a0,#00c87a)" : "linear-gradient(135deg,#4d9fff,#3b82f6)";
   const glowColor  = name === "Sri" ? "rgba(0,229,160,.28)" : "rgba(77,159,255,.28)";
+  const btnColor   = name === "Sri" ? "linear-gradient(135deg,#00e5a0,#00c87a)" : "linear-gradient(135deg,#4d9fff,#3b82f6)";
+
+  // Called by the Unlock button — this IS a user gesture so iOS triggers Face ID
+  function triggerUnlock() {
+    inputRef.current?.focus();
+  }
+
+  function handleChange(e) {
+    const v = e.target.value;
+    setPw(v);
+    setErr("");
+    // Auto-unlock the moment Face ID / autofill fills the correct password
+    if (v === "aar@1234") { onUnlock(); }
+  }
 
   function tryPassword() {
     if (pw !== "aar@1234") { setErr("Incorrect password"); return; }
@@ -445,34 +463,44 @@ function LockScreen({ user, onUnlock, onLogout }) {
         {initials}
       </div>
       <div style={{ fontSize:22, fontWeight:800, letterSpacing:-.5, marginBottom:3 }}>{name}</div>
-      <div style={{ fontSize:12, color:"var(--aa-text3)", marginBottom:10 }}>AA Family Finance · Locked</div>
-      <div style={{ fontSize:11, color:"rgba(232,234,246,.2)", marginBottom:32, textAlign:"center" }}>
-        Tap the field below — Face ID / Touch ID will appear if your password is saved
-      </div>
+      <div style={{ fontSize:12, color:"var(--aa-text3)", marginBottom:36 }}>AA Family Finance · Locked</div>
 
-      {/* Hidden username so iOS Keychain knows which account to offer */}
+      {/* Hidden username — tells iOS Keychain which account to offer */}
       <input type="text" name="username" autoComplete="username" value={user} readOnly
         style={{ position:"absolute", opacity:0, pointerEvents:"none", width:1, height:1 }} />
 
+      {/* Password field — always in DOM so Keychain can fill it, hidden until manual mode */}
       <input
+        ref={inputRef}
         type="password"
         name="password"
         autoComplete="current-password"
         placeholder="App password"
         value={pw}
-        autoFocus
-        onChange={e => { setPw(e.target.value); setErr(""); }}
+        onChange={handleChange}
         onKeyDown={e => e.key === "Enter" && tryPassword()}
         style={{ width:"100%", padding:"14px 16px", borderRadius:14,
           border:`1px solid ${err ? "#ff5f72" : "var(--aa-border2)"}`,
           background:"var(--aa-input)", color:"var(--aa-text)", fontSize:15,
-          fontFamily:"inherit", outline:"none", marginBottom:err?0:8, boxSizing:"border-box" }}
+          fontFamily:"inherit", outline:"none", boxSizing:"border-box",
+          display: manual ? "block" : "none" }}
       />
       {err && <div style={{ color:"#ff5f72", fontSize:12, margin:"6px 0 8px", alignSelf:"flex-start" }}>{err}</div>}
-      <button onClick={tryPassword} style={{ width:"100%", padding:"14px 0", borderRadius:14, border:"none", cursor:"pointer", fontSize:15, fontWeight:700, color:"#000", background:"linear-gradient(135deg,#00e5a0,#00c87a)", fontFamily:"inherit", marginTop:8 }}>
-        Unlock
+
+      {manual ? (
+        <button onClick={tryPassword} style={{ width:"100%", padding:"14px 0", borderRadius:14, border:"none", cursor:"pointer", fontSize:15, fontWeight:700, color:"#000", background:btnColor, fontFamily:"inherit", marginTop:8 }}>
+          Unlock
+        </button>
+      ) : (
+        <button onClick={triggerUnlock} style={{ width:"100%", padding:"16px 0", borderRadius:16, border:"none", cursor:"pointer", fontSize:16, fontWeight:700, color:"#000", background:btnColor, fontFamily:"inherit", display:"flex", alignItems:"center", justifyContent:"center", gap:8 }}>
+          <span style={{ fontSize:20 }}>🔒</span> Unlock
+        </button>
+      )}
+
+      <button onClick={() => { setManual(v => !v); setErr(""); }} style={{ marginTop:18, background:"none", border:"none", color:"var(--aa-text3)", fontSize:12, cursor:"pointer", fontFamily:"inherit" }}>
+        {manual ? "Use Face ID / Touch ID" : "Enter password manually"}
       </button>
-      <button onClick={onLogout} style={{ marginTop:28, background:"none", border:"none", color:"var(--aa-text4)", fontSize:12, cursor:"pointer", fontFamily:"inherit" }}>
+      <button onClick={onLogout} style={{ marginTop:14, background:"none", border:"none", color:"var(--aa-text4)", fontSize:12, cursor:"pointer", fontFamily:"inherit" }}>
         Sign out completely
       </button>
     </div>
@@ -1383,6 +1411,39 @@ async function writeSheetCell(sid, token, yr, mo, sec, k, v) {
   if (j.error) throw new Error(JSON.stringify(j.error));
 }
 
+// ─── NOTIFICATIONS SHEET SYNC ────────────────────────────────────────────────
+const NOTIFY_TAB = "aa_notifications"; // Columns: A=ISO timestamp, B=from name, C=message
+
+// Append a notification row; auto-creates the tab on first use
+async function appendNotification(sid, token, from, msg) {
+  const range   = encodeURIComponent(`${NOTIFY_TAB}!A:C`);
+  const hdrs    = { Authorization:`Bearer ${token}`, "Content-Type":"application/json" };
+  const payload = JSON.stringify({ values:[[new Date().toISOString(), from, msg]] });
+  const url     = `https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/${range}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`;
+
+  let j = await (await fetch(url, { method:"POST", headers:hdrs, body:payload })).json();
+  if (j.error) {
+    // Tab doesn't exist yet — create it then retry once
+    await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sid}:batchUpdate`, {
+      method:"POST", headers:hdrs,
+      body: JSON.stringify({ requests:[{ addSheet:{ properties:{ title:NOTIFY_TAB } } }] }),
+    });
+    j = await (await fetch(url, { method:"POST", headers:hdrs, body:payload })).json();
+    if (j.error) throw new Error(JSON.stringify(j.error));
+  }
+}
+
+// Return all notification rows [[ts, from, msg], ...]
+async function fetchNotifications(sid, token) {
+  const res = await fetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/${encodeURIComponent(`${NOTIFY_TAB}!A:C`)}`,
+    { headers:{ Authorization:`Bearer ${token}` } }
+  );
+  const j = await res.json();
+  if (j.error) return []; // Tab not created yet
+  return (j.values || []).filter(r => r.length >= 3);
+}
+
 // ─── PORTFOLIO SHEET SYNC ────────────────────────────────────────────────────
 const PORT_TAB = "portfolio_data";
 const PORT_HEADER = ["Name","Currency","Units","AvgBuy","CurPrice","MarketValueCAD","BuyCostCAD","ProfitCAD","PctReturn"];
@@ -1527,6 +1588,72 @@ export default function App() {
   // Auto-load from sheet on login
   useEffect(() => { if (screen === "app") loadFromSheet(); }, [screen]); // eslint-disable-line
 
+  // ── Cross-device notifications ──────────────────────────────────────────────
+  // Tracks the ISO timestamp of the last notification we've already shown.
+  // null = first check this session → mark everything as seen without alerting.
+  const lastNotifTs = useRef(null);
+
+  // Request browser notification permission once the user is in the app
+  useEffect(() => {
+    if (screen !== "app") return;
+    if (typeof Notification !== "undefined" && Notification.permission === "default") {
+      Notification.requestPermission().catch(() => {});
+    }
+  }, [screen]);
+
+  // Poll for new notifications from the other user
+  useEffect(() => {
+    if (screen !== "app" || !cfg?.sid || !cfg?.sa) return;
+
+    const myName = user === "sriramravi19@gmail.com" ? "Sri" : "Saru";
+
+    async function checkNotifs() {
+      try {
+        const tok  = await getServiceAccountToken(cfg.sa);
+        const rows = await fetchNotifications(cfg.sid, tok);
+        if (!rows.length) return;
+
+        if (lastNotifTs.current === null) {
+          // First check — silently mark all existing as seen
+          lastNotifTs.current = rows[rows.length - 1][0];
+          return;
+        }
+
+        // Only rows newer than last seen AND from the other user
+        const fresh = rows.filter(r => r[0] > lastNotifTs.current && r[1] !== myName);
+        if (!fresh.length) return;
+
+        lastNotifTs.current = fresh[fresh.length - 1][0];
+
+        fresh.forEach(r => {
+          const text = `${r[1]} ${r[2]}`;
+          showToast(`🔔 ${text}`);
+          if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+            new Notification("AA Finance", { body: text, icon: "/icon-192.png", tag: "aa-notif" });
+          }
+        });
+      } catch(e) {
+        // Silently swallow — notifications are best-effort
+        console.warn("Notif check failed:", e);
+      }
+    }
+
+    // Check whenever the app comes back into view (e.g. wife opens app)
+    function onVisible() { if (!document.hidden) checkNotifs(); }
+    document.addEventListener("visibilitychange", onVisible);
+
+    // Also poll every 2 minutes while active
+    const interval = setInterval(checkNotifs, 2 * 60 * 1000);
+
+    // Run immediately on mount / when cfg changes
+    checkNotifs();
+
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      clearInterval(interval);
+    };
+  }, [screen, cfg, user]); // eslint-disable-line
+
   // FX — fetch once per day, cache in localStorage
   useEffect(() => { fetchFX(); }, []); // eslint-disable-line
 
@@ -1656,8 +1783,14 @@ export default function App() {
     });
     showToast("Saved ✓");
     if (cfg?.sid && cfg?.sa) {
+      const myName  = user === "sriramravi19@gmail.com" ? "Sri" : "Saru";
+      const catName = (cats[sec] || []).find(c => c.k === k)?.n || k;
+      const notifMsg = `updated ${MONTHS[mo]} ${catName}: ${fC(parseFloat(v) || 0)}`;
       getServiceAccountToken(cfg.sa)
-        .then(tok => ensureYearTab(cfg.sid, tok, yr).then(() => writeSheetCell(cfg.sid, tok, yr, mo, sec, k, v)))
+        .then(tok => Promise.all([
+          ensureYearTab(cfg.sid, tok, yr).then(() => writeSheetCell(cfg.sid, tok, yr, mo, sec, k, v)),
+          appendNotification(cfg.sid, tok, myName, notifMsg),
+        ]))
         .then(() => showToast("Synced ✓"))
         .catch(e => { console.error("Sync failed:", e); showToast("Sync failed ✗"); });
     }
@@ -1667,8 +1800,12 @@ export default function App() {
     setPort(newPort);
     ls.set(PK, newPort);
     if (cfg?.sid && cfg?.sa) {
+      const myName = user === "sriramravi19@gmail.com" ? "Sri" : "Saru";
       getServiceAccountToken(cfg.sa)
-        .then(tok => writePortfolioToSheet(cfg.sid, tok, newPort))
+        .then(tok => Promise.all([
+          writePortfolioToSheet(cfg.sid, tok, newPort),
+          appendNotification(cfg.sid, tok, myName, "updated Portfolio"),
+        ]))
         .then(() => showToast("Portfolio synced ✓"))
         .catch(e => { console.error("Portfolio sync failed:", e); showToast("Portfolio sync failed ✗"); });
     }
