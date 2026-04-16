@@ -194,7 +194,7 @@ const S = {
   // topbar
   topbar: { display:"flex", alignItems:"center", justifyContent:"space-between", padding:"12px 16px 10px", borderBottom:"1px solid rgba(255,255,255,.06)", flexShrink:0, background:"#07080f" },
   brand: { display:"flex", alignItems:"center", gap:8 },
-  brandIco: { width:30, height:30, borderRadius:8, background:"linear-gradient(135deg,#00c87a,#3b82f6)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:15, flexShrink:0 },
+  brandIco: { width:30, height:30, borderRadius:8, background:"rgba(0,229,160,.1)", border:"1px solid rgba(0,229,160,.18)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:16, flexShrink:0 },
   brandName: { fontSize:15, fontWeight:800, letterSpacing:"-.4px" },
   topRight: { display:"flex", alignItems:"center", gap:8 },
   fxChip: { padding:"4px 9px", background:"rgba(255,184,77,.1)", border:"1px solid rgba(255,184,77,.22)", borderRadius:8, fontSize:10, fontWeight:700, color:"#ffb84d", fontFamily:"monospace", cursor:"pointer" },
@@ -596,8 +596,24 @@ function HomeTab({ data, cats, yr, mo, cadInr, portSum, showInr, onGoTab }) {
 // ─── SECTION TAB (Earn / Exp / Inv) ──────────────────────────────────────────
 function SectionTab({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, onAddCat, onRenameCat, lims, onSetLim, toast }) {
   const [open, setOpen] = useState(new Set());
-  const [renamingCat, setRenamingCat] = useState(null); // { k, name }
+  const [editMode, setEditMode] = useState(false);
+  const [editNames, setEditNames] = useState({});
   const [editingLim, setEditingLim] = useState(null);   // cat.k when editing limit
+
+  function enterEditMode() {
+    const names = {};
+    (cats[sec] || []).forEach(c => { names[c.k] = c.n; });
+    setEditNames(names);
+    setEditMode(true);
+  }
+  function exitEditMode() {
+    Object.entries(editNames).forEach(([k, name]) => {
+      const orig = (cats[sec] || []).find(c => c.k === k)?.n;
+      if (name?.trim() && name.trim() !== orig) onRenameCat(sec, k, name.trim());
+    });
+    setEditMode(false);
+    setEditNames({});
+  }
   const total = secSum(data, yr, mo, sec);
   const earn  = secSum(data, yr, mo, "earn");
   const pct   = earn > 0 ? ((total/earn)*100).toFixed(1) : null;
@@ -642,7 +658,12 @@ function SectionTab({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, onAdd
         )}
       </div>
 
-      <SLabel>{secCats.length} Categories</SLabel>
+      <SLabel>
+        {secCats.length} Categories
+        <button onClick={() => editMode ? exitEditMode() : enterEditMode()} style={{ background:"none", border:"none", color: editMode ? "#00e5a0" : "rgba(232,234,246,.3)", cursor:"pointer", fontSize:10, fontWeight:700, padding:"0 2px", fontFamily:"inherit", letterSpacing:.5 }}>
+          {editMode ? "✓ Done" : "✏️ Rename"}
+        </button>
+      </SLabel>
 
       {secCats.map(cat => {
         const stored = getMD(data, yr, mo)?.[sec]?.[cat.k] || "";
@@ -664,32 +685,24 @@ function SectionTab({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, onAdd
           <div key={cat.k} style={{ background:"rgba(255,255,255,.042)", border:"1px solid rgba(255,255,255,.06)", borderRadius:12, marginBottom:7, overflow:"hidden" }}>
             <div style={{ display:"flex", alignItems:"center", padding:"10px 12px", gap:9, userSelect:"none" }}>
               <div onClick={() => togCat(cat.k)} style={{ width:28, height:28, borderRadius:7, background:IBG[sec], display:"flex", alignItems:"center", justifyContent:"center", fontSize:13, flexShrink:0, cursor:"pointer" }}>{cat.i}</div>
-              <div onClick={() => togCat(cat.k)} style={{ flex:1, minWidth:0, cursor:"pointer" }}>
-                {renamingCat?.k === cat.k ? (
+              <div onClick={() => !editMode && togCat(cat.k)} style={{ flex:1, minWidth:0, cursor: editMode ? "default" : "pointer" }}>
+                {editMode ? (
                   <input
-                    autoFocus
-                    value={renamingCat.name}
+                    value={editNames[cat.k] ?? cat.n}
                     onClick={e => e.stopPropagation()}
-                    onChange={e => setRenamingCat(r => ({ ...r, name: e.target.value }))}
-                    onKeyDown={e => {
-                      if (e.key === "Enter") { onRenameCat(sec, cat.k, renamingCat.name); setRenamingCat(null); }
-                      if (e.key === "Escape") setRenamingCat(null);
-                    }}
-                    style={{ fontSize:12, fontWeight:600, background:"rgba(255,255,255,.08)", border:"1px solid rgba(0,229,160,.4)", borderRadius:6, color:"#e8eaf6", padding:"2px 7px", outline:"none", width:"100%", fontFamily:"inherit" }}
+                    onChange={e => setEditNames(prev => ({ ...prev, [cat.k]: e.target.value }))}
+                    onKeyDown={e => e.key === "Enter" && exitEditMode()}
+                    style={{ fontSize:12, fontWeight:600, background:"rgba(255,255,255,.07)", border:"1px solid rgba(0,229,160,.35)", borderRadius:6, color:"#e8eaf6", padding:"2px 7px", outline:"none", width:"100%", fontFamily:"inherit" }}
                   />
                 ) : (
-                  <div style={{ fontSize:12, fontWeight:600, whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis", maxWidth:130 }}>{cat.n}</div>
+                  <div style={{ fontSize:12, fontWeight:600, whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis", maxWidth:150 }}>{cat.n}</div>
                 )}
-                {effectiveLim && !renamingCat && (
+                {effectiveLim && !editMode && (
                   <div style={{ fontSize:9, color:balColor, fontFamily:"monospace" }}>
                     {rrspLabel} · Bal {fC(rrspBalance)}
                   </div>
                 )}
               </div>
-              <button
-                onClick={e => { e.stopPropagation(); renamingCat?.k === cat.k ? (onRenameCat(sec, cat.k, renamingCat.name), setRenamingCat(null)) : setRenamingCat({ k: cat.k, name: cat.n }); }}
-                style={{ background:"none", border:"none", color: renamingCat?.k===cat.k ? "#00e5a0" : "rgba(232,234,246,.2)", cursor:"pointer", padding:"2px 4px", fontSize:13, flexShrink:0 }}
-              >{renamingCat?.k === cat.k ? "✓" : "✏️"}</button>
               <div onClick={() => togCat(cat.k)} style={{ textAlign:"right", flexShrink:0, cursor:"pointer" }}>
                 <div style={{ fontSize:13, fontWeight:700, fontFamily:"monospace", color: val > 0 ? acc : "rgba(232,234,246,.3)" }}>{val > 0 ? fC(val) : "—"}</div>
                 {val > 0 && showInr && cadInr && <div style={{ fontSize:9, fontFamily:"monospace", color:"rgba(232,234,246,.3)" }}>{fI(val, cadInr)}</div>}
@@ -1471,14 +1484,14 @@ export default function App() {
   useEffect(() => { if (screen === "app") loadFromSheet(); }, [screen]); // eslint-disable-line
 
   // FX — fetch once per day, cache in localStorage
-  useEffect(() => {
-    const c = ls.get(FXK);
-    const today = new Date().toISOString().slice(0, 10);
-    if (c?.date === today) return; // already have today's rate
-    fetchFX();
-  }, []); // eslint-disable-line
+  useEffect(() => { fetchFX(); }, []); // eslint-disable-line
 
-  async function fetchFX() {
+  async function fetchFX(force = false) {
+    if (!force) {
+      const c = ls.get(FXK);
+      const today = new Date().toISOString().slice(0, 10);
+      if (c?.date === today) return;
+    }
     try {
       const r = await fetch("https://api.frankfurter.app/latest?from=CAD&to=INR");
       const j = await r.json();
@@ -1486,9 +1499,11 @@ export default function App() {
       const today = new Date().toISOString().slice(0, 10);
       ls.set(FXK, { rate, date: today });
       setCadInr(rate);
+      if (force) showToast(`₹${rate.toFixed(2)} updated ✓`);
     } catch {
       const c = ls.get(FXK);
-      setCadInr(c?.rate || 61.5); // use last known rate if fetch fails
+      setCadInr(c?.rate || 61.5);
+      if (force) showToast("Rate refresh failed ✗");
     }
   }
 
@@ -1616,6 +1631,20 @@ export default function App() {
   const years = Array.from({ length:6 }, (_,i) => NOW.getFullYear()-3+i);
   const navItems = [["home","🏠","Home"],["earn","💰","Earn"],["exp","🛒","Spend"],["inv","📈","Invest"],["yr","📅","Yearly"]];
   const tabItems = [["home","🏠 Home"],["earn","💰 Income"],["exp","🛒 Expenses"],["inv","📈 Invest"],["yr","📅 Yearly"],["port","📊 Portfolio"],["settings","⚙️"]];
+  const swipeTabs = ["home","earn","exp","inv","yr"];
+  const [swipeStart, setSwipeStart] = useState(null);
+  function onTouchStart(e) { setSwipeStart({ x: e.touches[0].clientX, y: e.touches[0].clientY }); }
+  function onTouchEnd(e) {
+    if (!swipeStart) return;
+    const dx = e.changedTouches[0].clientX - swipeStart.x;
+    const dy = e.changedTouches[0].clientY - swipeStart.y;
+    setSwipeStart(null);
+    if (Math.abs(dx) < 60 || Math.abs(dy) > Math.abs(dx) * 0.8) return;
+    const idx = swipeTabs.indexOf(tab);
+    if (idx === -1) return;
+    if (dx < 0 && idx < swipeTabs.length - 1) setTab(swipeTabs[idx + 1]);
+    if (dx > 0 && idx > 0) setTab(swipeTabs[idx - 1]);
+  }
 
   if (screen === "login") return <LoginScreen onLogin={handleLogin} />;
   if (screen === "lock")  return <LockScreen user={user} onUnlock={handleUnlock} onLogout={handleLogout} />;
@@ -1629,26 +1658,28 @@ export default function App() {
           <div><div style={S.brandName}>AA Finance</div><div style={{ fontSize:10, color:"rgba(232,234,246,.3)" }}>Sri &amp; Saru</div></div>
         </div>
         <div style={S.topRight}>
-          <div style={{ ...S.fxChip, opacity: cadInr ? 1 : .5 }} onClick={fetchFX}>
+          <div style={{ ...S.fxChip, opacity: cadInr ? 1 : .5 }} onClick={() => fetchFX(true)}>
             {cadInr ? `₹${cadInr.toFixed(2)}` : "₹ …"}
           </div>
           <div style={S.uChip} onClick={() => setTab("settings")}>
-            <div style={S.uAv}>{user==="sriramravi19@gmail.com"?"Sr":"Sa"}</div>
+            <div style={S.uAv}>{user==="sriramravi19@gmail.com"?"Sri":"Saru"}</div>
             {user==="sriramravi19@gmail.com"?"Sri":"Saru"}
           </div>
         </div>
       </div>
 
       {/* TIMEBAR */}
-      <div style={S.timebar}>
+      <div style={{ ...S.timebar, gap:8 }}>
         <div style={S.yrSel}>📅
           <select value={yr} onChange={e=>setYr(parseInt(e.target.value))} style={{ background:"transparent", border:"none", color:"#e8eaf6", fontSize:12, fontWeight:700, outline:"none", cursor:"pointer", fontFamily:"inherit" }}>
             {years.map(y => <option key={y} value={y} style={{ background:"#1a1d2e" }}>{y}</option>)}
           </select>
         </div>
-        {MONTHS.map((m,i) => (
-          <Pill key={i} active={i===mo} onClick={() => setMo(i)} color="#00e5a0" small>{m}</Pill>
-        ))}
+        <div style={S.yrSel}>
+          <select value={mo} onChange={e=>setMo(parseInt(e.target.value))} style={{ background:"transparent", border:"none", color:"#00e5a0", fontSize:12, fontWeight:700, outline:"none", cursor:"pointer", fontFamily:"inherit" }}>
+            {MONTHS.map((m,i) => <option key={i} value={i} style={{ background:"#1a1d2e", color:"#e8eaf6" }}>{m}</option>)}
+          </select>
+        </div>
       </div>
 
       {/* TABBAR */}
@@ -1659,7 +1690,7 @@ export default function App() {
       </div>
 
       {/* CONTENT */}
-      <div style={S.content}>
+      <div style={S.content} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         {tab === "home"     && <HomeTab data={data} cats={cats} yr={yr} mo={mo} cadInr={cadInr} portSum={portSum} showInr={showInr} onGoTab={setTab} />}
         {(tab==="earn"||tab==="exp"||tab==="inv") && (
           <SectionTab sec={tab} data={data} cats={cats} yr={yr} mo={mo} cadInr={cadInr} showInr={showInr}
