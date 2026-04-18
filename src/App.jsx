@@ -7,35 +7,35 @@ const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov
 const MONTHS_FULL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const NOW = new Date();
 const SK = "aaFam6", CK = "aaFamCfg6", CATK = "aaFamCats6", PK = "aaFamPort6", LIMK = "aaFamLims6", FXK = "aaFamFx6", THEME_K = "aaFamTheme";
-const APP_VERSION = "2026.04.18.1754";
+const APP_VERSION = "2026.04.18.1814";
 
 const THEME_CSS = {
   dark: `:root{
-    --aa-bg:#07080f;--aa-bg2:#131627;--aa-bg3:#0d0f1c;
-    --aa-card:rgba(255,255,255,.042);--aa-card2:rgba(255,255,255,.04);
-    --aa-border:rgba(255,255,255,.06);--aa-border2:rgba(255,255,255,.1);--aa-line:rgba(255,255,255,.05);
-    --aa-text:#e8eaf6;--aa-text2:rgba(232,234,246,.5);--aa-text3:rgba(232,234,246,.3);--aa-text4:rgba(232,234,246,.22);
-    --aa-input:rgba(255,255,255,.06);--aa-input-border:rgba(255,255,255,.1);
-    --aa-hero:linear-gradient(135deg,#0a1628,#0e1f1a,#0a0f24);
-    --aa-yr:linear-gradient(135deg,#0d1228,#111428,#0a0f24);
-    --aa-port:linear-gradient(135deg,#0d1528,#0a1a2e);
-    --aa-sheet-row:rgba(255,255,255,.04);
+    --aa-bg:#07080f;--aa-bg2:#101320;--aa-bg3:#0d0f1c;
+    --aa-card:rgba(255,255,255,.09);--aa-card2:rgba(255,255,255,.07);
+    --aa-border:rgba(255,255,255,.12);--aa-border2:rgba(255,255,255,.18);--aa-line:rgba(255,255,255,.08);
+    --aa-text:#e8eaf6;--aa-text2:rgba(232,234,246,.72);--aa-text3:rgba(232,234,246,.52);--aa-text4:rgba(232,234,246,.34);
+    --aa-input:rgba(255,255,255,.08);--aa-input-border:rgba(255,255,255,.14);
+    --aa-hero:linear-gradient(135deg,#102040,#142c1e,#101830);
+    --aa-yr:linear-gradient(135deg,#121830,#161c36,#10152a);
+    --aa-port:linear-gradient(135deg,#121e38,#0f2040);
+    --aa-sheet-row:rgba(255,255,255,.06);
     --aa-acc-earn:#00e5a0;--aa-acc-exp:#e05568;--aa-acc-inv:#4d9fff;
-    --aa-odk2:rgba(232,234,246,.55);--aa-odk3:rgba(232,234,246,.35);--aa-odk4:rgba(232,234,246,.22);
-    --aa-odk-card:rgba(255,255,255,.05);--aa-odk-border:rgba(255,255,255,.06);}`,
+    --aa-odk2:rgba(232,234,246,.88);--aa-odk3:rgba(232,234,246,.62);--aa-odk4:rgba(232,234,246,.42);
+    --aa-odk-card:rgba(255,255,255,.1);--aa-odk-border:rgba(255,255,255,.12);}`,
   light: `:root{
-    --aa-bg:#f0f2f8;--aa-bg2:#e2e6f4;--aa-bg3:#eaecf5;
-    --aa-card:rgba(255,255,255,.9);--aa-card2:rgba(255,255,255,.7);
-    --aa-border:rgba(0,0,0,.08);--aa-border2:rgba(0,0,0,.14);--aa-line:rgba(0,0,0,.06);
-    --aa-text:#0d1020;--aa-text2:rgba(13,16,32,.55);--aa-text3:rgba(13,16,32,.4);--aa-text4:rgba(13,16,32,.28);
-    --aa-input:rgba(0,0,0,.05);--aa-input-border:rgba(0,0,0,.12);
-    --aa-hero:linear-gradient(135deg,#0e2244,#0a3d28,#0f1448);
-    --aa-yr:linear-gradient(135deg,#111c52,#141f5c,#0f1848);
-    --aa-port:linear-gradient(135deg,#0a1e4a,#091840);
-    --aa-sheet-row:rgba(0,0,0,.03);
-    --aa-acc-earn:#007a4d;--aa-acc-exp:#b52535;--aa-acc-inv:#1252b5;
-    --aa-odk2:rgba(255,255,255,.72);--aa-odk3:rgba(255,255,255,.52);--aa-odk4:rgba(255,255,255,.38);
-    --aa-odk-card:rgba(255,255,255,.1);--aa-odk-border:rgba(255,255,255,.14);}`
+    --aa-bg:#f0f2f8;--aa-bg2:#e4e8f4;--aa-bg3:#eaecf5;
+    --aa-card:rgba(255,255,255,.95);--aa-card2:rgba(255,255,255,.8);
+    --aa-border:rgba(0,0,0,.1);--aa-border2:rgba(0,0,0,.16);--aa-line:rgba(0,0,0,.07);
+    --aa-text:#0d1020;--aa-text2:rgba(13,16,32,.68);--aa-text3:rgba(13,16,32,.52);--aa-text4:rgba(13,16,32,.36);
+    --aa-input:rgba(0,0,0,.06);--aa-input-border:rgba(0,0,0,.13);
+    --aa-hero:linear-gradient(135deg,#1a3a68,#165c34,#1a2860);
+    --aa-yr:linear-gradient(135deg,#1e327a,#223582,#1a2468);
+    --aa-port:linear-gradient(135deg,#162e72,#102460);
+    --aa-sheet-row:rgba(0,0,0,.04);
+    --aa-acc-earn:#008a52;--aa-acc-exp:#c42d40;--aa-acc-inv:#1a5cc8;
+    --aa-odk2:rgba(255,255,255,.96);--aa-odk3:rgba(255,255,255,.80);--aa-odk4:rgba(255,255,255,.60);
+    --aa-odk-card:rgba(255,255,255,.2);--aa-odk-border:rgba(255,255,255,.26);}`
 };
 const SESSION_KEY   = "aaFamSess";
 const BIO_CRED_KEY  = "aaFamBioCred";
@@ -528,9 +528,6 @@ function LockScreen({ user, displayName, onUnlock, onLogout }) {
 
 // ─── HOME TAB ────────────────────────────────────────────────────────────────
 function HomeTab({ data, cats, yr, mo, cadInr, portSum, showInr, onGoTab }) {
-  const [showFullBal, setShowFullBal] = useState(false);
-  const [showFullYr, setShowFullYr]   = useState(false);
-  const [showFullMv, setShowFullMv]   = useState(false);
   const earn = secSum(data, yr, mo, "earn");
   const exp  = secSum(data, yr, mo, "exp");
   const inv  = secSum(data, yr, mo, "inv");
@@ -572,11 +569,11 @@ function HomeTab({ data, cats, yr, mo, cadInr, portSum, showInr, onGoTab }) {
       <div style={{ background:"var(--aa-hero)", border:"1px solid rgba(0,229,160,.1)", borderRadius:18, padding:18, marginBottom:12, position:"relative", overflow:"hidden" }}>
         <div style={{ position:"absolute", top:-30, right:-30, width:120, height:120, background:"radial-gradient(circle,rgba(0,229,160,.08) 0%,transparent 70%)", pointerEvents:"none" }} />
         <div style={{ fontSize:10, fontWeight:700, letterSpacing:1.5, textTransform:"uppercase", color:"var(--aa-odk3)", marginBottom:3 }}>Cash Balance — {MONTHS_FULL[mo]} {yr}</div>
-        <div onClick={() => setShowFullBal(v => !v)} style={{ fontSize:32, fontWeight:800, fontFamily:"monospace", letterSpacing:-1, color: cash >= 0 ? "#00e5a0" : "#ff5f72", cursor:"pointer", userSelect:"none" }}>{showFullBal ? fC(cash) : fS(cash)}</div>
+        <div style={{ fontSize:32, fontWeight:800, fontFamily:"monospace", letterSpacing:-1, color: cash >= 0 ? "#00e5a0" : "#ff5f72" }}>{fS(cash)}</div>
         {showInr && cadInr && <div style={{ fontSize:11, color:"var(--aa-odk2)", fontFamily:"monospace", marginTop:2 }}>{fI(cash, cadInr)}</div>}
         {chg !== null && <div style={{ fontSize:11, fontFamily:"monospace", color: parseFloat(chg)>=0?"#00e5a0":"#ff5f72", marginTop:3 }}>{parseFloat(chg)>=0?"↑":"↓"} {Math.abs(chg)}% vs {MONTHS[prevMo]}</div>}
         <div style={{ display:"flex", gap:8, marginTop:14 }}>
-          {[["Income", earn, "#00e5a0", null], ["Expense", exp, "#ff5f72", ep+"%"], ["Invested", inv, "#4d9fff", ip+"%"]].map(([l,v,c,p]) => (
+          {[["Income", earn, "#00e5a0", null], ["Expense", exp, "#e05568", ep+"%"], ["Invested", inv, "#4d9fff", ip+"%"]].map(([l,v,c,p]) => (
             <div key={l} style={{ flex:1, background:"var(--aa-odk-card)", borderRadius:10, padding:"9px 10px", border:"1px solid var(--aa-odk-border)" }}>
               <div style={{ fontSize:9, fontWeight:700, letterSpacing:.7, textTransform:"uppercase", color:"var(--aa-odk3)", marginBottom:2 }}>{l}</div>
               <div style={{ fontSize:13, fontWeight:700, fontFamily:"monospace", color:c }}>{fS(v)}</div>
@@ -590,8 +587,8 @@ function HomeTab({ data, cats, yr, mo, cadInr, portSum, showInr, onGoTab }) {
       {/* Portfolio card */}
       <div style={{ background:"var(--aa-port)", border:"1px solid rgba(77,159,255,.16)", borderRadius:16, padding:15, marginBottom:12, display:"flex", justifyContent:"space-between", alignItems:"center" }}>
         <div>
-          <div style={{ fontSize:9, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color:"rgba(77,159,255,.65)", marginBottom:2 }}>Portfolio Market Value</div>
-          <div onClick={() => setShowFullMv(v => !v)} style={{ fontSize:20, fontWeight:800, fontFamily:"monospace", color:"#4d9fff", cursor:"pointer", userSelect:"none" }}>{showFullMv ? fC(mv) : fS(mv)}</div>
+          <div style={{ fontSize:9, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color:"rgba(77,159,255,.9)", marginBottom:2 }}>Portfolio Market Value</div>
+          <div style={{ fontSize:20, fontWeight:800, fontFamily:"monospace", color:"#4d9fff" }}>{fS(mv)}</div>
           {showInr && cadInr && <div style={{ fontSize:10, color:"var(--aa-odk2)", fontFamily:"monospace" }}>{fI(mv, cadInr)}</div>}
         </div>
         <div onClick={() => onGoTab("port")} style={{ textAlign:"right", cursor:"pointer", padding:"4px 0 4px 12px" }}>
@@ -605,8 +602,8 @@ function HomeTab({ data, cats, yr, mo, cadInr, portSum, showInr, onGoTab }) {
       <div style={{ background:"var(--aa-yr)", border:"1px solid rgba(77,159,255,.13)", borderRadius:18, padding:18, marginBottom:12, position:"relative", overflow:"hidden" }}>
         <div style={{ position:"absolute", top:-30, right:-30, width:120, height:120, background:"radial-gradient(circle,rgba(77,159,255,.07) 0%,transparent 70%)", pointerEvents:"none" }} />
         <div style={{ fontSize:10, fontWeight:700, letterSpacing:1.5, textTransform:"uppercase", color:"var(--aa-odk3)", marginBottom:3 }}>Year Summary — {yr}</div>
-        <div onClick={() => setShowFullYr(v => !v)} style={{ fontSize:32, fontWeight:800, fontFamily:"monospace", letterSpacing:-1, color: ySav >= 0 ? "#00e5a0" : "#ff5f72", cursor:"pointer", userSelect:"none" }}>{showFullYr ? fC(ySav) : fS(ySav)}</div>
-        <div style={{ fontSize:11, fontFamily:"monospace", color: ySav >= 0 ? "rgba(0,229,160,.55)" : "rgba(255,95,114,.55)", marginTop:2 }}>
+        <div style={{ fontSize:32, fontWeight:800, fontFamily:"monospace", letterSpacing:-1, color: ySav >= 0 ? "#00e5a0" : "#ff5f72" }}>{fS(ySav)}</div>
+        <div style={{ fontSize:11, fontFamily:"monospace", color: ySav >= 0 ? "rgba(0,229,160,.82)" : "rgba(224,85,104,.82)", marginTop:2 }}>
           {ySav >= 0 ? "Saved" : "Deficit"} · {ySp}% of income
         </div>
         {showInr && cadInr && <div style={{ fontSize:11, color:"var(--aa-odk3)", fontFamily:"monospace", marginTop:1 }}>{fI(ySav, cadInr)}</div>}
@@ -1377,7 +1374,20 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet
       <SLabel>Display</SLabel>
       <Card style={{ padding:"4px 14px" }}>
         <SettingRow label={`Show ${conv} conversion`} sub={cadInr && cadInr !== 1 ? `1 ${base} = ${cadInr.toFixed(2)} ${conv}` : "Fetching rate…"} right={<Toggle on={showInr} onClick={onToggleInr} />} />
-        <SettingRow label="Dark mode" sub={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} right={<Toggle on={theme === 'dark'} onClick={onToggleTheme} />} />
+        <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:"11px 0", borderTop:"1px solid var(--aa-line)" }}>
+          <div>
+            <div style={{ fontSize:13, fontWeight:600 }}>Theme</div>
+            <div style={{ fontSize:11, color:"var(--aa-text3)", marginTop:1 }}>{theme === 'system' ? 'Follows device setting' : theme === 'dark' ? 'Always dark' : 'Always light'}</div>
+          </div>
+          <div style={{ display:"flex", gap:4 }}>
+            {[['system','Auto'],['light','Light'],['dark','Dark']].map(([t,label]) => (
+              <button key={t} onClick={() => onToggleTheme(t)}
+                style={{ padding:"6px 11px", borderRadius:8, border:`1px solid ${theme===t ? "var(--aa-acc-inv)" : "var(--aa-border2)"}`, background: theme===t ? "rgba(77,159,255,.15)" : "transparent", color: theme===t ? "#4d9fff" : "var(--aa-text3)", fontSize:11, fontWeight:700, cursor:"pointer", fontFamily:"inherit", transition:"all .15s" }}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
       </Card>
 
       <SLabel>Data</SLabel>
@@ -1810,7 +1820,7 @@ export default function App() {
   const [toastMsg,setToast] = useState("");
   const [addCatSec, setAddCatSec] = useState(null);
   const [sheetLoading, setSheetLoading] = useState(false);
-  const [theme, setTheme] = useState(() => ls.get(THEME_K) || 'dark');
+  const [theme, setTheme] = useState(() => ls.get(THEME_K) || 'system');
 
   // persist
   useEffect(() => { ls.set(SK, data); }, [data]);
@@ -1819,12 +1829,23 @@ export default function App() {
   useEffect(() => { ls.set(LIMK, lims); }, [lims]);
   useEffect(() => { if (cfg) ls.set(CK, cfg); }, [cfg]);
 
-  // Inject CSS variables for current theme
+  // Inject CSS variables for current theme (resolves 'system' via matchMedia)
   useEffect(() => {
-    let el = document.getElementById('aa-theme');
-    if (!el) { el = document.createElement('style'); el.id = 'aa-theme'; document.head.appendChild(el); }
-    el.textContent = THEME_CSS[theme];
+    function applyTheme(t) {
+      const resolved = t === 'system'
+        ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+        : t;
+      let el = document.getElementById('aa-theme');
+      if (!el) { el = document.createElement('style'); el.id = 'aa-theme'; document.head.appendChild(el); }
+      el.textContent = THEME_CSS[resolved];
+    }
+    applyTheme(theme);
     ls.set(THEME_K, theme);
+    if (theme !== 'system') return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const handler = () => applyTheme('system');
+    mq.addEventListener('change', handler);
+    return () => mq.removeEventListener('change', handler);
   }, [theme]);
 
   // Keep currency globals in sync with cfg (runs before every render result is used)
@@ -2233,7 +2254,7 @@ export default function App() {
           onClear={() => { if (confirm("Delete ALL local data?")) { [SK,CATK,PK].forEach(k=>ls.del(k)); setData({}); setCats({ earn:[...DCATS.earn], exp:[...DCATS.exp], inv:[...DCATS.inv] }); setPort([]); showToast("Data cleared"); } }}
           user={user}
           theme={theme}
-          onToggleTheme={() => setTheme(t => t === 'dark' ? 'light' : 'dark')}
+          onToggleTheme={t => setTheme(t)}
           onFetchFX={fetchFX}
         />}
       </div>
