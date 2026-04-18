@@ -1,4 +1,4 @@
-const CACHE = 'aa-finance-202604181814'
+const CACHE = 'finio-202604182107'
 
 self.addEventListener('install', () => self.skipWaiting())
 

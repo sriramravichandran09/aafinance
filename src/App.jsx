@@ -2,12 +2,12 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from "recharts";
 
 // ─── CONSTANTS ───────────────────────────────────────────────────────────────
-const ALLOWED = ["sriramravi19@gmail.com", "swaroopa3090@gmail.com"];
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const MONTHS_FULL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const NOW = new Date();
 const SK = "aaFam6", CK = "aaFamCfg6", CATK = "aaFamCats6", PK = "aaFamPort6", LIMK = "aaFamLims6", FXK = "aaFamFx6", THEME_K = "aaFamTheme";
-const APP_VERSION = "2026.04.18.1814";
+const CK_USER = (email) => `aaFamCfg6_${email}`;
+const APP_VERSION = "2026.04.18.2107";
 
 const THEME_CSS = {
   dark: `:root{
@@ -57,8 +57,8 @@ const DEFAULT_CFG = {
 
 const DCATS = {
   earn: [
-    { k:"saru_sal", n:"Saru Salary",           i:"👩‍💼", lim:null },
-    { k:"sri_sal",  n:"Sri Salary",             i:"💼",  lim:null },
+    { k:"saru_sal", n:"Spouse Salary",           i:"👩‍💼", lim:null },
+    { k:"sri_sal",  n:"My Salary",             i:"💼",  lim:null },
     { k:"emp_c",    n:"Emp Contribution",        i:"🏢",  lim:null },
     { k:"other_i",  n:"Other Income",            i:"➕",  lim:null },
     { k:"cra",      n:"Canada CRA Amt",          i:"🏛️", lim:null },
@@ -67,8 +67,8 @@ const DCATS = {
     { k:"rent",     n:"Rent",                   i:"🏠",  lim:null },
     { k:"hydro",    n:"Hydro Bill",              i:"⚡",  lim:null },
     { k:"daycare",  n:"Day Care",               i:"🧒",  lim:null },
-    { k:"sri_cc",   n:"Sri – Credit Card",      i:"💳",  lim:null },
-    { k:"saru_cc",  n:"Saru – Credit Card",     i:"💳",  lim:null },
+    { k:"sri_cc",   n:"My Credit Card",      i:"💳",  lim:null },
+    { k:"saru_cc",  n:"Spouse Credit Card",     i:"💳",  lim:null },
     { k:"debit",    n:"Debit Card",             i:"💸",  lim:null },
     { k:"car_emi",  n:"Car EMI",                i:"🚗",  lim:null },
     { k:"car_xemi", n:"Car Extra EMI",          i:"🚘",  lim:null },
@@ -77,29 +77,29 @@ const DCATS = {
     { k:"loan",     n:"Loan",                   i:"🏦",  lim:null },
   ],
   inv: [
-    { k:"sri_tfsa",   n:"Sri TFSA",                    i:"📈", lim:7000  },
-    { k:"saru_tfsa",  n:"Saru TFSA",                   i:"📈", lim:7000  },
-    { k:"sri_fhsa",   n:"Sri FHSA",                    i:"🏡", lim:8000  },
-    { k:"saru_fhsa",  n:"Saru FHSA",                   i:"🏡", lim:8000  },
-    { k:"sri_rrsp",   n:"Sri RRSP",                    i:"🔐", lim:37000 },
-    { k:"saru_rrsp",  n:"Saru RRSP",                   i:"🔐", lim:27000 },
-    { k:"sri_eps",    n:"Sri Emp Profit Sharing",       i:"📊", lim:null  },
-    { k:"saru_eps",   n:"Saru Emp Profit Sharing",      i:"📊", lim:null  },
-    { k:"sri_ind",    n:"Sri Indian Stocks",            i:"🇮🇳",lim:null  },
-    { k:"saru_ind",   n:"Saru Indian Stocks",           i:"🇮🇳",lim:null  },
-    { k:"sri_sav",    n:"Sri Savings Act",              i:"💰", lim:null  },
-    { k:"saru_sav",   n:"Saru Savings Act",             i:"💰", lim:null  },
-    { k:"saru_ca",    n:"Saru Canada Stocks",           i:"🍁", lim:null  },
+    { k:"sri_tfsa",   n:"My TFSA",                    i:"📈", lim:7000  },
+    { k:"saru_tfsa",  n:"Spouse TFSA",                   i:"📈", lim:7000  },
+    { k:"sri_fhsa",   n:"My FHSA",                    i:"🏡", lim:8000  },
+    { k:"saru_fhsa",  n:"Spouse FHSA",                   i:"🏡", lim:8000  },
+    { k:"sri_rrsp",   n:"My RRSP",                    i:"🔐", lim:37000 },
+    { k:"saru_rrsp",  n:"Spouse RRSP",                   i:"🔐", lim:27000 },
+    { k:"sri_eps",    n:"My Profit Sharing",       i:"📊", lim:null  },
+    { k:"saru_eps",   n:"Spouse Profit Sharing",      i:"📊", lim:null  },
+    { k:"sri_ind",    n:"My Indian Stocks",            i:"🇮🇳",lim:null  },
+    { k:"saru_ind",   n:"Spouse Indian Stocks",           i:"🇮🇳",lim:null  },
+    { k:"sri_sav",    n:"My Savings Acct",              i:"💰", lim:null  },
+    { k:"saru_sav",   n:"Spouse Savings Acct",             i:"💰", lim:null  },
+    { k:"saru_ca",    n:"Spouse Canada Stocks",           i:"🍁", lim:null  },
     { k:"captain",    n:"Captain Chitti Investment",    i:"⚓", lim:null  },
     { k:"gold",       n:"Gold",                         i:"🥇", lim:null  },
-    { k:"sri_pen",    n:"Sri Pension",                  i:"🔒", lim:null  },
-    { k:"saru_pen",   n:"Saru Pension",                 i:"🔒", lim:null  },
-    { k:"saru_ppf",   n:"Saru PPF – Year:2034",         i:"📋", lim:null  },
-    { k:"sri_ppf",    n:"Sri PPF – Year:2034",          i:"📋", lim:null  },
-    { k:"sri_lic",    n:"Sri LIC – Year:2048",          i:"🛡️",lim:null  },
-    { k:"aarin_lic",  n:"Aarin LIC – Year:2048",        i:"👦", lim:null  },
-    { k:"sri_ins",    n:"Sri Insurance",                i:"🔐", lim:null  },
-    { k:"saru_ins",   n:"Saru Insurance",               i:"🔐", lim:null  },
+    { k:"sri_pen",    n:"My Pension",                  i:"🔒", lim:null  },
+    { k:"saru_pen",   n:"Spouse Pension",                 i:"🔒", lim:null  },
+    { k:"saru_ppf",   n:"Spouse PPF – Year:2034",         i:"📋", lim:null  },
+    { k:"sri_ppf",    n:"My PPF – Year:2034",          i:"📋", lim:null  },
+    { k:"sri_lic",    n:"My LIC – Year:2048",          i:"🛡️",lim:null  },
+    { k:"aarin_lic",  n:"Child LIC – Year:2048",        i:"👦", lim:null  },
+    { k:"sri_ins",    n:"My Insurance",                i:"🔐", lim:null  },
+    { k:"saru_ins",   n:"Spouse Insurance",               i:"🔐", lim:null  },
     { k:"blr_plot",   n:"BLR Plot",                     i:"🏗️",lim:null  },
   ],
 };
@@ -205,27 +205,6 @@ function getEffectiveLim(cat, yr, mo, lims) {
   if (cat.lim == null) return null;
   const { startYr } = rrspYearRange(yr, mo);
   return lims?.[cat.k]?.[startYr] ?? cat.lim;
-}
-
-// ─── SEED DEMO DATA ───────────────────────────────────────────────────────────
-function seedDemo() {
-  const y = NOW.getFullYear(), m = NOW.getMonth();
-  const d = {};
-  d[y] = {};
-  d[y][m] = {
-    earn: { saru_sal:"6200", sri_sal:"8500", emp_c:"800", cra:"500" },
-    exp:  { rent:"2200", hydro:"180", daycare:"900", sri_cc:"1540", saru_cc:"850", car_emi:"650", car_ins:"180", misc:"320" },
-    inv:  { sri_tfsa:"500", saru_tfsa:"500", sri_rrsp:"1000", saru_rrsp:"800", sri_fhsa:"200", gold:"300" },
-  };
-  // add a couple previous months for trend chart
-  const pm = m === 0 ? 11 : m-1, py = m === 0 ? y-1 : y;
-  if (!d[py]) d[py] = {};
-  d[py][pm] = {
-    earn: { saru_sal:"6200", sri_sal:"8500", emp_c:"800" },
-    exp:  { rent:"2200", hydro:"210", daycare:"900", sri_cc:"1800", car_emi:"650" },
-    inv:  { sri_tfsa:"500", saru_tfsa:"500", sri_rrsp:"1000" },
-  };
-  return d;
 }
 
 // ─── STYLES ──────────────────────────────────────────────────────────────────
@@ -370,62 +349,511 @@ function CalcInput({ value, onChange, accent }) {
   );
 }
 
-// ─── LOGIN SCREEN ─────────────────────────────────────────────────────────────
-function LoginScreen({ onLogin }) {
-  const [pw, setPw] = useState("");
-  const [err, setErr] = useState("");
-  const familyName = ls.get(CK)?.familyName || "Sri & Saru Family";
+// ─── ONBOARDING TEMPLATE BUILDER ─────────────────────────────────────────────
+function buildTemplate(name, married, spouseName, country) {
+  const A  = (name?.trim())      || "Me";
+  const sp = married ? ((spouseName?.trim()) || "Spouse") : null;
+  const templates = {
+    Canada: {
+      earn: [
+        { k:"earn_sal1",  n:`${A} Salary`,         i:"💼",  lim:null },
+        ...(married ? [{ k:"earn_sal2", n:`${sp} Salary`,   i:"👩‍💼", lim:null }] : []),
+        { k:"earn_emp",   n:"Employer Contrib.",    i:"🏢",  lim:null },
+        { k:"earn_other", n:"Other Income",         i:"➕",  lim:null },
+        { k:"earn_cra",   n:"CRA / Tax Refund",     i:"🏛️", lim:null },
+      ],
+      exp: [
+        { k:"exp_rent",   n:"Rent / Mortgage",      i:"🏠",  lim:null },
+        { k:"exp_hydro",  n:"Hydro / Utilities",    i:"⚡",  lim:null },
+        { k:"exp_groc",   n:"Groceries",            i:"🛒",  lim:null },
+        { k:"exp_cc1",    n:`${A} Credit Card`,     i:"💳",  lim:null },
+        ...(married ? [{ k:"exp_cc2", n:`${sp} Credit Card`, i:"💳", lim:null }] : []),
+        { k:"exp_car",    n:"Car / Transport",      i:"🚗",  lim:null },
+        { k:"exp_ins",    n:"Insurance",            i:"🛡️", lim:null },
+        { k:"exp_misc",   n:"Miscellaneous",        i:"📦",  lim:null },
+      ],
+      inv: [
+        { k:"inv_tfsa1",  n:`${A} TFSA`,            i:"📈",  lim:7000  },
+        ...(married ? [{ k:"inv_tfsa2", n:`${sp} TFSA`,   i:"📈",  lim:7000  }] : []),
+        { k:"inv_rrsp1",  n:`${A} RRSP`,            i:"🔐",  lim:31560 },
+        ...(married ? [{ k:"inv_rrsp2", n:`${sp} RRSP`,   i:"🔐",  lim:31560 }] : []),
+        { k:"inv_fhsa1",  n:`${A} FHSA`,            i:"🏡",  lim:8000  },
+        { k:"inv_sav",    n:"Savings",              i:"💰",  lim:null  },
+      ],
+    },
+    India: {
+      earn: [
+        { k:"earn_sal1",  n:`${A} Salary`,          i:"💼",  lim:null },
+        ...(married ? [{ k:"earn_sal2", n:`${sp} Salary`,   i:"👩‍💼", lim:null }] : []),
+        { k:"earn_other", n:"Other Income",         i:"➕",  lim:null },
+        { k:"earn_rent_r",n:"Rental Income",        i:"🏘️", lim:null },
+      ],
+      exp: [
+        { k:"exp_rent",   n:"Rent / EMI",           i:"🏠",  lim:null },
+        { k:"exp_groc",   n:"Groceries",            i:"🛒",  lim:null },
+        { k:"exp_cc1",    n:`${A} Credit Card`,     i:"💳",  lim:null },
+        ...(married ? [{ k:"exp_cc2", n:`${sp} Credit Card`, i:"💳", lim:null }] : []),
+        { k:"exp_school", n:"School / Daycare",     i:"🧒",  lim:null },
+        { k:"exp_util",   n:"Utilities",            i:"⚡",  lim:null },
+        { k:"exp_misc",   n:"Miscellaneous",        i:"📦",  lim:null },
+      ],
+      inv: [
+        { k:"inv_ppf1",   n:`${A} PPF`,             i:"📋",  lim:150000 },
+        ...(married ? [{ k:"inv_ppf2", n:`${sp} PPF`,     i:"📋",  lim:150000 }] : []),
+        { k:"inv_mf",     n:"Mutual Funds",         i:"📊",  lim:null   },
+        { k:"inv_lic",    n:"LIC / Insurance",      i:"🛡️", lim:null   },
+        { k:"inv_nps",    n:"NPS",                  i:"🔒",  lim:null   },
+        { k:"inv_gold",   n:"Gold",                 i:"🥇",  lim:null   },
+        { k:"inv_sav",    n:"Savings",              i:"💰",  lim:null   },
+      ],
+    },
+    USA: {
+      earn: [
+        { k:"earn_sal1",  n:`${A} Salary`,          i:"💼",  lim:null  },
+        ...(married ? [{ k:"earn_sal2", n:`${sp} Salary`,  i:"👩‍💼", lim:null }] : []),
+        { k:"earn_other", n:"Other Income",         i:"➕",  lim:null  },
+      ],
+      exp: [
+        { k:"exp_rent",   n:"Rent / Mortgage",      i:"🏠",  lim:null },
+        { k:"exp_groc",   n:"Groceries",            i:"🛒",  lim:null },
+        { k:"exp_cc1",    n:`${A} Credit Card`,     i:"💳",  lim:null },
+        ...(married ? [{ k:"exp_cc2", n:`${sp} Credit Card`, i:"💳", lim:null }] : []),
+        { k:"exp_car",    n:"Car / Transport",      i:"🚗",  lim:null },
+        { k:"exp_ins",    n:"Insurance",            i:"🛡️", lim:null },
+        { k:"exp_misc",   n:"Miscellaneous",        i:"📦",  lim:null },
+      ],
+      inv: [
+        { k:"inv_401k1",  n:`${A} 401(k)`,          i:"🔐",  lim:23000 },
+        ...(married ? [{ k:"inv_401k2", n:`${sp} 401(k)`,  i:"🔐",  lim:23000 }] : []),
+        { k:"inv_ira1",   n:`${A} Roth IRA`,        i:"📈",  lim:7000  },
+        ...(married ? [{ k:"inv_ira2",  n:`${sp} Roth IRA`, i:"📈",  lim:7000  }] : []),
+        { k:"inv_hsa",    n:"HSA",                  i:"🏥",  lim:4150  },
+        { k:"inv_brok",   n:"Brokerage",            i:"📊",  lim:null  },
+        { k:"inv_sav",    n:"Savings",              i:"💰",  lim:null  },
+      ],
+    },
+    UK: {
+      earn: [
+        { k:"earn_sal1",  n:`${A} Salary`,          i:"💼",  lim:null },
+        ...(married ? [{ k:"earn_sal2", n:`${sp} Salary`,  i:"👩‍💼", lim:null }] : []),
+        { k:"earn_other", n:"Other Income",         i:"➕",  lim:null },
+      ],
+      exp: [
+        { k:"exp_rent",   n:"Rent / Mortgage",      i:"🏠",  lim:null },
+        { k:"exp_groc",   n:"Groceries",            i:"🛒",  lim:null },
+        { k:"exp_cc1",    n:`${A} Credit Card`,     i:"💳",  lim:null },
+        ...(married ? [{ k:"exp_cc2", n:`${sp} Credit Card`, i:"💳", lim:null }] : []),
+        { k:"exp_util",   n:"Utilities",            i:"⚡",  lim:null },
+        { k:"exp_misc",   n:"Miscellaneous",        i:"📦",  lim:null },
+      ],
+      inv: [
+        { k:"inv_isa1",   n:`${A} ISA`,             i:"📈",  lim:20000 },
+        ...(married ? [{ k:"inv_isa2", n:`${sp} ISA`,     i:"📈",  lim:20000 }] : []),
+        { k:"inv_pension",n:"Pension",              i:"🔐",  lim:null  },
+        { k:"inv_sav",    n:"Savings",              i:"💰",  lim:null  },
+      ],
+    },
+    Other: {
+      earn: [
+        { k:"earn_sal1",  n:`${A} Salary`,          i:"💼",  lim:null },
+        ...(married ? [{ k:"earn_sal2", n:`${sp} Salary`,  i:"👩‍💼", lim:null }] : []),
+        { k:"earn_other", n:"Other Income",         i:"➕",  lim:null },
+      ],
+      exp: [
+        { k:"exp_rent",   n:"Rent / Mortgage",      i:"🏠",  lim:null },
+        { k:"exp_groc",   n:"Groceries",            i:"🛒",  lim:null },
+        { k:"exp_cc1",    n:`${A} Credit Card`,     i:"💳",  lim:null },
+        ...(married ? [{ k:"exp_cc2", n:`${sp} Credit Card`, i:"💳", lim:null }] : []),
+        { k:"exp_util",   n:"Utilities",            i:"⚡",  lim:null },
+        { k:"exp_misc",   n:"Miscellaneous",        i:"📦",  lim:null },
+      ],
+      inv: [
+        { k:"inv_ret1",   n:`${A} Retirement`,      i:"🔐",  lim:null },
+        ...(married ? [{ k:"inv_ret2", n:`${sp} Retirement`, i:"🔐", lim:null }] : []),
+        { k:"inv_sav",    n:"Savings",              i:"💰",  lim:null },
+        { k:"inv_stock",  n:"Stocks / Funds",       i:"📊",  lim:null },
+      ],
+    },
+  };
+  return templates[country] || templates.Other;
+}
 
-  function attempt(email) {
-    if (pw !== "aar@1234") { setErr("Incorrect password"); return; }
-    setErr("");
-    onLogin(email);
+// ─── INSIGHT EVALUATOR ────────────────────────────────────────────────────────
+function evaluateInsights(data, cats, yr, mo) {
+  const daysElapsed = new Date().getDate();
+
+  // 1: No entries this month after the 5th
+  if (daysElapsed >= 5) {
+    const md = getMD(data, yr, mo);
+    const total = [...Object.values(md.earn||{}), ...Object.values(md.exp||{}), ...Object.values(md.inv||{})]
+      .reduce((a, v) => a + (parseFloat(v)||0), 0);
+    if (total === 0) {
+      return { type:"no_entries", msg:`No entries for ${MONTHS[mo]} yet. Tap Earn, Spend, or Invest to log your first transaction this month.` };
+    }
   }
+
+  // 2: Same income for 6+ consecutive months
+  if (mo >= 5) {
+    const incomes = [];
+    for (let i = 0; i < 6; i++) incomes.push(secSum(data, yr, mo - i, "earn"));
+    if (incomes.every(v => v > 0 && Math.abs(v - incomes[0]) < 0.01)) {
+      return { type:"same_income", msg:`Income has been ${fS(incomes[0])} for 6 months straight. Consistent — or did you forget to update it?` };
+    }
+  }
+
+  // 3: Credit card spending increasing 3 months in a row
+  if (mo >= 2) {
+    const ccKeys = (cats?.exp || [])
+      .filter(c => c.k.toLowerCase().includes("cc") || c.n.toLowerCase().includes("credit"))
+      .map(c => c.k);
+    if (ccKeys.length) {
+      const cc = [mo-2, mo-1, mo].map(m =>
+        ccKeys.reduce((a, k) => a + (parseFloat(getMD(data, yr, m)?.exp?.[k] || 0)), 0)
+      );
+      if (cc[0] > 0 && cc[1] > cc[0] && cc[2] > cc[1]) {
+        return { type:"cc_increase", msg:`Credit card spending has risen 3 months in a row: ${fS(cc[0])} → ${fS(cc[1])} → ${fS(cc[2])}. Worth a review?` };
+      }
+    }
+  }
+
+  // 4: No investments logged after the 15th + limits exist
+  if (daysElapsed >= 15 && secSum(data, yr, mo, "inv") === 0) {
+    if ((cats?.inv || []).some(c => c.lim)) {
+      return { type:"no_invest", msg:`No investments logged for ${MONTHS[mo]} yet and you have contribution limits set. Stay on track!` };
+    }
+  }
+
+  return null;
+}
+
+// ─── INSIGHT POPUP ────────────────────────────────────────────────────────────
+function InsightPopup({ insight, onDismiss }) {
+  if (!insight) return null;
+  const icons = { no_entries:"📝", same_income:"📊", cc_increase:"💳", no_invest:"📈" };
+  return (
+    <div
+      style={{ position:"fixed", inset:0, zIndex:900, display:"flex", alignItems:"flex-end", justifyContent:"center", padding:"0 16px 36px", background:"rgba(0,0,0,.3)" }}
+      onClick={onDismiss}
+    >
+      <div
+        style={{ background:"var(--aa-bg2)", border:"1px solid var(--aa-border2)", borderRadius:20, padding:"20px 20px 24px", maxWidth:420, width:"100%", boxShadow:"0 8px 48px rgba(0,0,0,.5)" }}
+        onClick={e => e.stopPropagation()}
+      >
+        <div style={{ display:"flex", alignItems:"flex-start", gap:14 }}>
+          <div style={{ fontSize:30, flexShrink:0 }}>{icons[insight.type] || "💡"}</div>
+          <div style={{ flex:1 }}>
+            <div style={{ fontWeight:700, fontSize:14, color:"var(--aa-text)", marginBottom:6 }}>Trend Insight</div>
+            <div style={{ fontSize:13, color:"var(--aa-text2)", lineHeight:1.6 }}>{insight.msg}</div>
+          </div>
+        </div>
+        <button
+          onClick={onDismiss}
+          style={{ marginTop:18, width:"100%", padding:"12px 0", borderRadius:12, border:"none", background:"var(--aa-odk-card)", color:"var(--aa-text2)", fontSize:13, fontWeight:600, cursor:"pointer", fontFamily:"inherit" }}
+        >
+          Got it
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ─── LOGIN SCREEN ─────────────────────────────────────────────────────────────
+// Per-user password stored in localStorage keyed by email.
+// If no password exists for the email it's treated as first-time → user sets one.
+const PWD_KEY = (email) => `aaFamPwd_${email}`;
+const LAST_EMAIL_KEY = "aaFamLastEmail";
+
+function LoginScreen({ onLogin }) {
+  // step: "email" | "password" | "set-password"
+  const [step,    setStep]    = useState("email");
+  const [email,   setEmail]   = useState("");
+  const [pw,      setPw]      = useState("");
+  const [pw2,     setPw2]     = useState("");
+  const [err,     setErr]     = useState("");
+  const [bioLoading, setBioLoading] = useState(false);
+
+  const storedCred    = JSON.parse(localStorage.getItem(BIO_CRED_KEY) || "null");
+  const lastEmail     = localStorage.getItem(LAST_EMAIL_KEY) || "";
+  const bioAvailable  = !!(storedCred?.credId && lastEmail);
+  const bioName       = (lastEmail ? ls.get(CK_USER(lastEmail))?.displayName : null) || lastEmail.split("@")[0];
+
+  function continueEmail() {
+    const e = email.trim().toLowerCase();
+    if (!e || !e.includes("@")) { setErr("Enter a valid email"); return; }
+    setErr("");
+    const hasPwd = !!localStorage.getItem(PWD_KEY(e));
+    setStep(hasPwd ? "password" : "set-password");
+  }
+
+  function signIn() {
+    const e = email.trim().toLowerCase();
+    const stored = localStorage.getItem(PWD_KEY(e));
+    if (pw !== stored) { setErr("Incorrect password"); return; }
+    setErr("");
+    localStorage.setItem(LAST_EMAIL_KEY, e);
+    onLogin(e);
+  }
+
+  function setPassword() {
+    if (pw.length < 4) { setErr("Password must be at least 4 characters"); return; }
+    if (pw !== pw2)    { setErr("Passwords don't match"); return; }
+    const e = email.trim().toLowerCase();
+    localStorage.setItem(PWD_KEY(e), pw);
+    setErr("");
+    localStorage.setItem(LAST_EMAIL_KEY, e);
+    onLogin(e);
+  }
+
+  async function biometricSignIn() {
+    setBioLoading(true);
+    try {
+      const userId = await authenticateBiometric();
+      localStorage.setItem(LAST_EMAIL_KEY, userId);
+      onLogin(userId);
+    } catch {
+      setErr("Biometric sign-in failed — enter your password instead");
+    } finally {
+      setBioLoading(false);
+    }
+  }
+
+  const inputStyle = (hasErr) => ({
+    width:"100%", padding:"14px 16px", borderRadius:14,
+    border:`1px solid ${hasErr?"#ff5f72":"var(--aa-border2)"}`,
+    background:"var(--aa-input)", color:"var(--aa-text)", fontSize:15,
+    fontFamily:"inherit", outline:"none", marginBottom:10, boxSizing:"border-box",
+  });
 
   return (
     <div style={{ display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", height:"100vh", padding:"32px 28px", background:"var(--aa-bg)", gap:0, position:"relative", overflow:"hidden" }}>
       <div style={{ position:"absolute", top:-80, left:"50%", transform:"translateX(-50%)", width:280, height:280, background:"radial-gradient(circle,rgba(0,229,160,.07) 0%,transparent 70%)", pointerEvents:"none" }} />
       <div style={{ fontSize:52, marginBottom:14 }}>💰</div>
-      <div style={{ fontSize:36, fontWeight:800, letterSpacing:-1, background:"linear-gradient(135deg,#00e5a0,#4d9fff)", WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent" }}>
-        FINIO
+      <div style={{ fontSize:36, fontWeight:800, letterSpacing:-1, background:"linear-gradient(135deg,#00e5a0,#4d9fff)", WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent" }}>FINIO</div>
+      <div style={{ fontSize:13, color:"var(--aa-text2)", margin:"8px 0 24px", textAlign:"center", lineHeight:1.7 }}>
+        Personal Finance Dashboard<br />Your data stays on your device
       </div>
-      <div style={{ fontSize:13, color:"var(--aa-text2)", margin:"8px 0 32px", textAlign:"center", lineHeight:1.7 }}>
-        {familyName} · Private Dashboard<br />Access restricted to authorised members
-      </div>
-      {/* Hidden username field so iOS Keychain pairs the password with an account */}
-      <input type="text" name="username" autoComplete="username" defaultValue="aa-finance"
-        style={{ position:"absolute", opacity:0, pointerEvents:"none", width:1, height:1 }} />
-      <input
-        type="password"
-        name="password"
-        autoComplete="current-password"
-        placeholder="App password"
-        value={pw}
-        onChange={e => { setPw(e.target.value); setErr(""); }}
-        onKeyDown={e => { if (e.key === "Enter") attempt("sriramravi19@gmail.com"); }}
-        style={{ width:"100%", padding:"14px 16px", borderRadius:14, border:`1px solid ${err?"#ff5f72":"var(--aa-border2)"}`, background:"var(--aa-input)", color:"var(--aa-text)", fontSize:15, fontFamily:"inherit", outline:"none", marginBottom:8, boxSizing:"border-box" }}
-      />
-      {err && <div style={{ color:"#ff5f72", fontSize:12, marginBottom:10, alignSelf:"flex-start" }}>{err}</div>}
-      <div style={{ display:"flex", gap:10, width:"100%", marginTop: err ? 0 : 8 }}>
+
+      {/* Biometric quick sign-in — shown only when credential already registered */}
+      {bioAvailable && step === "email" && (
         <button
-          onClick={() => attempt("sriramravi19@gmail.com")}
-          style={{ flex:1, padding:"14px 0", borderRadius:14, border:"none", cursor:"pointer", fontSize:15, fontWeight:700, color:"#000", background:"linear-gradient(135deg,#00e5a0,#00c87a)", fontFamily:"inherit" }}
+          onClick={biometricSignIn}
+          disabled={bioLoading}
+          style={{ width:"100%", padding:"14px 0", borderRadius:14, border:"none", cursor:"pointer", fontSize:15, fontWeight:700, color:"#000", background:"linear-gradient(135deg,#00e5a0,#00c87a)", fontFamily:"inherit", marginBottom:12, display:"flex", alignItems:"center", justifyContent:"center", gap:8 }}
         >
-          Sri
+          {bioLoading ? "Authenticating…" : <><span style={{fontSize:18}}>🔒</span> Sign in as {bioName}</>}
         </button>
-        <button
-          onClick={() => attempt("swaroopa3090@gmail.com")}
-          style={{ flex:1, padding:"14px 0", borderRadius:14, border:"none", cursor:"pointer", fontSize:15, fontWeight:700, color:"#000", background:"linear-gradient(135deg,#4d9fff,#3b82f6)", fontFamily:"inherit" }}
-        >
-          Saru
-        </button>
+      )}
+
+      {/* email — always visible in step "email" */}
+      {step === "email" && (
+        <>
+          {/* hidden username for iOS Keychain pairing */}
+          <input type="email" name="username" autoComplete="username email" placeholder="Email address"
+            value={email} onChange={e => { setEmail(e.target.value); setErr(""); }}
+            onKeyDown={e => { if (e.key === "Enter") continueEmail(); }}
+            style={inputStyle(!!err)}
+          />
+          {err && <div style={{ color:"#ff5f72", fontSize:12, marginBottom:8, alignSelf:"flex-start" }}>{err}</div>}
+          <button onClick={continueEmail} style={{ width:"100%", padding:"14px 0", borderRadius:14, border:"none", cursor:"pointer", fontSize:15, fontWeight:700, color:"#000", background:"linear-gradient(135deg,#00e5a0,#00c87a)", fontFamily:"inherit", marginTop: err ? 0 : 4 }}>
+            Continue →
+          </button>
+        </>
+      )}
+
+      {/* password — returning user */}
+      {step === "password" && (
+        <>
+          <div style={{ fontSize:13, color:"var(--aa-text3)", marginBottom:10, alignSelf:"flex-start" }}>{email}</div>
+          <input type="text" name="username" autoComplete="username" value={email} readOnly
+            style={{ position:"absolute", opacity:0, pointerEvents:"none", width:1, height:1 }} />
+          <input type="password" name="password" autoComplete="current-password" placeholder="Your password"
+            value={pw} onChange={e => { setPw(e.target.value); setErr(""); }}
+            onKeyDown={e => { if (e.key === "Enter") signIn(); }}
+            style={inputStyle(!!err)} autoFocus
+          />
+          {err && <div style={{ color:"#ff5f72", fontSize:12, marginBottom:8, alignSelf:"flex-start" }}>{err}</div>}
+          <button onClick={signIn} style={{ width:"100%", padding:"14px 0", borderRadius:14, border:"none", cursor:"pointer", fontSize:15, fontWeight:700, color:"#000", background:"linear-gradient(135deg,#00e5a0,#00c87a)", fontFamily:"inherit" }}>
+            Sign In
+          </button>
+          <button onClick={() => { setStep("email"); setPw(""); setErr(""); }} style={{ marginTop:10, background:"none", border:"none", color:"var(--aa-text4)", fontSize:12, cursor:"pointer", fontFamily:"inherit" }}>← Back</button>
+        </>
+      )}
+
+      {/* set-password — first time */}
+      {step === "set-password" && (
+        <>
+          <div style={{ fontSize:14, fontWeight:700, color:"var(--aa-text)", alignSelf:"flex-start", marginBottom:4 }}>Create your app password</div>
+          <div style={{ fontSize:12, color:"var(--aa-text3)", marginBottom:12, alignSelf:"flex-start" }}>This is a local PIN to protect the app on this device. You only set this once.</div>
+          <input type="text" name="username" autoComplete="username" value={email} readOnly
+            style={{ position:"absolute", opacity:0, pointerEvents:"none", width:1, height:1 }} />
+          <input type="password" name="new-password" autoComplete="new-password" placeholder="New password (min 4 chars)"
+            value={pw} onChange={e => { setPw(e.target.value); setErr(""); }}
+            onKeyDown={e => { if (e.key === "Enter") setPassword(); }}
+            style={inputStyle(false)} autoFocus
+          />
+          <input type="password" name="confirm-password" autoComplete="new-password" placeholder="Confirm password"
+            value={pw2} onChange={e => { setPw2(e.target.value); setErr(""); }}
+            onKeyDown={e => { if (e.key === "Enter") setPassword(); }}
+            style={inputStyle(!!err)}
+          />
+          {err && <div style={{ color:"#ff5f72", fontSize:12, marginBottom:8, alignSelf:"flex-start" }}>{err}</div>}
+          <button onClick={setPassword} style={{ width:"100%", padding:"14px 0", borderRadius:14, border:"none", cursor:"pointer", fontSize:15, fontWeight:700, color:"#000", background:"linear-gradient(135deg,#00e5a0,#00c87a)", fontFamily:"inherit" }}>
+            Set Password &amp; Sign In
+          </button>
+          <button onClick={() => { setStep("email"); setPw(""); setPw2(""); setErr(""); }} style={{ marginTop:10, background:"none", border:"none", color:"var(--aa-text4)", fontSize:12, cursor:"pointer", fontFamily:"inherit" }}>← Back</button>
+        </>
+      )}
+
+    </div>
+  );
+}
+
+// ─── ONBOARDING SCREEN ────────────────────────────────────────────────────────
+const COUNTRIES = ["Canada","India","USA","UK","Australia","Singapore","UAE","Other"];
+
+function OnboardingScreen({ user, onComplete, onSkip }) {
+  const [step,       setStep]       = useState(0); // 0=privacy+name, 1=profile, 2=template
+  const [name,       setName]       = useState("");
+  const [married,    setMarried]    = useState(false);
+  const [spouseName, setSpouseName] = useState("");
+  const [country,    setCountry]    = useState("Canada");
+  const [template,   setTemplate]   = useState(null);
+
+  function goToTemplate() {
+    const t = buildTemplate(name, married, spouseName, country);
+    setTemplate(t);
+    setStep(2);
+  }
+
+  const iBtn = (active, onClick, label) => (
+    <button onClick={onClick} style={{
+      flex:1, padding:"12px 0", borderRadius:12, border:`2px solid ${active?"var(--aa-acc-earn)":"var(--aa-border)"}`,
+      background: active ? "rgba(0,229,160,.12)" : "var(--aa-card)",
+      color: active ? "var(--aa-acc-earn)" : "var(--aa-text2)",
+      fontSize:14, fontWeight:600, cursor:"pointer", fontFamily:"inherit", transition:"all .15s"
+    }}>{label}</button>
+  );
+
+  return (
+    <div style={{ display:"flex", flexDirection:"column", height:"100vh", background:"var(--aa-bg)", padding:"0 0 env(safe-area-inset-bottom)", overflow:"hidden" }}>
+      {/* progress dots */}
+      <div style={{ display:"flex", justifyContent:"center", gap:6, padding:"20px 0 4px" }}>
+        {[0,1,2].map(i => (
+          <div key={i} style={{ width: i===step?20:6, height:6, borderRadius:3, background: i<=step?"var(--aa-acc-earn)":"var(--aa-border)", transition:"all .3s" }} />
+        ))}
       </div>
-      <button
-        onClick={() => onLogin("sriramravi19@gmail.com", true)}
-        style={{ marginTop:18, padding:"11px 24px", background:"var(--aa-card2)", border:"1px solid rgba(255,255,255,.08)", borderRadius:12, fontSize:12, color:"var(--aa-text2)", textAlign:"center", cursor:"pointer", width:"100%", fontFamily:"inherit" }}
-      >
-        ▶ Demo Mode — explore without sign-in
-      </button>
+
+      {/* ── STEP 0: Privacy + Name ── */}
+      {step === 0 && (
+        <div style={{ flex:1, display:"flex", flexDirection:"column", padding:"24px 28px", overflowY:"auto" }}>
+          <div style={{ fontSize:32, marginBottom:10 }}>🔒</div>
+          <div style={{ fontSize:22, fontWeight:800, color:"var(--aa-text)", marginBottom:8 }}>Your data, your device</div>
+          <div style={{ fontSize:14, color:"var(--aa-text2)", lineHeight:1.65, marginBottom:20 }}>
+            FINIO stores everything locally on your phone. Your financial data is <strong style={{color:"var(--aa-text)"}}>never sent to any server</strong> and is not shared with anyone — not even us.
+          </div>
+          <div style={{ background:"var(--aa-card)", borderRadius:14, padding:"14px 16px", marginBottom:24, border:"1px solid var(--aa-border)" }}>
+            {[["📱","Stored on your device only"],["🚫","No cloud sync (unless you set up your own Google Sheet)"],["👤","No account registration"],["🔐","Locked by your device PIN / Face ID"]].map(([ico,txt]) => (
+              <div key={txt} style={{ display:"flex", alignItems:"center", gap:10, marginBottom:10, lastChild:{marginBottom:0} }}>
+                <span style={{ fontSize:16 }}>{ico}</span>
+                <span style={{ fontSize:13, color:"var(--aa-text2)" }}>{txt}</span>
+              </div>
+            ))}
+          </div>
+          <div style={{ fontSize:13, color:"var(--aa-text3)", marginBottom:6 }}>What should we call you?</div>
+          <input
+            type="text"
+            placeholder="Your first name"
+            value={name}
+            onChange={e => setName(e.target.value)}
+            autoComplete="given-name"
+            style={{ width:"100%", padding:"14px 16px", borderRadius:14, border:"1px solid var(--aa-border2)", background:"var(--aa-input)", color:"var(--aa-text)", fontSize:15, fontFamily:"inherit", outline:"none", marginBottom:8, boxSizing:"border-box" }}
+          />
+          <div style={{ marginTop:"auto", display:"flex", gap:10, paddingTop:20 }}>
+            <button onClick={onSkip} style={{ flex:1, padding:"13px 0", borderRadius:14, border:"1px solid var(--aa-border)", background:"transparent", color:"var(--aa-text3)", fontSize:14, cursor:"pointer", fontFamily:"inherit" }}>Skip setup</button>
+            <button onClick={() => setStep(1)} style={{ flex:2, padding:"13px 0", borderRadius:14, border:"none", background:"linear-gradient(135deg,#00e5a0,#00c87a)", color:"#000", fontSize:14, fontWeight:700, cursor:"pointer", fontFamily:"inherit" }}>
+              Continue →
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── STEP 1: Profile ── */}
+      {step === 1 && (
+        <div style={{ flex:1, display:"flex", flexDirection:"column", padding:"24px 28px", overflowY:"auto" }}>
+          <div style={{ fontSize:22, fontWeight:800, color:"var(--aa-text)", marginBottom:6 }}>
+            {name ? `Hi ${name}! Tell us a bit more` : "Tell us a bit more"}
+          </div>
+          <div style={{ fontSize:13, color:"var(--aa-text2)", marginBottom:24 }}>We'll pre-fill relevant categories for you.</div>
+
+          <div style={{ fontSize:13, color:"var(--aa-text3)", marginBottom:8 }}>Are you married / in a partnership?</div>
+          <div style={{ display:"flex", gap:10, marginBottom:18 }}>
+            {iBtn(!married, () => setMarried(false), "Single")}
+            {iBtn(married,  () => setMarried(true),  "Married / Partner")}
+          </div>
+
+          {married && (
+            <>
+              <div style={{ fontSize:13, color:"var(--aa-text3)", marginBottom:6 }}>Partner's first name</div>
+              <input
+                type="text"
+                placeholder="Partner's name"
+                value={spouseName}
+                onChange={e => setSpouseName(e.target.value)}
+                style={{ width:"100%", padding:"13px 16px", borderRadius:14, border:"1px solid var(--aa-border2)", background:"var(--aa-input)", color:"var(--aa-text)", fontSize:15, fontFamily:"inherit", outline:"none", marginBottom:18, boxSizing:"border-box" }}
+              />
+            </>
+          )}
+
+          <div style={{ fontSize:13, color:"var(--aa-text3)", marginBottom:8 }}>Country you're living in</div>
+          <div style={{ display:"flex", flexWrap:"wrap", gap:8, marginBottom:24 }}>
+            {COUNTRIES.map(c => (
+              <button key={c} onClick={() => setCountry(c)} style={{
+                padding:"8px 16px", borderRadius:10, border:`1.5px solid ${country===c?"var(--aa-acc-inv)":"var(--aa-border)"}`,
+                background: country===c ? "rgba(77,159,255,.12)" : "var(--aa-card)",
+                color: country===c ? "var(--aa-acc-inv)" : "var(--aa-text2)",
+                fontSize:13, fontWeight: country===c ? 700 : 400, cursor:"pointer", fontFamily:"inherit"
+              }}>{c}</button>
+            ))}
+          </div>
+
+          <div style={{ marginTop:"auto", display:"flex", gap:10, paddingTop:20 }}>
+            <button onClick={() => setStep(0)} style={{ flex:1, padding:"13px 0", borderRadius:14, border:"1px solid var(--aa-border)", background:"transparent", color:"var(--aa-text3)", fontSize:14, cursor:"pointer", fontFamily:"inherit" }}>← Back</button>
+            <button onClick={goToTemplate} style={{ flex:2, padding:"13px 0", borderRadius:14, border:"none", background:"linear-gradient(135deg,#00e5a0,#00c87a)", color:"#000", fontSize:14, fontWeight:700, cursor:"pointer", fontFamily:"inherit" }}>
+              See my template →
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── STEP 2: Template Preview ── */}
+      {step === 2 && template && (
+        <div style={{ flex:1, display:"flex", flexDirection:"column", padding:"24px 28px", overflowY:"auto" }}>
+          <div style={{ fontSize:22, fontWeight:800, color:"var(--aa-text)", marginBottom:4 }}>Your starter template</div>
+          <div style={{ fontSize:13, color:"var(--aa-text2)", marginBottom:20 }}>Based on {country} · {married?"Married":"Single"}. You can edit categories any time.</div>
+
+          {[["💰 Earn", template.earn, "#00e5a0"], ["🛒 Spend", template.exp, "#e05568"], ["📈 Invest", template.inv, "#4d9fff"]].map(([label, items, color]) => (
+            <div key={label} style={{ marginBottom:16 }}>
+              <div style={{ fontSize:12, fontWeight:700, color, marginBottom:6, textTransform:"uppercase", letterSpacing:.5 }}>{label}</div>
+              <div style={{ background:"var(--aa-card)", borderRadius:12, padding:"6px 0", border:"1px solid var(--aa-border)" }}>
+                {items.map((c, i) => (
+                  <div key={c.k} style={{ display:"flex", alignItems:"center", gap:10, padding:"7px 14px", borderBottom: i < items.length-1 ? "1px solid var(--aa-line)" : "none" }}>
+                    <span style={{ fontSize:14 }}>{c.i}</span>
+                    <span style={{ fontSize:13, color:"var(--aa-text2)" }}>{c.n}</span>
+                    {c.lim && <span style={{ marginLeft:"auto", fontSize:11, color:"var(--aa-text3)" }}>{fS(c.lim)} limit</span>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+
+          <div style={{ display:"flex", gap:10, paddingTop:8 }}>
+            <button onClick={() => setStep(1)} style={{ flex:1, padding:"13px 0", borderRadius:14, border:"1px solid var(--aa-border)", background:"transparent", color:"var(--aa-text3)", fontSize:14, cursor:"pointer", fontFamily:"inherit" }}>← Back</button>
+            <button onClick={() => onComplete(name, template)} style={{ flex:2, padding:"13px 0", borderRadius:14, border:"none", background:"linear-gradient(135deg,#00e5a0,#00c87a)", color:"#000", fontSize:14, fontWeight:700, cursor:"pointer", fontFamily:"inherit" }}>
+              Start tracking 🚀
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -442,26 +870,30 @@ function LockScreen({ user, displayName, onUnlock, onLogout }) {
   const [err, setErr] = useState("");
   const inputRef      = useRef(null);
 
-  const isSriEmail = user === "sriramravi19@gmail.com";
-  const name       = displayName || (isSriEmail ? "Sri" : user === "swaroopa3090@gmail.com" ? "Saru" : "Demo");
+  const name       = displayName || user.split("@")[0];
   const initials   = name.slice(0, 2).toUpperCase();
-  const avatarGrad = isSriEmail ? "linear-gradient(135deg,#00e5a0,#00c87a)" : "linear-gradient(135deg,#4d9fff,#3b82f6)";
-  const glowColor  = isSriEmail ? "rgba(0,229,160,.28)" : "rgba(77,159,255,.28)";
-  const btnColor   = isSriEmail ? "linear-gradient(135deg,#00e5a0,#00c87a)" : "linear-gradient(135deg,#4d9fff,#3b82f6)";
+  // Derive a stable accent from the email string (cycles through two palettes)
+  const isGreen    = user.charCodeAt(0) % 2 === 0;
+  const avatarGrad = isGreen ? "linear-gradient(135deg,#00e5a0,#00c87a)" : "linear-gradient(135deg,#4d9fff,#3b82f6)";
+  const glowColor  = isGreen ? "rgba(0,229,160,.28)" : "rgba(77,159,255,.28)";
+  const btnColor   = isGreen ? "linear-gradient(135deg,#00e5a0,#00c87a)" : "linear-gradient(135deg,#4d9fff,#3b82f6)";
 
   function triggerUnlock() {
     inputRef.current?.focus();
   }
 
+  // Per-user password; falls back to the legacy default for existing accounts
+  const correctPwd = localStorage.getItem(PWD_KEY(user)) || "aar@1234";
+
   function handleChange(e) {
     const v = e.target.value;
     setPw(v);
     setErr("");
-    if (v === "aar@1234") { onUnlock(); }
+    if (v === correctPwd) { onUnlock(); }
   }
 
   function tryPassword() {
-    if (pw !== "aar@1234") { setErr("Incorrect password"); return; }
+    if (pw !== correctPwd) { setErr("Incorrect password"); return; }
     onUnlock();
   }
 
@@ -582,6 +1014,22 @@ function HomeTab({ data, cats, yr, mo, cadInr, portSum, showInr, onGoTab }) {
             </div>
           ))}
         </div>
+        {earn > 0 && (
+          <div style={{ marginTop:12 }}>
+            <div style={{ height:6, borderRadius:3, overflow:"hidden", display:"flex", gap:1, marginBottom:6 }}>
+              <div style={{ flex:1, background:"linear-gradient(90deg,#00e090,#00c47a)", borderRadius:"3px 0 0 3px" }} />
+              <div style={{ width:`${ep}%`, background:"linear-gradient(90deg,#e84060,#c02840)", minWidth:exp>0?3:0 }} />
+              <div style={{ width:`${ip}%`, background:"linear-gradient(90deg,#c084fc,#3d8bff)", borderRadius:"0 3px 3px 0", minWidth:inv>0?3:0 }} />
+            </div>
+            <div style={{ display:"flex", gap:10 }}>
+              {[["Income", sp, "#00e090"], ["Exp", ep, "#e84060"], ["Inv", ip, "#c084fc"]].map(([l,p,c]) => (
+                <div key={l} style={{ display:"flex", alignItems:"center", gap:3, fontSize:9, color:"var(--aa-odk3)" }}>
+                  <div style={{ width:6, height:6, borderRadius:1, background:c, flexShrink:0 }} />{l} {p}%
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Portfolio card */}
@@ -609,9 +1057,9 @@ function HomeTab({ data, cats, yr, mo, cadInr, portSum, showInr, onGoTab }) {
         {showInr && cadInr && <div style={{ fontSize:11, color:"var(--aa-odk3)", fontFamily:"monospace", marginTop:1 }}>{fI(ySav, cadInr)}</div>}
         {yEarn > 0 && (
           <div style={{ height:6, borderRadius:3, overflow:"hidden", display:"flex", gap:2, margin:"12px 0" }}>
-            <div style={{ width:`${yEp}%`, background:"linear-gradient(90deg,#d96070,#a82848)", borderRadius:"3px 0 0 3px", minWidth: yExp>0?3:0 }} />
-            <div style={{ width:`${yIp}%`, background:"linear-gradient(90deg,#c084fc,#3d8bff)", minWidth: yInv>0?3:0 }} />
-            <div style={{ flex:1, background:"linear-gradient(90deg,#00f0b0,#00b8e0)", borderRadius:"0 3px 3px 0" }} />
+            <div style={{ flex:1, background:"linear-gradient(90deg,#00f0b0,#00b8e0)", borderRadius:"3px 0 0 3px" }} />
+            <div style={{ width:`${yEp}%`, background:"linear-gradient(90deg,#d96070,#a82848)", minWidth: yExp>0?3:0 }} />
+            <div style={{ width:`${yIp}%`, background:"linear-gradient(90deg,#c084fc,#3d8bff)", borderRadius:"0 3px 3px 0", minWidth: yInv>0?3:0 }} />
           </div>
         )}
         <div style={{ display:"flex", gap:8 }}>
@@ -624,25 +1072,6 @@ function HomeTab({ data, cats, yr, mo, cadInr, portSum, showInr, onGoTab }) {
           ))}
         </div>
       </div>
-
-      {/* Allocation bar */}
-      {earn > 0 && (
-        <Card style={{ marginBottom:12 }}>
-          <div style={{ fontSize:9, fontWeight:700, letterSpacing:1, textTransform:"uppercase", color:"var(--aa-text3)", marginBottom:8 }}>Income Allocation — {MONTHS[mo]}</div>
-          <div style={{ height:10, borderRadius:5, overflow:"hidden", display:"flex", gap:2, marginBottom:8 }}>
-            <div style={{ width:`${ep}%`, background:"linear-gradient(90deg,#d96070,#a82848)", borderRadius:"5px 0 0 5px", minWidth: exp>0?3:0 }} />
-            <div style={{ width:`${ip}%`, background:"linear-gradient(90deg,#c084fc,#3d8bff)", minWidth: inv>0?3:0 }} />
-            <div style={{ flex:1, background:"linear-gradient(90deg,#00f0b0,#00b8e0)", borderRadius:"0 5px 5px 0" }} />
-          </div>
-          <div style={{ display:"flex", gap:12, flexWrap:"wrap" }}>
-            {[["Expense", ep, "#d96070"], ["Invest", ip, "#c084fc"], ["Balance", sp, "#00f0b0"]].map(([l,p,c]) => (
-              <div key={l} style={{ display:"flex", alignItems:"center", gap:4, fontSize:10, color:"var(--aa-text2)" }}>
-                <div style={{ width:8, height:8, borderRadius:2, background:c, flexShrink:0 }} />{l} {p}%
-              </div>
-            ))}
-          </div>
-        </Card>
-      )}
 
       {/* Trend chart */}
       <SLabel>6-Month Trend</SLabel>
@@ -1011,9 +1440,9 @@ function YearlyTab({ data, cats, yr, cadInr, showInr, onSelectMonth, lims }) {
 }
 
 // ─── PORTFOLIO TAB ───────────────────────────────────────────────────────────
-function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort }) {
+function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort, livePrices, onFetchLive, liveLoading, liveFetchTs }) {
   const [showAdd, setShowAdd] = useState(false);
-  const [form, setForm] = useState({ name:"", cur:"CAD", pos:"", avg:"", price:"" });
+  const [form, setForm] = useState({ name:"", cur:"CAD", market:"TSE", ticker:"", pos:"", avg:"", price:"" });
   const [detail, setDetail] = useState(null);
   const [editForm, setEditForm] = useState(null);
 
@@ -1023,13 +1452,16 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort }) {
   function addHolding() {
     const pos = parseFloat(form.pos)||0, avg = parseFloat(form.avg)||0, price = parseFloat(form.price)||0;
     if (!form.name || !pos) return;
-    const cur = form.cur.toUpperCase()||"CAD";
+    const cur = (form.cur||"CAD").toUpperCase();
+    const ticker = (form.ticker||"").toUpperCase().trim();
+    const market = (form.market||"").toUpperCase().trim();
     const mv2 = pos*price, buy = pos*avg, pl = mv2-buy;
     const rate = cur==="INR"?(cadInr?1/cadInr:0.016):cur==="USD"?1.36:1;
-    const newPort = [...port, { name:form.name, cur, pos, avg, price, mvCAD:mv2*rate, buyCAD:buy*rate, profit:pl*rate, pct:buy>0?(pl/buy)*100:0 }];
+    const newPort = [...port, { name:form.name, cur, ticker, market, pos, avg, price, mvCAD:mv2*rate, buyCAD:buy*rate, profit:pl*rate, pct:buy>0?(pl/buy)*100:0 }];
     onSetPort(newPort);
-    setForm({ name:"", cur:"CAD", pos:"", avg:"", price:"" });
+    setForm({ name:"", cur:"CAD", market:"TSE", ticker:"", pos:"", avg:"", price:"" });
     setShowAdd(false);
+    if (ticker) setTimeout(() => onFetchLive && onFetchLive(), 500);
   }
 
   if (!port.length && !showAdd) {
@@ -1060,7 +1492,17 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort }) {
         </div>
       </div>
 
-      <SLabel>{port.length} Holdings</SLabel>
+      <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:4 }}>
+        <div style={{ fontSize:9, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color:"var(--aa-text3)", paddingTop:10 }}>{port.length} Holdings</div>
+        {port.some(p=>p.ticker) && (
+          <div style={{ display:"flex", flexDirection:"column", alignItems:"flex-end", gap:2 }}>
+            {liveFetchTs && <div style={{ fontSize:8, color:"var(--aa-text4)" }}>Updated {new Date(liveFetchTs).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</div>}
+            <button onClick={() => !liveLoading && onFetchLive && onFetchLive()} style={{ background: liveLoading?"var(--aa-card2)":"rgba(0,229,160,.1)", border:"1px solid rgba(0,229,160,.2)", borderRadius:8, padding:"4px 10px", color: liveLoading?"var(--aa-text3)":"#00e5a0", fontSize:10, fontWeight:700, cursor: liveLoading?"not-allowed":"pointer", fontFamily:"inherit" }}>
+              {liveLoading ? "Fetching…" : "↻ Refresh"}
+            </button>
+          </div>
+        )}
+      </div>
       <div style={{ background:"var(--aa-card)", border:"1px solid rgba(255,255,255,.06)", borderRadius:12, overflow:"hidden", marginBottom:12 }}>
         <div style={{ display:"grid", gridTemplateColumns:"1fr 68px 58px", padding:"7px 12px", background:"var(--aa-bg2)", borderBottom:"1px solid rgba(255,255,255,.05)" }}>
           {["Holding","Value CAD","P&L%"].map((h,i) => <div key={h} style={{ fontSize:9, fontWeight:700, letterSpacing:.8, textTransform:"uppercase", color:"var(--aa-text3)", textAlign:i===0?"left":"right" }}>{h}</div>)}
@@ -1076,14 +1518,29 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort }) {
             >
               <div style={{ display:"grid", gridTemplateColumns:"1fr 68px 58px", alignItems:"center", gap:4 }}>
                 <div>
-                  <div style={{ fontSize:12, fontWeight:600, whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis" }}>{p.name}</div>
-                  <div style={{ fontSize:10, color:"var(--aa-text3)", marginTop:1 }}>{p.cur} · {p.pos} units</div>
+                  <div style={{ display:"flex", alignItems:"center", gap:5 }}>
+                    <div style={{ fontSize:12, fontWeight:600, whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis" }}>{p.name}</div>
+                    {p.ticker && livePrices[getYahooSymbol(p)] && <div style={{ fontSize:8, fontWeight:800, color:"#00e5a0", background:"rgba(0,229,160,.12)", borderRadius:4, padding:"1px 4px", letterSpacing:.5, flexShrink:0 }}>LIVE</div>}
+                  </div>
+                  <div style={{ fontSize:10, color:"var(--aa-text3)", marginTop:1 }}>{p.ticker ? `${p.ticker}${p.market?" ("+p.market+")":""} · ${p.pos} units` : `${p.cur} · ${p.pos} units`}</div>
                 </div>
                 <div style={{ textAlign:"right" }}>
-                  <div style={{ fontSize:12, fontWeight:700, fontFamily:"monospace" }}>{fS(mv2)}</div>
-                  {showInr && cadInr && <div style={{ fontSize:9, fontFamily:"monospace", color:"var(--aa-text3)" }}>{fI(mv2,cadInr)}</div>}
+                  <div style={{ fontSize:12, fontWeight:700, fontFamily:"monospace" }}>{(() => {
+                    const sym=getYahooSymbol(p); const lp=sym?livePrices[sym]:null;
+                    const cur2=(p.cur||"CAD").toUpperCase(); const rate=cur2==="INR"?(cadInr?1/cadInr:0.016):cur2==="USD"?1.36:1;
+                    if (lp) return fS(p.pos*lp*rate);
+                    if (mv2) return fS(mv2);
+                    return liveLoading ? "…" : "—";
+                  })()}</div>
+                  {showInr && cadInr && mv2 > 0 && <div style={{ fontSize:9, fontFamily:"monospace", color:"var(--aa-text3)" }}>{fI(mv2,cadInr)}</div>}
                 </div>
-                <div style={{ textAlign:"right", fontSize:12, fontWeight:800, fontFamily:"monospace", color: pct2>=0?"#00e5a0":"#ff5f72" }}>{pct2>=0?"+":""}{pct2.toFixed(1)}%</div>
+                <div style={{ textAlign:"right", fontSize:12, fontWeight:800, fontFamily:"monospace", color: pct2>=0?"#00e5a0":"#ff5f72" }}>{(() => {
+                  const sym=getYahooSymbol(p); const lp=sym?livePrices[sym]:null;
+                  if (!p.pos || !p.avg) return "—";
+                  if (lp) { const ep2=(lp-p.avg)/p.avg*100; return (ep2>=0?"+":"")+ep2.toFixed(1)+"%"; }
+                  if (pct2) return (pct2>=0?"+":"")+pct2.toFixed(1)+"%";
+                  return liveLoading ? "…" : "—";
+                })()}</div>
               </div>
               <div style={{ marginTop:6, height:3, background:"var(--aa-input)", borderRadius:2, overflow:"hidden" }}>
                 <div style={{ height:"100%", width:`${bw}%`, background: pct2>=0?"#00e5a0":"#ff5f72", borderRadius:2, opacity:.7 }} />
@@ -1101,7 +1558,7 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort }) {
       {showAdd && (
         <Card style={{ border:"1px solid rgba(0,229,160,.2)" }}>
           <div style={{ fontSize:13, fontWeight:700, marginBottom:12, color:"#00e5a0" }}>Add Holding</div>
-          {[["name","Name (e.g. Apple Inc)","text"],["cur","Currency: CAD / USD / INR","text"],["pos","Units / Shares","number"],["avg","Avg buy price","number"],["price","Current price","number"]].map(([k,ph,type]) => (
+          {[["name","Name (e.g. KILO Capital)","text"],["cur","Currency: CAD / USD / INR","text"],["market","Exchange: TSE / NYSE / NSE (optional)","text"],["ticker","Ticker symbol (e.g. KILO) — for live price","text"],["pos","Units / Shares","number"],["avg","Avg buy price","number"],["price","Current / buy price (required if no ticker)","number"]].map(([k,ph,type]) => (
             <input key={k} type={type} placeholder={ph} value={form[k]} onChange={e=>setForm(f=>({...f,[k]:e.target.value}))}
               style={{ width:"100%", padding:"9px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:9, color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none", marginBottom:8 }}
             />
@@ -1117,14 +1574,16 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort }) {
       {detail !== null && port[detail] && (() => {
         const p = port[detail];
         function closeDetail() { setDetail(null); setEditForm(null); }
-        function startEdit() { setEditForm({ name:p.name, cur:p.cur, pos:String(p.pos), avg:String(p.avg), price:String(p.price) }); }
+        function startEdit() { setEditForm({ name:p.name, cur:p.cur, market:p.market||'', ticker:p.ticker||'', pos:String(p.pos), avg:String(p.avg), price:String(p.price) }); }
         function saveEdit() {
           const pos=parseFloat(editForm.pos)||0, avg=parseFloat(editForm.avg)||0, price=parseFloat(editForm.price)||0;
           if (!editForm.name || !pos) return;
           const cur=(editForm.cur||"CAD").toUpperCase();
+          const ticker=(editForm.ticker||'').toUpperCase().trim();
+          const market=(editForm.market||'').toUpperCase().trim();
           const mv2=pos*price, buy=pos*avg, pl=mv2-buy;
           const rate=cur==="INR"?(cadInr?1/cadInr:0.016):cur==="USD"?1.36:1;
-          const updated=[...port]; updated[detail]={ name:editForm.name, cur, pos, avg, price, mvCAD:mv2*rate, buyCAD:buy*rate, profit:pl*rate, pct:buy>0?(pl/buy)*100:0 };
+          const updated=[...port]; updated[detail]={ name:editForm.name, cur, ticker, market, pos, avg, price, mvCAD:mv2*rate, buyCAD:buy*rate, profit:pl*rate, pct:buy>0?(pl/buy)*100:0 };
           onSetPort(updated); setEditForm(null);
         }
         return (
@@ -1134,7 +1593,7 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort }) {
               {editForm ? (
                 <>
                   <div style={{ fontSize:13, fontWeight:700, color:"#00e5a0", marginBottom:12 }}>Edit Holding</div>
-                  {[["name","Name","text"],["cur","Currency (CAD/USD/INR)","text"],["pos","Units / Shares","number"],["avg","Avg buy price","number"],["price","Current price","number"]].map(([k,ph,type]) => (
+                  {[["name","Name","text"],["cur","Currency (CAD/USD/INR)","text"],["market","Exchange (TSE/NYSE/NSE)","text"],["ticker","Ticker symbol","text"],["pos","Units / Shares","number"],["avg","Avg buy price","number"],["price","Current price","number"]].map(([k,ph,type]) => (
                     <input key={k} type={type} placeholder={ph} value={editForm[k]} onChange={e=>setEditForm(f=>({...f,[k]:e.target.value}))}
                       style={{ width:"100%", padding:"9px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:9, color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none", marginBottom:8, boxSizing:"border-box" }} />
                   ))}
@@ -1148,17 +1607,24 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort }) {
                   <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:3 }}>
                     <div>
                       <div style={{ fontSize:16, fontWeight:800 }}>{p.name}</div>
-                      <div style={{ fontSize:12, color:"var(--aa-text2)", marginTop:2 }}>{p.cur} · {p.pos} units @ avg {p.avg}</div>
+                      <div style={{ fontSize:12, color:"var(--aa-text2)", marginTop:2 }}>{p.cur}{p.ticker?` · ${p.ticker}${p.market?" ("+p.market+")":""}`:""} · {p.pos} units @ avg {p.avg}</div>
                     </div>
                     <button onClick={startEdit} style={{ background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:8, padding:"5px 10px", color:"var(--aa-text)", fontSize:12, cursor:"pointer", fontFamily:"inherit", flexShrink:0 }}>✏️ Edit</button>
                   </div>
                   <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8, margin:"14px 0" }}>
-                    {[["Market Value",fC(p.mvCAD||0),"#4d9fff"],["P&L",fC(p.profit||0),(p.profit||0)>=0?"#00e5a0":"#ff5f72"],["Return",(p.pct||0).toFixed(2)+"%",(p.pct||0)>=0?"#00e5a0":"#ff5f72"],["INR Value",cadInr?fI(p.mvCAD||0,cadInr):"—","#ffb84d"]].map(([l,v,c]) => (
+                    {(() => {
+                        const sym=getYahooSymbol(p); const lp=sym?livePrices[sym]:null;
+                        const cur=(p.cur||"CAD").toUpperCase(); const rate=cur==="INR"?(cadInr?1/cadInr:0.016):cur==="USD"?1.36:1;
+                        const effMV=lp?p.pos*lp*rate:(p.mvCAD||0); const buy=p.buyCAD||0; const effPl=effMV-buy;
+                        const effPct=buy>0?effPl/buy*100:(p.pct||0);
+                        const priceRow=lp?["Live Price",lp.toFixed(2)+" "+cur,"#00e5a0"]:p.ticker&&!p.price?["Market Price",liveLoading?"Fetching…":"Not fetched — tap Refresh","var(--aa-text3)"]:["Buy Price",(p.price||0).toFixed(2)+" "+cur,"#4d9fff"];
+                        const noData = !lp && !p.price;
+                        return [priceRow,["Market Value",noData?"—":fC(effMV),"#4d9fff"],["P&L",noData?"—":fC(effPl),(effPl||0)>=0?"#00e5a0":"#ff5f72"],["Return",noData?"—":(effPct>=0?"+":"")+effPct.toFixed(2)+"%",effPct>=0?"#00e5a0":"#ff5f72"]].map(([l,v,c]) => (
                       <div key={l} style={{ background:"var(--aa-bg2)", borderRadius:8, padding:"10px 12px" }}>
                         <div style={{ fontSize:9, fontWeight:700, textTransform:"uppercase", color:"var(--aa-text3)", marginBottom:2 }}>{l}</div>
                         <div style={{ fontSize:14, fontWeight:800, fontFamily:"monospace", color:c }}>{v}</div>
                       </div>
-                    ))}
+                    )); })()}
                   </div>
                   <button onClick={closeDetail} style={{ width:"100%", padding:13, borderRadius:12, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:14, fontWeight:700, color:"var(--aa-text2)", background:"var(--aa-card2)", fontFamily:"inherit" }}>Close</button>
                   <button onClick={() => { const np=[...port]; np.splice(detail,1); onSetPort(np); closeDetail(); }}
@@ -1202,11 +1668,10 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet
   const [form, setForm] = useState({ sid:cfg?.sid||"", ak:cfg?.ak||"", sa:cfg?.sa||"" });
   const [curForm, setCurForm] = useState({ baseCur: cfg?.baseCur||"CAD", convCur: cfg?.convCur||"INR" });
   const [familyEdit, setFamilyEdit] = useState(false);
-  const [familyName, setFamilyName] = useState(cfg?.familyName || "Sri & Saru Family");
+  const [familyName, setFamilyName] = useState(cfg?.familyName || "My Family");
   const [nameEdit, setNameEdit] = useState(false);
-  const defaultName = user === "sriramravi19@gmail.com" ? "Sri" : "Saru";
+  const defaultName = user.split("@")[0];
   const [displayName, setDisplayName] = useState(cfg?.displayName || defaultName);
-  const isSri = user === "sriramravi19@gmail.com";
   const base = cfg?.baseCur || "CAD";
   const conv = cfg?.convCur || "INR";
   const shownName = cfg?.displayName || defaultName;
@@ -1242,7 +1707,7 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet
     <div>
       <SLabel>Account</SLabel>
       <Card style={{ display:"flex", alignItems:"center", gap:12, marginBottom:8 }}>
-        <div style={{ width:46, height:46, borderRadius:"50%", background: isSri ? "linear-gradient(135deg,#00e5a0,#00c87a)" : "linear-gradient(135deg,#4d9fff,#3b82f6)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:18, fontWeight:700, color:"#000", flexShrink:0 }}>
+        <div style={{ width:46, height:46, borderRadius:"50%", background: "linear-gradient(135deg,#00e5a0,#4d9fff)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:18, fontWeight:700, color:"#000", flexShrink:0 }}>
           {shownName.slice(0,2).toUpperCase()}
         </div>
         <div style={{ flex:1 }}>
@@ -1284,19 +1749,19 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet
         {familyEdit ? (
           <div style={{ display:"flex", gap:8 }}>
             <input value={familyName} onChange={e => setFamilyName(e.target.value)}
-              onKeyDown={e => { if (e.key === "Enter") { onSaveCfg({ ...cfg, familyName: familyName.trim() || "Sri & Saru Family" }); setFamilyEdit(false); } }}
-              placeholder="e.g. Sri & Saru Family"
+              onKeyDown={e => { if (e.key === "Enter") { onSaveCfg({ ...cfg, familyName: familyName.trim() || "My Family" }); setFamilyEdit(false); } }}
+              placeholder="e.g. My Family"
               style={{ flex:1, padding:"9px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:9, color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none" }}
               autoFocus
             />
-            <button onClick={() => { onSaveCfg({ ...cfg, familyName: familyName.trim() || "Sri & Saru Family" }); setFamilyEdit(false); }}
+            <button onClick={() => { onSaveCfg({ ...cfg, familyName: familyName.trim() || "My Family" }); setFamilyEdit(false); }}
               style={{ padding:"9px 14px", borderRadius:9, border:"none", cursor:"pointer", fontSize:12, fontWeight:700, color:"#000", background:"#00e5a0", fontFamily:"inherit" }}>Save</button>
-            <button onClick={() => { setFamilyName(cfg?.familyName || "Sri & Saru Family"); setFamilyEdit(false); }}
+            <button onClick={() => { setFamilyName(cfg?.familyName || "My Family"); setFamilyEdit(false); }}
               style={{ padding:"9px 12px", borderRadius:9, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:12, color:"var(--aa-text3)", background:"transparent", fontFamily:"inherit" }}>✕</button>
           </div>
         ) : (
           <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between" }}>
-            <span style={{ fontSize:14, fontWeight:600 }}>{cfg?.familyName || "Sri & Saru Family"}</span>
+            <span style={{ fontSize:14, fontWeight:600 }}>{cfg?.familyName || "My Family"}</span>
             <button onClick={() => setFamilyEdit(true)}
               style={{ padding:"6px 12px", borderRadius:8, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:11, fontWeight:600, color:"var(--aa-text2)", background:"transparent", fontFamily:"inherit" }}>Edit</button>
           </div>
@@ -1304,32 +1769,59 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet
         <div style={{ fontSize:10, color:"var(--aa-text4)", marginTop:5 }}>Shown on the login screen</div>
       </Card>
 
-      <SLabel>Google Sheets</SLabel>
-      <Card style={{ padding:"4px 14px" }}>
-        <SettingRow label="Connection" sub={cfg?.sid?"Connected to your sheet":"Not configured"} right={<Dot color={cfg?.sid?"#00e5a0":"#ff5f72"} />} />
-        <SettingRow label="Write access" sub={cfg?.sa?"Service account key set — writes enabled":"No key — read only"} right={<Dot color={cfg?.sa?"#00e5a0":"#ffb84d"} />} />
-        {cfg?.sid && <SettingRow label="Sheet ID" sub={<span style={{ fontFamily:"monospace", fontSize:10, wordBreak:"break-all" }}>{cfg.sid}</span>} right={null} />}
-      </Card>
-      <button onClick={() => setEditCfg(!editCfg)} style={{ width:"100%", padding:11, borderRadius:12, border:"1px solid rgba(255,255,255,.08)", background:"var(--aa-card)", color:"var(--aa-text2)", fontSize:13, fontWeight:600, cursor:"pointer", fontFamily:"inherit", marginBottom:8 }}>
-        {editCfg ? "Close Config" : "Edit Sheets Configuration"}
-      </button>
-      {editCfg && (
-        <Card style={{ border:"1px solid rgba(0,229,160,.2)", marginBottom:8 }}>
-          {[["sid","Spreadsheet ID"],["ak","API Key (AIzaSy...)"]].map(([k,ph]) => (
-            <input key={k} placeholder={ph} value={form[k]} onChange={e=>setForm(f=>({...f,[k]:e.target.value}))}
-              style={{ width:"100%", padding:"10px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:9, color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none", marginBottom:8 }}
+      <SLabel>Google Sheets Sync</SLabel>
+      {/* Enable / disable toggle first */}
+      <Card style={{ padding:"4px 14px", marginBottom:8 }}>
+        <SettingRow
+          label="Enable Sheet sync"
+          sub={cfg?.sheetSyncEnabled === false
+            ? "Disabled — data saved locally only"
+            : cfg?.sid ? "Enabled — syncing to your sheet" : "Disabled — configure sheet below to enable"
+          }
+          right={
+            <Toggle
+              on={cfg?.sheetSyncEnabled !== false && !!cfg?.sid}
+              onClick={() => {
+                const next = cfg?.sheetSyncEnabled === false ? true : false;
+                onSaveCfg({ ...cfg, sheetSyncEnabled: next });
+              }}
             />
-          ))}
-          <textarea placeholder={"Service Account JSON\n{\"type\":\"service_account\",\"project_id\":\"...\", ...}"} value={form.sa} onChange={e=>setForm(f=>({...f,sa:e.target.value}))}
-            rows={4}
-            style={{ width:"100%", padding:"10px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:9, color:"var(--aa-text)", fontFamily:"monospace", fontSize:11, outline:"none", marginBottom:8, resize:"vertical", boxSizing:"border-box" }}
-          />
-          <button onClick={() => { onSaveCfg(form); setEditCfg(false); }} style={{ width:"100%", padding:12, borderRadius:11, border:"none", cursor:"pointer", fontSize:13, fontWeight:700, color:"#000", background:"#00e5a0", fontFamily:"inherit" }}>Save Configuration</button>
-        </Card>
+          }
+        />
+      </Card>
+
+      {/* Config + status only visible when sync is on or when setting it up */}
+      {(cfg?.sheetSyncEnabled !== false) && (
+        <>
+          <Card style={{ padding:"4px 14px", marginBottom:8 }}>
+            <SettingRow label="Connection" sub={cfg?.sid?"Connected to your sheet":"Not configured"} right={<Dot color={cfg?.sid?"#00e5a0":"#ff5f72"} />} />
+            <SettingRow label="Write access" sub={cfg?.sa?"Service account key set":"No service account key"} right={<Dot color={cfg?.sa?"#00e5a0":"#ffb84d"} />} />
+            {cfg?.sid && <SettingRow label="Sheet ID" sub={<span style={{ fontFamily:"monospace", fontSize:10, wordBreak:"break-all" }}>{cfg.sid}</span>} right={null} />}
+          </Card>
+          <button onClick={() => setEditCfg(!editCfg)} style={{ width:"100%", padding:11, borderRadius:12, border:"1px solid rgba(255,255,255,.08)", background:"var(--aa-card)", color:"var(--aa-text2)", fontSize:13, fontWeight:600, cursor:"pointer", fontFamily:"inherit", marginBottom:8 }}>
+            {editCfg ? "Close Config" : (cfg?.sid ? "Edit Sheets Configuration" : "Set Up Google Sheets")}
+          </button>
+          {editCfg && (
+            <Card style={{ border:"1px solid rgba(0,229,160,.2)", marginBottom:8 }}>
+              {[["sid","Spreadsheet ID"],["ak","API Key (AIzaSy...)"]].map(([k,ph]) => (
+                <input key={k} placeholder={ph} value={form[k]} onChange={e=>setForm(f=>({...f,[k]:e.target.value}))}
+                  style={{ width:"100%", padding:"10px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:9, color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none", marginBottom:8 }}
+                />
+              ))}
+              <textarea placeholder={"Service Account JSON\n{\"type\":\"service_account\",\"project_id\":\"...\", ...}"} value={form.sa} onChange={e=>setForm(f=>({...f,sa:e.target.value}))}
+                rows={4}
+                style={{ width:"100%", padding:"10px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:9, color:"var(--aa-text)", fontFamily:"monospace", fontSize:11, outline:"none", marginBottom:8, resize:"vertical", boxSizing:"border-box" }}
+              />
+              <button onClick={() => { onSaveCfg({ ...cfg, ...form, sheetSyncEnabled: true }); setEditCfg(false); }} style={{ width:"100%", padding:12, borderRadius:11, border:"none", cursor:"pointer", fontSize:13, fontWeight:700, color:"#000", background:"#00e5a0", fontFamily:"inherit" }}>Save &amp; Enable Sync</button>
+            </Card>
+          )}
+          {cfg?.sid && (
+            <button onClick={onSyncSheet} disabled={sheetLoading} style={{ width:"100%", padding:11, borderRadius:12, border:"1px solid rgba(0,229,160,.2)", background:"rgba(0,229,160,.07)", color: sheetLoading ? "var(--aa-text4)" : "#00e5a0", fontSize:13, fontWeight:600, cursor: sheetLoading ? "default" : "pointer", fontFamily:"inherit", marginBottom:8 }}>
+              {sheetLoading ? "Loading from Sheet…" : "↓ Pull latest from Sheet"}
+            </button>
+          )}
+        </>
       )}
-      <button onClick={onSyncSheet} disabled={sheetLoading} style={{ width:"100%", padding:11, borderRadius:12, border:"1px solid rgba(0,229,160,.2)", background:"rgba(0,229,160,.07)", color: sheetLoading ? "var(--aa-text4)" : "#00e5a0", fontSize:13, fontWeight:600, cursor: sheetLoading ? "default" : "pointer", fontFamily:"inherit", marginBottom:8 }}>
-        {sheetLoading ? "Loading from Sheet…" : "↓ Pull latest from Sheet"}
-      </button>
 
       <SLabel>Currency</SLabel>
       <Card style={{ padding:"12px 14px", marginBottom:8 }}>
@@ -1397,18 +1889,21 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet
         } />
       </Card>
 
-      <SLabel>Share with {isSri ? "Saru" : "Sri"}</SLabel>
-      <Card style={{ border:"1px solid rgba(77,159,255,.18)", background:"rgba(77,159,255,.07)" }}>
-        <div style={{ fontSize:12, color:"var(--aa-text2)", lineHeight:1.8 }}>
-          {cfg?.sid ? (
-            <>✅ Sheets connected!<br /><strong style={{ color:"var(--aa-text)" }}>For {isSri?"Saru":"Sri"}:</strong><br />
-            1. Open this same app URL<br />
-            2. Tap ⚙️ → Edit Sheets Configuration<br />
-            3. Enter the same Sheet ID &amp; API Key<br />
-            4. Both share the same live data</>
-          ) : "Connect Google Sheets first (Edit Sheets Configuration above), then share the app URL + Sheet ID with your partner."}
-        </div>
-      </Card>
+      {cfg?.sid && cfg?.sheetSyncEnabled !== false && (
+        <>
+          <SLabel>Share with a partner</SLabel>
+          <Card style={{ border:"1px solid rgba(77,159,255,.18)", background:"rgba(77,159,255,.07)" }}>
+            <div style={{ fontSize:12, color:"var(--aa-text2)", lineHeight:1.8 }}>
+              ✅ Sheets connected!<br />
+              <strong style={{ color:"var(--aa-text)" }}>For your partner:</strong><br />
+              1. Open this same app URL<br />
+              2. Tap ⚙️ → Set Up Google Sheets<br />
+              3. Enter the same Sheet ID &amp; API Key<br />
+              4. Both share the same live data
+            </div>
+          </Card>
+        </>
+      )}
 
       <div style={{ textAlign:"center", padding:"20px 0 8px", color:"var(--aa-text4)", fontSize:11 }}>
         FINIO · v{APP_VERSION}
@@ -1536,14 +2031,29 @@ async function registerBiometric(userId) {
   const cred = await navigator.credentials.create({
     publicKey: {
       challenge,
-      rp: { name:"AA Finance", id: location.hostname },
-      user: { id: new TextEncoder().encode(userId), name: userId, displayName: userId.includes("sriramravi") ? "Sri" : "Saru" },
+      rp: { name:"FINIO", id: location.hostname },
+      user: { id: new TextEncoder().encode(userId), name: userId, displayName: userId },
       pubKeyCredParams: [{ type:"public-key", alg:-7 }, { type:"public-key", alg:-257 }],
       authenticatorSelection: { authenticatorAttachment:"platform", userVerification:"required", residentKey:"preferred" },
       timeout: 60000,
     }
   });
   localStorage.setItem(BIO_CRED_KEY, JSON.stringify({ credId: Array.from(new Uint8Array(cred.rawId)), userId }));
+}
+
+async function authenticateBiometric() {
+  const stored = JSON.parse(localStorage.getItem(BIO_CRED_KEY) || "null");
+  if (!stored?.credId) throw new Error("No credential stored");
+  const challenge = crypto.getRandomValues(new Uint8Array(32));
+  await navigator.credentials.get({
+    publicKey: {
+      challenge,
+      allowCredentials: [{ type:"public-key", id: new Uint8Array(stored.credId) }],
+      userVerification: "required",
+      timeout: 60000,
+    }
+  });
+  return stored.userId; // the email address
 }
 
 // ─── GOOGLE SHEETS SYNC ──────────────────────────────────────────────────────
@@ -1574,16 +2084,27 @@ async function getServiceAccountToken(saJson) {
 
 // New sheet layout: one tab per year, categories as rows, months as columns
 // Row 1 header: Section | Category | Jan | Feb | ... | Dec
-// Rows 2..N: one fixed row per category (earn → exp → inv order)
+// Rows 2..N: one fixed row per category (earn → exp → inv order) + custom cats appended
 const ALL_CATS = [
   ...DCATS.earn.map(c => ({ sec:"earn", ...c })),
   ...DCATS.exp.map(c  => ({ sec:"exp",  ...c })),
   ...DCATS.inv.map(c  => ({ sec:"inv",  ...c })),
 ];
 
+// Build full ordered cat list: defaults first, then any custom cats not in defaults
+function buildAllCats(cats) {
+  const defaultKeys = new Set(ALL_CATS.map(c => c.k));
+  const custom = [];
+  ["earn","exp","inv"].forEach(sec => {
+    (cats[sec] || []).filter(c => !defaultKeys.has(c.k)).forEach(c => custom.push({ sec, ...c }));
+  });
+  return [...ALL_CATS, ...custom];
+}
+
 // 1-based sheet row for a sec+key (row 1 = header, row 2 = first cat)
-function catRowNum(sec, k) {
-  const idx = ALL_CATS.findIndex(c => c.sec === sec && c.k === k);
+function catRowNum(sec, k, cats) {
+  const list = cats ? buildAllCats(cats) : ALL_CATS;
+  const idx = list.findIndex(c => c.sec === sec && c.k === k);
   return idx === -1 ? null : idx + 2;
 }
 
@@ -1593,104 +2114,83 @@ function moColLetter(mo) {
   return String.fromCharCode(65 + mo + 2);
 }
 
-// Ensure a per-year tab exists with the pivoted skeleton layout
-async function ensureYearTab(sid, token, yr) {
-  const meta = await fetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${sid}`,
-    { headers:{ Authorization:`Bearer ${token}` } }
-  );
-  const metaJ = await meta.json();
+// Ensure a per-year tab exists with the pivoted skeleton layout.
+// Returns a rowMap: { [categoryKey]: 1-based-row-number } built from the ACTUAL sheet B column
+// so writeSheetCell always writes to the correct row regardless of how the sheet was set up.
+async function ensureYearTab(sid, token, yr, cats) {
+  const authHdr = { Authorization:`Bearer ${token}` };
+  const jsonHdr = { ...authHdr, "Content-Type":"application/json" };
+
+  const metaJ = await (await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sid}`, { headers:authHdr })).json();
   if (metaJ.error) throw new Error(JSON.stringify(metaJ.error));
 
   const exists = (metaJ.sheets || []).some(s => s.properties.title === String(yr));
   if (!exists) {
-    const cr = await fetch(
+    const crJ = await (await fetch(
       `https://sheets.googleapis.com/v4/spreadsheets/${sid}:batchUpdate`,
-      { method:"POST", headers:{ Authorization:`Bearer ${token}`, "Content-Type":"application/json" },
-        body: JSON.stringify({ requests:[{ addSheet:{ properties:{ title:String(yr) } } }] }) }
-    );
-    const crJ = await cr.json();
+      { method:"POST", headers:jsonHdr, body: JSON.stringify({ requests:[{ addSheet:{ properties:{ title:String(yr) } } }] }) }
+    )).json();
     if (crJ.error) throw new Error(JSON.stringify(crJ.error));
   }
 
-  // Check if layout already written
-  const chk = await fetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/${encodeURIComponent(`${yr}!A1`)}`,
-    { headers:{ Authorization:`Bearer ${token}` } }
-  );
-  const chkJ = await chk.json();
-  if (chkJ.values?.[0]?.[0] === "Section") return; // already set up
+  // Read B column to see what keys are already in the sheet
+  const bJ = await (await fetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/${encodeURIComponent(`${yr}!B:B`)}`,
+    { headers:authHdr }
+  )).json();
+  const existingKeys = new Set((bJ.values || []).flat().filter(Boolean));
 
-  // Write full skeleton: header + all category rows
-  const rows = [
-    ["Section", "Category", ...MONTHS],
-    ...ALL_CATS.map(c => [c.sec, c.k, ...Array(12).fill("")]),
-  ];
-  const range = encodeURIComponent(`${yr}!A1:N${rows.length}`);
-  const upd = await fetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/${range}?valueInputOption=RAW`,
-    { method:"PUT", headers:{ Authorization:`Bearer ${token}`, "Content-Type":"application/json" },
-      body: JSON.stringify({ values: rows }) }
-  );
-  const updJ = await upd.json();
-  if (updJ.error) throw new Error("Layout write failed: " + JSON.stringify(updJ.error));
-}
-
-// Fetch all year tabs and return { data }
-async function fetchSheetData(sid, token) {
-  const meta = await fetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${sid}`,
-    { headers:{ Authorization:`Bearer ${token}` } }
-  );
-  const metaJ = await meta.json();
-  if (metaJ.error) throw new Error(JSON.stringify(metaJ.error));
-
-  const yearTabs = (metaJ.sheets || [])
-    .map(s => s.properties.title)
-    .filter(t => /^\d{4}$/.test(t) && parseInt(t) >= 2000 && parseInt(t) <= 2100);
-
-  const data = {};
-  for (const tabName of yearTabs) {
-    const tabYr = parseInt(tabName);
-    const res = await fetch(
-      `https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/${encodeURIComponent(tabName)}`,
-      { headers:{ Authorization:`Bearer ${token}` } }
-    );
-    const j = await res.json();
-    if (j.error) continue;
-    const rows = j.values || [];
-    if (rows.length < 2) continue;
-
-    data[tabYr] = {};
-    for (let i = 1; i < rows.length; i++) {
-      const row = rows[i];
-      const sec = row[0], k = row[1];
-      if (!sec || !k) continue;
-      for (let mo = 0; mo < 12; mo++) {
-        const val = (row[mo + 2] || "").trim();
-        if (!val) continue;
-        if (!data[tabYr][mo]) data[tabYr][mo] = { earn:{}, exp:{}, inv:{} };
-        if (data[tabYr][mo][sec]) data[tabYr][mo][sec][k] = val;
-      }
+  if (!existingKeys.has("Category")) {
+    // Fresh sheet — write the user's actual cats only
+    const allCats = cats ? buildAllCats(cats) : ALL_CATS;
+    const rows = [
+      ["Section", "Category", ...MONTHS],
+      ...allCats.map(c => [c.sec, c.k, ...Array(12).fill("")]),
+    ];
+    const updJ = await (await fetch(
+      `https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/${encodeURIComponent(`${yr}!A1:N${rows.length}`)}?valueInputOption=RAW`,
+      { method:"PUT", headers:jsonHdr, body: JSON.stringify({ values: rows }) }
+    )).json();
+    if (updJ.error) throw new Error("Layout write failed: " + JSON.stringify(updJ.error));
+  } else {
+    // Existing sheet — append only missing cats; never re-order existing rows
+    const allCats = cats ? buildAllCats(cats) : ALL_CATS;
+    const missing = allCats.filter(c => !existingKeys.has(c.k));
+    if (missing.length > 0) {
+      const appendJ = await (await fetch(
+        `https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/${encodeURIComponent(`${yr}!A:N`)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
+        { method:"POST", headers:jsonHdr, body: JSON.stringify({ values: missing.map(c => [c.sec, c.k, ...Array(12).fill("")]) }) }
+      )).json();
+      if (appendJ.error) throw new Error("Append rows failed: " + JSON.stringify(appendJ.error));
     }
   }
-  return { data };
+
+  // Re-read B column to build the definitive rowMap from the ACTUAL sheet state.
+  // Row 1 = header, data rows start at row 2 (array index 1 in flat values).
+  const bJ2 = await (await fetch(
+    `https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/${encodeURIComponent(`${yr}!B:B`)}`,
+    { headers:authHdr }
+  )).json();
+  const rowMap = {};
+  (bJ2.values || []).flat().forEach((key, idx) => {
+    if (key && key !== "Category") rowMap[key] = idx + 1; // 1-based sheet row
+  });
+  return rowMap;
 }
 
-// Write a single cell in the per-year pivoted tab
-async function writeSheetCell(sid, token, yr, mo, sec, k, v) {
-  const rowNum = catRowNum(sec, k);
-  if (!rowNum) throw new Error(`Unknown category: ${sec}.${k}`);
+// Write a single cell in the per-year pivoted tab.
+// rowMap is the return value of ensureYearTab — the actual row number for each category key.
+async function writeSheetCell(sid, token, yr, mo, k, v, rowMap) {
+  const rowNum = rowMap[k];
+  if (!rowNum) throw new Error(`Category "${k}" not found in sheet rowMap`);
   const cell = encodeURIComponent(`${yr}!${moColLetter(mo)}${rowNum}`);
-  const res = await fetch(
+  const j = await (await fetch(
     `https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/${cell}?valueInputOption=RAW`,
     { method:"PUT", headers:{ Authorization:`Bearer ${token}`, "Content-Type":"application/json" },
       body: JSON.stringify({ values:[[String(v)]] }) }
-  );
-  const j = await res.json();
+  )).json();
   if (j.error) throw new Error(JSON.stringify(j.error));
 }
-
 // ─── NOTIFICATIONS SHEET SYNC ────────────────────────────────────────────────
 const NOTIFY_TAB = "aa_notifications"; // Columns: A=ISO timestamp, B=from name, C=message
 
@@ -1726,7 +2226,61 @@ async function fetchNotifications(sid, token) {
 
 // ─── PORTFOLIO SHEET SYNC ────────────────────────────────────────────────────
 const PORT_TAB = "portfolio_data";
-const PORT_HEADER = ["Name","Currency","Units","AvgBuy","CurPrice","MarketValueCAD","BuyCostCAD","ProfitCAD","PctReturn"];
+const PORT_HEADER = ["Name","Currency","Units","AvgBuy","CurPrice","MarketValueCAD","BuyCostCAD","ProfitCAD","PctReturn","Ticker","Market"];
+
+// Exchange → Yahoo Finance ticker suffix
+const MARKET_SUFFIX = {
+  TSE:".TO", TSX:".TO", TSXV:".V", NEO:".NEO",
+  NYSE:"", NASDAQ:"", AMEX:"", NYSEARCA:"",
+  NSE:".NS", BSE:".BO",
+  LSE:".L", ASX:".AX", HKG:".HK", FRA:".F",
+};
+
+function getYahooSymbol(p) {
+  if (!p.ticker) return null;
+  const suffix = MARKET_SUFFIX[(p.market || "").toUpperCase()];
+  if (suffix === undefined) return p.ticker.toUpperCase(); // unknown market, use as-is
+  return p.ticker.toUpperCase() + suffix;
+}
+
+const LIVE_PX_KEY = "aaFamLivePx";
+const LIVE_FETCH_HOURS = [9.583, 13, 16]; // 09:35, 13:00, 16:00 as decimal hours
+
+async function fetchYahooPrice(symbol) {
+  const timeout = ms => new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms));
+  const tryParse = async (promise) => {
+    try {
+      const r = await promise;
+      if (!r.ok) return null;
+      const j = await r.json();
+      return j.chart?.result?.[0]?.meta?.regularMarketPrice
+          || j.quoteResponse?.result?.[0]?.regularMarketPrice
+          || null;
+    } catch { return null; }
+  };
+  const sym = encodeURIComponent(symbol);
+
+  // 1. Direct: query1 v8 chart
+  let p = await tryParse(Promise.race([
+    fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${sym}?interval=1d&range=1d&includePrePost=false`),
+    timeout(6000),
+  ]));
+  if (p) return p;
+
+  // 2. Direct: query2 v8 chart
+  p = await tryParse(Promise.race([
+    fetch(`https://query2.finance.yahoo.com/v8/finance/chart/${sym}?interval=1d&range=1d&includePrePost=false`),
+    timeout(6000),
+  ]));
+  if (p) return p;
+
+  // 3. CORS proxy fallback (handles PWA standalone CORS blocks)
+  const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://query1.finance.yahoo.com/v8/finance/chart/${symbol}?interval=1d&range=1d`)}`;
+  p = await tryParse(Promise.race([fetch(proxyUrl), timeout(10000)]));
+  if (p) return p;
+
+  return null;
+}
 
 // Write full portfolio list to the portfolio_data tab (clear + overwrite)
 async function writePortfolioToSheet(sid, token, port) {
@@ -1748,9 +2302,9 @@ async function writePortfolioToSheet(sid, token, port) {
     { method:"POST", headers:{ Authorization:`Bearer ${token}`, "Content-Type":"application/json" } }
   );
   const rows = [PORT_HEADER, ...port.map(p => [
-    p.name, p.cur, p.pos, p.avg, p.price, p.mvCAD, p.buyCAD, p.profit, p.pct
+    p.name, p.cur, p.pos, p.avg, p.price, p.mvCAD, p.buyCAD, p.profit, p.pct, p.ticker||'', p.market||''
   ])];
-  const range = encodeURIComponent(`${PORT_TAB}!A1:I${rows.length}`);
+  const range = encodeURIComponent(`${PORT_TAB}!A1:K${rows.length}`);
   const res = await fetch(
     `https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/${range}?valueInputOption=RAW`,
     { method:"PUT", headers:{ Authorization:`Bearer ${token}`, "Content-Type":"application/json" },
@@ -1781,6 +2335,8 @@ async function fetchPortfolioFromSheet(sid, token) {
       buyCAD: parseFloat(r[6]) || 0,
       profit: parseFloat(r[7]) || 0,
       pct:    parseFloat(r[8]) || 0,
+      ticker: r[9] || "",
+      market: r[10] || "",
     }))
     .filter(h => h.name);
 }
@@ -1809,8 +2365,23 @@ export default function App() {
     return { earn: fix(saved.earn || DCATS.earn), exp: fix(saved.exp || DCATS.exp), inv: fix(saved.inv || DCATS.inv) };
   });
   const [port,   setPort]   = useState(() => ls.get(PK)  || []);
+  const [livePrices, setLivePrices] = useState(() => ls.get(LIVE_PX_KEY) || {});
+  const [liveLoading, setLiveLoading] = useState(false);
+  const [liveFetchTs, setLiveFetchTs] = useState(() => ls.get(LIVE_PX_KEY)?._ts || null);
+  const isFetchingRef = useRef(false);
   const [lims,   setLims]   = useState(() => ls.get(LIMK) || {});
-  const [cfg,    setCfg]    = useState(() => { const s = ls.get(CK); return s ? { ...DEFAULT_CFG, ...s } : DEFAULT_CFG; });
+  const [cfg,    setCfg]    = useState(() => {
+    const s = getSession();
+    const email = s?.user;
+    if (email) {
+      const perUser = ls.get(CK_USER(email));
+      if (perUser) return { ...DEFAULT_CFG, ...perUser };
+      // No per-user cfg yet; migrate from shared key for existing users
+      const shared = ls.get(CK);
+      return shared ? { ...DEFAULT_CFG, ...shared } : DEFAULT_CFG;
+    }
+    return ls.get(CK) || DEFAULT_CFG;
+  });
   const [cadInr, setCadInr] = useState(() => {
     const c = ls.get(FXK);
     const today = new Date().toISOString().slice(0, 10);
@@ -1821,13 +2392,14 @@ export default function App() {
   const [addCatSec, setAddCatSec] = useState(null);
   const [sheetLoading, setSheetLoading] = useState(false);
   const [theme, setTheme] = useState(() => ls.get(THEME_K) || 'system');
+  const [insight, setInsight] = useState(null);
 
   // persist
   useEffect(() => { ls.set(SK, data); }, [data]);
   useEffect(() => { ls.set(CATK, cats); }, [cats]);
   useEffect(() => { ls.set(PK, port); }, [port]);
   useEffect(() => { ls.set(LIMK, lims); }, [lims]);
-  useEffect(() => { if (cfg) ls.set(CK, cfg); }, [cfg]);
+  useEffect(() => { if (cfg && user) { ls.set(CK_USER(user), cfg); ls.set(CK, cfg); } else if (cfg) { ls.set(CK, cfg); } }, [cfg, user]);
 
   // Inject CSS variables for current theme (resolves 'system' via matchMedia)
   useEffect(() => {
@@ -1880,8 +2452,10 @@ export default function App() {
     return () => document.removeEventListener("visibilitychange", onVis);
   }, [screen]);
 
-  // Auto-load from sheet on login
-  useEffect(() => { if (screen === "app") loadFromSheet(); }, [screen]); // eslint-disable-line
+  // Auto-load from sheet on login (only when sync is enabled)
+  useEffect(() => {
+    if (screen === "app" && cfg?.sid && cfg?.sa && cfg?.sheetSyncEnabled !== false) loadFromSheet();
+  }, [screen]); // eslint-disable-line
 
   // ── Cross-device notifications ──────────────────────────────────────────────
   // Tracks the ISO timestamp of the last notification we've already shown.
@@ -1898,9 +2472,9 @@ export default function App() {
 
   // Poll for new notifications from the other user
   useEffect(() => {
-    if (screen !== "app" || !cfg?.sid || !cfg?.sa) return;
+    if (screen !== "app" || !cfg?.sid || !cfg?.sa || cfg?.sheetSyncEnabled === false) return;
 
-    const myName = cfg?.displayName || (user === "sriramravi19@gmail.com" ? "Sri" : "Saru");
+    const myName = cfg?.displayName || user.split("@")[0];
 
     async function checkNotifs() {
       try {
@@ -1951,6 +2525,19 @@ export default function App() {
 
   // FX — fetch once per day, cache in localStorage
   useEffect(() => { fetchFX(); }, []); // eslint-disable-line
+
+  // Daily trend insights — check once per calendar day when app is open
+  useEffect(() => {
+    if (screen !== "app") return;
+    const today = new Date().toISOString().slice(0, 10);
+    const seenKey = `aaFamIns_${today}`;
+    if (ls.get(seenKey)) return;                // already shown today
+    const found = evaluateInsights(data, cats, yr, mo);
+    if (found) {
+      setInsight(found);
+      ls.set(seenKey, true);
+    }
+  }, [screen]); // eslint-disable-line
 
   async function fetchFX(force = false) {
     const base = (_baseCur || "CAD").toUpperCase();
@@ -2025,33 +2612,50 @@ export default function App() {
     setSheetLoading(false);
   }
 
-  function handleLogin(email, demo) {
-    if (demo) {
-      const existing = ls.get(SK);
-      if (!existing || !Object.keys(existing).length) {
-        const d = seedDemo();
-        setData(d);
-        ls.set(SK, d);
-      }
-      const existingPort = ls.get(PK);
-      if (!existingPort || !existingPort.length) {
-        const dp = [
-          { name:"Apple Inc", cur:"USD", pos:10, avg:155, price:189, mvCAD:2570, buyCAD:2107, profit:463, pct:21.9 },
-          { name:"TD Bank", cur:"CAD", pos:50, avg:82, price:88, mvCAD:4400, buyCAD:4100, profit:300, pct:7.3 },
-          { name:"XEQT ETF", cur:"CAD", pos:100, avg:26, price:29, mvCAD:2900, buyCAD:2600, profit:300, pct:11.5 },
-          { name:"Infosys", cur:"INR", pos:15, avg:1480, price:1620, mvCAD:295, buyCAD:270, profit:25, pct:9.3 },
-        ];
-        setPort(dp);
-        ls.set(PK, dp);
+  function handleLogin(email) {
+    // Load the correct user's cfg — per-user key if it exists, else migrate from shared key
+    const existingUserCfg = ls.get(CK_USER(email));
+    if (existingUserCfg) {
+      setCfg({ ...DEFAULT_CFG, ...existingUserCfg });
+    } else {
+      const isReturning = !!ls.get(`aaFamOnb_${email}`);
+      if (isReturning) {
+        // Migrate: existing user was using the shared key
+        const shared = ls.get(CK);
+        const migrated = shared ? { ...DEFAULT_CFG, ...shared } : DEFAULT_CFG;
+        setCfg(migrated);
+        ls.set(CK_USER(email), migrated); // pin to per-user key
+      } else {
+        setCfg(DEFAULT_CFG);
       }
     }
-    saveSession({ user: email, lastActive: Date.now(), demo: !!demo });
+    saveSession({ user: email, lastActive: Date.now() });
     setUser(email);
+    // New users go through onboarding first
+    const onboarded = ls.get(`aaFamOnb_${email}`);
+    if (!onboarded) {
+      setScreen("onboard");
+      return;
+    }
+    localStorage.setItem(LAST_EMAIL_KEY, email);
     setScreen("app");
-    // Offer biometric registration on first login (non-demo, if platform supports it)
-    if (!demo && !localStorage.getItem(BIO_CRED_KEY) && window.PublicKeyCredential) {
+    if (!localStorage.getItem(BIO_CRED_KEY) && window.PublicKeyCredential) {
       PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()
         .then(ok => { if (ok) registerBiometric(email).catch(() => {}); })
+        .catch(() => {});
+    }
+  }
+
+  function handleOnboardComplete(name, template) {
+    // New user: start with sheet sync disabled; they can enable it in Settings later
+    setCfg(prev => ({ ...prev, displayName: name.trim() || prev?.displayName, sheetSyncEnabled: false, sid:"", ak:"", sa:"" }));
+    setCats({ earn: template.earn, exp: template.exp, inv: template.inv });
+    ls.set(`aaFamOnb_${user}`, true);
+    localStorage.setItem(LAST_EMAIL_KEY, user);
+    setScreen("app");
+    if (!localStorage.getItem(BIO_CRED_KEY) && window.PublicKeyCredential) {
+      PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()
+        .then(ok => { if (ok) registerBiometric(user).catch(() => {}); })
         .catch(() => {});
     }
   }
@@ -2069,9 +2673,72 @@ export default function App() {
 
   const portSum = useCallback(() => {
     let mv=0, buy=0;
-    port.forEach(p => { mv += (p.mvCAD||0); buy += (p.buyCAD||0); });
+    port.forEach(p => {
+      const sym = getYahooSymbol(p);
+      const liveP = sym ? (livePrices[sym] || null) : null;
+      const effPrice = liveP || p.price;
+      const effMV = p.pos * effPrice;
+      const cur = (p.cur||"CAD").toUpperCase();
+      const rate = cur==="INR"?(cadInr?1/cadInr:0.016):cur==="USD"?1.36:1;
+      mv += (p.ticker ? effMV * rate : (p.mvCAD||0));
+      buy += (p.buyCAD||0);
+    });
     return { mv, profit:mv-buy, pct: buy>0?((mv-buy)/buy)*100:0 };
-  }, [port])();
+  }, [port, livePrices, cadInr])();
+
+  // Fetch live stock prices for holdings that have a ticker symbol
+  async function fetchLivePrices() {
+    if (isFetchingRef.current) return; // prevent double-call
+    const tickered = port.filter(p => p.ticker);
+    if (!tickered.length) return;
+    isFetchingRef.current = true;
+    setLiveLoading(true);
+    const results = {}, failed = [];
+    await Promise.allSettled(tickered.map(async p => {
+      const sym = getYahooSymbol(p);
+      if (!sym) return;
+      const price = await fetchYahooPrice(sym);
+      if (price) results[sym] = price;
+      else failed.push(p.ticker);
+    }));
+    isFetchingRef.current = false;
+    setLiveLoading(false);
+    const ts = Date.now();
+    if (Object.keys(results).length) {
+      const updated = { ...livePrices, ...results, _ts: ts };
+      setLivePrices(updated);
+      setLiveFetchTs(ts);
+      ls.set(LIVE_PX_KEY, updated);
+      const names = Object.keys(results).join(", ");
+      showToast(`Prices updated: ${names} ✓`);
+    }
+    if (failed.length) showToast(`No price for: ${failed.map(t=>{const p2=tickered.find(x=>x.ticker===t); return getYahooSymbol(p2)||t;}).join(", ")} — verify symbol`);
+  }
+
+  // Fetch prices whenever the portfolio tab is opened
+  useEffect(() => {
+    if (tab === "port" && port.some(p => p.ticker)) fetchLivePrices();
+  }, [tab]); // eslint-disable-line
+
+  // Schedule live price fetches at 09:35, 13:00, 16:00 local time
+  useEffect(() => {
+    const hasTickers = port.some(p => p.ticker);
+    if (!hasTickers) return;
+    function scheduleNext() {
+      const now = new Date();
+      const nowMin = now.getHours()*60 + now.getMinutes();
+      const targets = LIVE_FETCH_HOURS.map(h => Math.round(h * 60));
+      let best = null;
+      for (const tMin of targets) {
+        const diff = (tMin - nowMin) * 60000 - now.getSeconds()*1000;
+        if (diff > 0 && (best === null || diff < best)) best = diff;
+      }
+      if (best === null) best = (24*60 - nowMin)*60000; // wrap to tomorrow
+      return setTimeout(() => { fetchLivePrices(); timer = scheduleNext(); }, best);
+    }
+    let timer = scheduleNext();
+    return () => clearTimeout(timer);
+  }, [port.length]); // re-run when holdings count changes
 
   function handleSetData(sec, k, v) {
     setData(prev => {
@@ -2082,13 +2749,13 @@ export default function App() {
       return d;
     });
     showToast("Saved ✓");
-    if (cfg?.sid && cfg?.sa) {
-      const myName  = user === "sriramravi19@gmail.com" ? "Sri" : "Saru";
+    if (cfg?.sid && cfg?.sa && cfg?.sheetSyncEnabled !== false) {
+      const myName  = cfg?.displayName || user.split("@")[0];
       const catName = (cats[sec] || []).find(c => c.k === k)?.n || k;
       const notifMsg = `updated ${MONTHS[mo]} ${catName}: ${fC(parseFloat(v) || 0)}`;
       getServiceAccountToken(cfg.sa)
         .then(tok => Promise.all([
-          ensureYearTab(cfg.sid, tok, yr).then(() => writeSheetCell(cfg.sid, tok, yr, mo, sec, k, v)),
+          ensureYearTab(cfg.sid, tok, yr, cats).then(rowMap => writeSheetCell(cfg.sid, tok, yr, mo, k, v, rowMap)),
           appendNotification(cfg.sid, tok, myName, notifMsg),
         ]))
         .then(() => showToast("Synced ✓"))
@@ -2099,8 +2766,8 @@ export default function App() {
   function handleSetPort(newPort) {
     setPort(newPort);
     ls.set(PK, newPort);
-    if (cfg?.sid && cfg?.sa) {
-      const myName = cfg?.displayName || (user === "sriramravi19@gmail.com" ? "Sri" : "Saru");
+    if (cfg?.sid && cfg?.sa && cfg?.sheetSyncEnabled !== false) {
+      const myName = cfg?.displayName || user.split("@")[0];
       getServiceAccountToken(cfg.sa)
         .then(tok => Promise.all([
           writePortfolioToSheet(cfg.sid, tok, newPort),
@@ -2178,8 +2845,9 @@ export default function App() {
     if (dx > 0 && idx > 0) setTab(swipeTabs[idx - 1]);
   }
 
-  if (screen === "login") return <LoginScreen onLogin={handleLogin} />;
-  if (screen === "lock")  return <LockScreen user={user} displayName={cfg?.displayName} onUnlock={handleUnlock} onLogout={handleLogout} />;
+  if (screen === "login")  return <LoginScreen onLogin={handleLogin} />;
+  if (screen === "lock")   return <LockScreen user={user} displayName={cfg?.displayName} onUnlock={handleUnlock} onLogout={handleLogout} />;
+  if (screen === "onboard") return <OnboardingScreen user={user} onComplete={handleOnboardComplete} onSkip={() => { ls.set(`aaFamOnb_${user}`, true); setScreen("app"); }} />;
 
   return (
     <div style={S.app}>
@@ -2187,7 +2855,10 @@ export default function App() {
       <div style={S.topbar}>
         <div style={{ ...S.brand, cursor:"pointer" }} onClick={() => setTab("home")}>
           <div style={S.brandIco}>💰</div>
-          <div><div style={S.brandName}>FINIO</div><div style={{ fontSize:10, color:"var(--aa-text3)" }}>Sri &amp; Saru</div></div>
+          <div>
+            <div style={S.brandName}>FINIO</div>
+            {cfg?.familyName && <div style={{ fontSize:9, color:"var(--aa-text3)", marginTop:1, letterSpacing:.3 }}>{cfg.familyName}</div>}
+          </div>
         </div>
         <div style={S.topRight}>
           {showInr && (
@@ -2196,8 +2867,8 @@ export default function App() {
             </div>
           )}
           <div style={S.uChip} onClick={() => setTab("settings")}>
-            <div style={S.uAv}>{user==="sriramravi19@gmail.com"?"Sri":"Saru"}</div>
-            {user==="sriramravi19@gmail.com"?"Sri":"Saru"}
+            <div style={S.uAv}>{(cfg?.displayName||user.split("@")[0]).slice(0,2).toUpperCase()}</div>
+            {cfg?.displayName||user.split("@")[0]}
           </div>
         </div>
       </div>
@@ -2244,10 +2915,10 @@ export default function App() {
           />
         )}
         {tab === "yr"       && <YearlyTab data={data} cats={cats} yr={yr} cadInr={cadInr} showInr={showInr} lims={lims} onSelectMonth={m => { setMo(m); setTab("home"); }} />}
-        {tab === "port"     && <PortfolioTab port={port} portSum={portSum} cadInr={cadInr} showInr={showInr} onSetPort={handleSetPort} />}
+        {tab === "port"     && <PortfolioTab port={port} portSum={portSum} cadInr={cadInr} showInr={showInr} onSetPort={handleSetPort} livePrices={livePrices} onFetchLive={fetchLivePrices} liveLoading={liveLoading} liveFetchTs={liveFetchTs} />}
         {tab === "settings" && <SettingsTab cfg={cfg} cadInr={cadInr} showInr={showInr}
           onToggleInr={() => setShowInr(v => !v)}
-          onSaveCfg={f => { setCfg(f); ls.set(CK, f); showToast("Config saved ✓"); }}
+          onSaveCfg={f => { setCfg(f); showToast("Config saved ✓"); }}
           onSyncSheet={loadFromSheet}
           sheetLoading={sheetLoading}
           onLogout={() => { if (confirm("Sign out?")) handleLogout(); }}
@@ -2268,6 +2939,9 @@ export default function App() {
 
       {/* ADD CAT MODAL */}
       {addCatSec && <AddCatModal sec={addCatSec} onAdd={handleAddCat} onClose={() => setAddCatSec(null)} />}
+
+      {/* DAILY INSIGHT POPUP */}
+      <InsightPopup insight={insight} onDismiss={() => setInsight(null)} />
 
       {/* TOAST */}
       <Toast msg={toastMsg} />

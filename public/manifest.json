@@ -1,7 +1,7 @@
 {
   "name": "FINIO",
   "short_name": "FINIO",
-  "description": "Sri & Saru Family Finance Tracker",
+  "description": "FINIO – Personal Finance Tracker",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#07080f",

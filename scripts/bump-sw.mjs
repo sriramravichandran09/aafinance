@@ -13,12 +13,12 @@ const swPath  = new URL('../public/sw.js', import.meta.url).pathname;
 const appPath = new URL('../src/App.jsx', import.meta.url).pathname;
 
 const swUpdated = readFileSync(swPath, 'utf8')
-  .replace(/const CACHE = 'aa-finance-[^']*'/, `const CACHE = 'aa-finance-${swVer}'`);
+  .replace(/const CACHE = 'finio-[^']*'/, `const CACHE = 'finio-${swVer}'`);
 writeFileSync(swPath, swUpdated);
 
 const appUpdated = readFileSync(appPath, 'utf8')
   .replace(/const APP_VERSION = "[^"]*"/, `const APP_VERSION = "${appVer}"`);
 writeFileSync(appPath, appUpdated);
 
-console.log(`[bump-sw] cache version → aa-finance-${swVer}`);
+console.log(`[bump-sw] cache version → finio-${swVer}`);
 console.log(`[bump-sw] app version   → ${appVer}`);
