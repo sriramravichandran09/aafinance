@@ -7,7 +7,7 @@ const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov
 const MONTHS_FULL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const NOW = new Date();
 const SK = "aaFam6", CK = "aaFamCfg6", CATK = "aaFamCats6", PK = "aaFamPort6", LIMK = "aaFamLims6", FXK = "aaFamFx6", THEME_K = "aaFamTheme";
-const APP_VERSION = "2026.04.18.1417";
+const APP_VERSION = "2026.04.18.1754";
 
 const THEME_CSS = {
   dark: `:root{
@@ -20,7 +20,7 @@ const THEME_CSS = {
     --aa-yr:linear-gradient(135deg,#0d1228,#111428,#0a0f24);
     --aa-port:linear-gradient(135deg,#0d1528,#0a1a2e);
     --aa-sheet-row:rgba(255,255,255,.04);
-    --aa-acc-earn:#00e5a0;--aa-acc-exp:#ff5f72;--aa-acc-inv:#4d9fff;
+    --aa-acc-earn:#00e5a0;--aa-acc-exp:#e05568;--aa-acc-inv:#4d9fff;
     --aa-odk2:rgba(232,234,246,.55);--aa-odk3:rgba(232,234,246,.35);--aa-odk4:rgba(232,234,246,.22);
     --aa-odk-card:rgba(255,255,255,.05);--aa-odk-border:rgba(255,255,255,.06);}`,
   light: `:root{
@@ -33,7 +33,7 @@ const THEME_CSS = {
     --aa-yr:linear-gradient(135deg,#111c52,#141f5c,#0f1848);
     --aa-port:linear-gradient(135deg,#0a1e4a,#091840);
     --aa-sheet-row:rgba(0,0,0,.03);
-    --aa-acc-earn:#007a4d;--aa-acc-exp:#c82d42;--aa-acc-inv:#1252b5;
+    --aa-acc-earn:#007a4d;--aa-acc-exp:#b52535;--aa-acc-inv:#1252b5;
     --aa-odk2:rgba(255,255,255,.72);--aa-odk3:rgba(255,255,255,.52);--aa-odk4:rgba(255,255,255,.38);
     --aa-odk-card:rgba(255,255,255,.1);--aa-odk-border:rgba(255,255,255,.14);}`
 };
@@ -106,7 +106,7 @@ const DCATS = {
 
 const ACC = { earn:"var(--aa-acc-earn)", exp:"var(--aa-acc-exp)", inv:"var(--aa-acc-inv)" };
 const IBG = { earn:"rgba(0,229,160,.15)", exp:"rgba(255,95,114,.15)", inv:"rgba(77,159,255,.15)" };
-const CHART_COLORS = ["#00f0b0","#a87eff","#ff7090","#ffb84d","#34d9c3","#f472b6","#facc15","#60a5fa"];
+const CHART_COLORS = ["#00f0b0","#a87eff","#d96070","#ffb84d","#34d9c3","#f472b6","#facc15","#60a5fa"];
 
 // ─── CURRENCY GLOBALS (synced from cfg each render) ──────────────────────────
 let _baseCur = "CAD";
@@ -246,7 +246,7 @@ const S = {
   // content
   content: { flex:1, overflowY:"auto", overflowX:"hidden", padding:"12px 14px 14px", background:"var(--aa-bg)" },
   // bnav
-  bnav: { display:"flex", background:"var(--aa-bg)", borderTop:"1px solid var(--aa-border)", padding:"4px 2px", paddingBottom:"calc(4px + env(safe-area-inset-bottom, 0px))", flexShrink:0 },
+  bnav: { display:"flex", background:"var(--aa-bg)", borderTop:"1px solid var(--aa-border)", padding:"6px 4px", paddingBottom:"calc(10px + env(safe-area-inset-bottom, 0px))", flexShrink:0 },
 };
 
 // ─── TINY UI ATOMS ───────────────────────────────────────────────────────────
@@ -374,6 +374,7 @@ function CalcInput({ value, onChange, accent }) {
 function LoginScreen({ onLogin }) {
   const [pw, setPw] = useState("");
   const [err, setErr] = useState("");
+  const familyName = ls.get(CK)?.familyName || "Sri & Saru Family";
 
   function attempt(email) {
     if (pw !== "aar@1234") { setErr("Incorrect password"); return; }
@@ -385,11 +386,11 @@ function LoginScreen({ onLogin }) {
     <div style={{ display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", height:"100vh", padding:"32px 28px", background:"var(--aa-bg)", gap:0, position:"relative", overflow:"hidden" }}>
       <div style={{ position:"absolute", top:-80, left:"50%", transform:"translateX(-50%)", width:280, height:280, background:"radial-gradient(circle,rgba(0,229,160,.07) 0%,transparent 70%)", pointerEvents:"none" }} />
       <div style={{ fontSize:52, marginBottom:14 }}>💰</div>
-      <div style={{ fontSize:26, fontWeight:800, letterSpacing:-1, background:"linear-gradient(135deg,#00e5a0,#4d9fff)", WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent" }}>
-        AA Family Finance
+      <div style={{ fontSize:36, fontWeight:800, letterSpacing:-1, background:"linear-gradient(135deg,#00e5a0,#4d9fff)", WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent" }}>
+        FINIO
       </div>
       <div style={{ fontSize:13, color:"var(--aa-text2)", margin:"8px 0 32px", textAlign:"center", lineHeight:1.7 }}>
-        Aarin and Aara's Family · Private Dashboard<br />Access restricted to authorised members
+        {familyName} · Private Dashboard<br />Access restricted to authorised members
       </div>
       {/* Hidden username field so iOS Keychain pairs the password with an account */}
       <input type="text" name="username" autoComplete="username" defaultValue="aa-finance"
@@ -433,19 +434,21 @@ function LoginScreen({ onLogin }) {
 // Primary flow: tap "Unlock" → focuses password field from a user-gesture click
 // → iOS Keychain detects user interaction → Face ID / Touch ID fires automatically.
 // Programmatic autoFocus on mount does NOT trigger Face ID (iOS security policy).
-function LockScreen({ user, onUnlock, onLogout }) {
-  const [pw, setPw]      = useState("");
-  const [err, setErr]    = useState("");
-  const [manual, setManual] = useState(false);
-  const inputRef         = useRef(null);
+// True on iPhone/iPad Safari and installed PWAs; false on desktop browsers
+const IS_IOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
 
-  const name       = user === "sriramravi19@gmail.com" ? "Sri" : user === "swaroopa3090@gmail.com" ? "Saru" : "Demo";
+function LockScreen({ user, displayName, onUnlock, onLogout }) {
+  const [pw, setPw]   = useState("");
+  const [err, setErr] = useState("");
+  const inputRef      = useRef(null);
+
+  const isSriEmail = user === "sriramravi19@gmail.com";
+  const name       = displayName || (isSriEmail ? "Sri" : user === "swaroopa3090@gmail.com" ? "Saru" : "Demo");
   const initials   = name.slice(0, 2).toUpperCase();
-  const avatarGrad = name === "Sri" ? "linear-gradient(135deg,#00e5a0,#00c87a)" : "linear-gradient(135deg,#4d9fff,#3b82f6)";
-  const glowColor  = name === "Sri" ? "rgba(0,229,160,.28)" : "rgba(77,159,255,.28)";
-  const btnColor   = name === "Sri" ? "linear-gradient(135deg,#00e5a0,#00c87a)" : "linear-gradient(135deg,#4d9fff,#3b82f6)";
+  const avatarGrad = isSriEmail ? "linear-gradient(135deg,#00e5a0,#00c87a)" : "linear-gradient(135deg,#4d9fff,#3b82f6)";
+  const glowColor  = isSriEmail ? "rgba(0,229,160,.28)" : "rgba(77,159,255,.28)";
+  const btnColor   = isSriEmail ? "linear-gradient(135deg,#00e5a0,#00c87a)" : "linear-gradient(135deg,#4d9fff,#3b82f6)";
 
-  // Called by the Unlock button — this IS a user gesture so iOS triggers Face ID
   function triggerUnlock() {
     inputRef.current?.focus();
   }
@@ -454,13 +457,12 @@ function LockScreen({ user, onUnlock, onLogout }) {
     const v = e.target.value;
     setPw(v);
     setErr("");
-    // Auto-unlock the moment Face ID / autofill fills the correct password
     if (v === "aar@1234") { onUnlock(); }
   }
 
   function tryPassword() {
     if (pw !== "aar@1234") { setErr("Incorrect password"); return; }
-    setErr(""); onUnlock();
+    onUnlock();
   }
 
   return (
@@ -471,44 +473,53 @@ function LockScreen({ user, onUnlock, onLogout }) {
         {initials}
       </div>
       <div style={{ fontSize:22, fontWeight:800, letterSpacing:-.5, marginBottom:3 }}>{name}</div>
-      <div style={{ fontSize:12, color:"var(--aa-text3)", marginBottom:36 }}>AA Family Finance · Locked</div>
+      <div style={{ fontSize:12, color:"var(--aa-text3)", marginBottom:36 }}>FINIO · Locked</div>
 
       {/* Hidden username — tells iOS Keychain which account to offer */}
       <input type="text" name="username" autoComplete="username" value={user} readOnly
         style={{ position:"absolute", opacity:0, pointerEvents:"none", width:1, height:1 }} />
 
-      {/* Password field — always in DOM so Keychain can fill it, hidden until manual mode */}
-      <input
-        ref={inputRef}
-        type="password"
-        name="password"
-        autoComplete="current-password"
-        placeholder="App password"
-        value={pw}
-        onChange={handleChange}
-        onKeyDown={e => e.key === "Enter" && tryPassword()}
-        style={{ width:"100%", padding:"14px 16px", borderRadius:14,
-          border:`1px solid ${err ? "#ff5f72" : "var(--aa-border2)"}`,
-          background:"var(--aa-input)", color:"var(--aa-text)", fontSize:15,
-          fontFamily:"inherit", outline:"none", boxSizing:"border-box",
-          display: manual ? "block" : "none" }}
-      />
-      {err && <div style={{ color:"#ff5f72", fontSize:12, margin:"6px 0 8px", alignSelf:"flex-start" }}>{err}</div>}
-
-      {manual ? (
-        <button onClick={tryPassword} style={{ width:"100%", padding:"14px 0", borderRadius:14, border:"none", cursor:"pointer", fontSize:15, fontWeight:700, color:"#000", background:btnColor, fontFamily:"inherit", marginTop:8 }}>
-          Unlock
-        </button>
+      {IS_IOS ? (
+        <>
+          {/* iOS: password field hidden — Face ID/Keychain fills it invisibly */}
+          <input
+            ref={inputRef}
+            type="password"
+            name="password"
+            autoComplete="current-password"
+            value={pw}
+            onChange={handleChange}
+            style={{ position:"absolute", opacity:0, pointerEvents:"none", width:1, height:1 }}
+          />
+          <button onClick={triggerUnlock} style={{ width:"100%", padding:"16px 0", borderRadius:16, border:"none", cursor:"pointer", fontSize:16, fontWeight:700, color:"#000", background:btnColor, fontFamily:"inherit", display:"flex", alignItems:"center", justifyContent:"center", gap:8 }}>
+            <span style={{ fontSize:20 }}>🔒</span> Unlock with Face ID / Touch ID
+          </button>
+        </>
       ) : (
-        <button onClick={triggerUnlock} style={{ width:"100%", padding:"16px 0", borderRadius:16, border:"none", cursor:"pointer", fontSize:16, fontWeight:700, color:"#000", background:btnColor, fontFamily:"inherit", display:"flex", alignItems:"center", justifyContent:"center", gap:8 }}>
-          <span style={{ fontSize:20 }}>🔒</span> Unlock
-        </button>
+        <>
+          {/* Desktop / non-iOS: visible password field for testing */}
+          <input
+            ref={inputRef}
+            type="password"
+            name="password"
+            autoComplete="current-password"
+            placeholder="Password"
+            value={pw}
+            onChange={handleChange}
+            onKeyDown={e => e.key === "Enter" && tryPassword()}
+            style={{ width:"100%", padding:"14px 16px", borderRadius:14, marginBottom:8,
+              border:`1px solid ${err ? "#ff5f72" : "var(--aa-border2)"}`,
+              background:"var(--aa-input)", color:"var(--aa-text)", fontSize:15,
+              fontFamily:"inherit", outline:"none", boxSizing:"border-box" }}
+          />
+          {err && <div style={{ color:"#ff5f72", fontSize:12, marginBottom:8, alignSelf:"flex-start" }}>{err}</div>}
+          <button onClick={tryPassword} style={{ width:"100%", padding:"14px 0", borderRadius:14, border:"none", cursor:"pointer", fontSize:15, fontWeight:700, color:"#000", background:btnColor, fontFamily:"inherit" }}>
+            Unlock
+          </button>
+        </>
       )}
 
-      <button onClick={() => { setManual(v => !v); setErr(""); }} style={{ marginTop:18, background:"none", border:"none", color:"var(--aa-text3)", fontSize:12, cursor:"pointer", fontFamily:"inherit" }}>
-        {manual ? "Use Face ID / Touch ID" : "Enter password manually"}
-      </button>
-      <button onClick={onLogout} style={{ marginTop:14, background:"none", border:"none", color:"var(--aa-text4)", fontSize:12, cursor:"pointer", fontFamily:"inherit" }}>
+      <button onClick={onLogout} style={{ marginTop:20, background:"none", border:"none", color:"var(--aa-text4)", fontSize:12, cursor:"pointer", fontFamily:"inherit" }}>
         Sign out completely
       </button>
     </div>
@@ -517,6 +528,9 @@ function LockScreen({ user, onUnlock, onLogout }) {
 
 // ─── HOME TAB ────────────────────────────────────────────────────────────────
 function HomeTab({ data, cats, yr, mo, cadInr, portSum, showInr, onGoTab }) {
+  const [showFullBal, setShowFullBal] = useState(false);
+  const [showFullYr, setShowFullYr]   = useState(false);
+  const [showFullMv, setShowFullMv]   = useState(false);
   const earn = secSum(data, yr, mo, "earn");
   const exp  = secSum(data, yr, mo, "exp");
   const inv  = secSum(data, yr, mo, "inv");
@@ -558,7 +572,7 @@ function HomeTab({ data, cats, yr, mo, cadInr, portSum, showInr, onGoTab }) {
       <div style={{ background:"var(--aa-hero)", border:"1px solid rgba(0,229,160,.1)", borderRadius:18, padding:18, marginBottom:12, position:"relative", overflow:"hidden" }}>
         <div style={{ position:"absolute", top:-30, right:-30, width:120, height:120, background:"radial-gradient(circle,rgba(0,229,160,.08) 0%,transparent 70%)", pointerEvents:"none" }} />
         <div style={{ fontSize:10, fontWeight:700, letterSpacing:1.5, textTransform:"uppercase", color:"var(--aa-odk3)", marginBottom:3 }}>Cash Balance — {MONTHS_FULL[mo]} {yr}</div>
-        <div style={{ fontSize:32, fontWeight:800, fontFamily:"monospace", letterSpacing:-1, color: cash >= 0 ? "#00e5a0" : "#ff5f72" }}>{fC(cash)}</div>
+        <div onClick={() => setShowFullBal(v => !v)} style={{ fontSize:32, fontWeight:800, fontFamily:"monospace", letterSpacing:-1, color: cash >= 0 ? "#00e5a0" : "#ff5f72", cursor:"pointer", userSelect:"none" }}>{showFullBal ? fC(cash) : fS(cash)}</div>
         {showInr && cadInr && <div style={{ fontSize:11, color:"var(--aa-odk2)", fontFamily:"monospace", marginTop:2 }}>{fI(cash, cadInr)}</div>}
         {chg !== null && <div style={{ fontSize:11, fontFamily:"monospace", color: parseFloat(chg)>=0?"#00e5a0":"#ff5f72", marginTop:3 }}>{parseFloat(chg)>=0?"↑":"↓"} {Math.abs(chg)}% vs {MONTHS[prevMo]}</div>}
         <div style={{ display:"flex", gap:8, marginTop:14 }}>
@@ -574,13 +588,13 @@ function HomeTab({ data, cats, yr, mo, cadInr, portSum, showInr, onGoTab }) {
       </div>
 
       {/* Portfolio card */}
-      <div onClick={() => onGoTab("port")} style={{ background:"var(--aa-port)", border:"1px solid rgba(77,159,255,.16)", borderRadius:16, padding:15, marginBottom:12, display:"flex", justifyContent:"space-between", alignItems:"center", cursor:"pointer" }}>
+      <div style={{ background:"var(--aa-port)", border:"1px solid rgba(77,159,255,.16)", borderRadius:16, padding:15, marginBottom:12, display:"flex", justifyContent:"space-between", alignItems:"center" }}>
         <div>
           <div style={{ fontSize:9, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color:"rgba(77,159,255,.65)", marginBottom:2 }}>Portfolio Market Value</div>
-          <div style={{ fontSize:20, fontWeight:800, fontFamily:"monospace", color:"#4d9fff" }}>{fC(mv)}</div>
+          <div onClick={() => setShowFullMv(v => !v)} style={{ fontSize:20, fontWeight:800, fontFamily:"monospace", color:"#4d9fff", cursor:"pointer", userSelect:"none" }}>{showFullMv ? fC(mv) : fS(mv)}</div>
           {showInr && cadInr && <div style={{ fontSize:10, color:"var(--aa-odk2)", fontFamily:"monospace" }}>{fI(mv, cadInr)}</div>}
         </div>
-        <div style={{ textAlign:"right" }}>
+        <div onClick={() => onGoTab("port")} style={{ textAlign:"right", cursor:"pointer", padding:"4px 0 4px 12px" }}>
           <div style={{ fontSize:22, fontWeight:800, fontFamily:"monospace", color: profit>=0?"#00e5a0":"#ff5f72" }}>{profit>=0?"+":""}{pct.toFixed(1)}%</div>
           <div style={{ fontSize:11, fontFamily:"monospace", color: profit>=0?"#00e5a0":"#ff5f72" }}>{profit>=0?"+":""}{fS(profit)}</div>
           <div style={{ fontSize:9, color:"var(--aa-odk3)", marginTop:2 }}>Overall P&amp;L · tap for detail</div>
@@ -591,20 +605,20 @@ function HomeTab({ data, cats, yr, mo, cadInr, portSum, showInr, onGoTab }) {
       <div style={{ background:"var(--aa-yr)", border:"1px solid rgba(77,159,255,.13)", borderRadius:18, padding:18, marginBottom:12, position:"relative", overflow:"hidden" }}>
         <div style={{ position:"absolute", top:-30, right:-30, width:120, height:120, background:"radial-gradient(circle,rgba(77,159,255,.07) 0%,transparent 70%)", pointerEvents:"none" }} />
         <div style={{ fontSize:10, fontWeight:700, letterSpacing:1.5, textTransform:"uppercase", color:"var(--aa-odk3)", marginBottom:3 }}>Year Summary — {yr}</div>
-        <div style={{ fontSize:32, fontWeight:800, fontFamily:"monospace", letterSpacing:-1, color: ySav >= 0 ? "#00e5a0" : "#ff5f72" }}>{fS(ySav)}</div>
+        <div onClick={() => setShowFullYr(v => !v)} style={{ fontSize:32, fontWeight:800, fontFamily:"monospace", letterSpacing:-1, color: ySav >= 0 ? "#00e5a0" : "#ff5f72", cursor:"pointer", userSelect:"none" }}>{showFullYr ? fC(ySav) : fS(ySav)}</div>
         <div style={{ fontSize:11, fontFamily:"monospace", color: ySav >= 0 ? "rgba(0,229,160,.55)" : "rgba(255,95,114,.55)", marginTop:2 }}>
           {ySav >= 0 ? "Saved" : "Deficit"} · {ySp}% of income
         </div>
         {showInr && cadInr && <div style={{ fontSize:11, color:"var(--aa-odk3)", fontFamily:"monospace", marginTop:1 }}>{fI(ySav, cadInr)}</div>}
         {yEarn > 0 && (
           <div style={{ height:6, borderRadius:3, overflow:"hidden", display:"flex", gap:2, margin:"12px 0" }}>
-            <div style={{ width:`${yEp}%`, background:"linear-gradient(90deg,#ff7090,#e0305a)", borderRadius:"3px 0 0 3px", minWidth: yExp>0?3:0 }} />
+            <div style={{ width:`${yEp}%`, background:"linear-gradient(90deg,#d96070,#a82848)", borderRadius:"3px 0 0 3px", minWidth: yExp>0?3:0 }} />
             <div style={{ width:`${yIp}%`, background:"linear-gradient(90deg,#c084fc,#3d8bff)", minWidth: yInv>0?3:0 }} />
             <div style={{ flex:1, background:"linear-gradient(90deg,#00f0b0,#00b8e0)", borderRadius:"0 3px 3px 0" }} />
           </div>
         )}
         <div style={{ display:"flex", gap:8 }}>
-          {[["Income", yEarn, "#00f0b0", null], ["Expense", yExp, "#ff7090", yEp+"%"], ["Invest", yInv, "#c084fc", yIp+"%"]].map(([l,v,c,p]) => (
+          {[["Income", yEarn, "#00f0b0", null], ["Expense", yExp, "#d96070", yEp+"%"], ["Invest", yInv, "#c084fc", yIp+"%"]].map(([l,v,c,p]) => (
             <div key={l} style={{ flex:1, background:"var(--aa-odk-card)", borderRadius:10, padding:"9px 10px", border:"1px solid var(--aa-odk-border)" }}>
               <div style={{ fontSize:9, fontWeight:700, letterSpacing:.7, textTransform:"uppercase", color:"var(--aa-odk3)", marginBottom:2 }}>{l}</div>
               <div style={{ fontSize:13, fontWeight:700, fontFamily:"monospace", color:c }}>{fS(v)}</div>
@@ -619,12 +633,12 @@ function HomeTab({ data, cats, yr, mo, cadInr, portSum, showInr, onGoTab }) {
         <Card style={{ marginBottom:12 }}>
           <div style={{ fontSize:9, fontWeight:700, letterSpacing:1, textTransform:"uppercase", color:"var(--aa-text3)", marginBottom:8 }}>Income Allocation — {MONTHS[mo]}</div>
           <div style={{ height:10, borderRadius:5, overflow:"hidden", display:"flex", gap:2, marginBottom:8 }}>
-            <div style={{ width:`${ep}%`, background:"linear-gradient(90deg,#ff7090,#e0305a)", borderRadius:"5px 0 0 5px", minWidth: exp>0?3:0 }} />
+            <div style={{ width:`${ep}%`, background:"linear-gradient(90deg,#d96070,#a82848)", borderRadius:"5px 0 0 5px", minWidth: exp>0?3:0 }} />
             <div style={{ width:`${ip}%`, background:"linear-gradient(90deg,#c084fc,#3d8bff)", minWidth: inv>0?3:0 }} />
             <div style={{ flex:1, background:"linear-gradient(90deg,#00f0b0,#00b8e0)", borderRadius:"0 5px 5px 0" }} />
           </div>
           <div style={{ display:"flex", gap:12, flexWrap:"wrap" }}>
-            {[["Expense", ep, "#ff7090"], ["Invest", ip, "#c084fc"], ["Balance", sp, "#00f0b0"]].map(([l,p,c]) => (
+            {[["Expense", ep, "#d96070"], ["Invest", ip, "#c084fc"], ["Balance", sp, "#00f0b0"]].map(([l,p,c]) => (
               <div key={l} style={{ display:"flex", alignItems:"center", gap:4, fontSize:10, color:"var(--aa-text2)" }}>
                 <div style={{ width:8, height:8, borderRadius:2, background:c, flexShrink:0 }} />{l} {p}%
               </div>
@@ -637,7 +651,7 @@ function HomeTab({ data, cats, yr, mo, cadInr, portSum, showInr, onGoTab }) {
       <SLabel>6-Month Trend</SLabel>
       <Card>
         <div style={{ display:"flex", gap:10, flexWrap:"wrap", marginBottom:10 }}>
-          {[["Income","#00f0b0"],["Expenses","#ff7090"],["Invested","#a87eff"]].map(([l,c]) => (
+          {[["Income","#00f0b0"],["Expenses","#d96070"],["Invested","#a87eff"]].map(([l,c]) => (
             <div key={l} style={{ display:"flex", alignItems:"center", gap:4, fontSize:10, color:"var(--aa-text2)" }}>
               <div style={{ width:9, height:9, borderRadius:2, background:c }} />{l}
             </div>
@@ -647,7 +661,7 @@ function HomeTab({ data, cats, yr, mo, cadInr, portSum, showInr, onGoTab }) {
           <BarChart data={trendData} barSize={13} barCategoryGap="22%">
             <defs>
               <linearGradient id="hInc" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#00f0b0" stopOpacity={1}/><stop offset="100%" stopColor="#00b8e0" stopOpacity={0.8}/></linearGradient>
-              <linearGradient id="hExp" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#ff7090" stopOpacity={1}/><stop offset="100%" stopColor="#e0305a" stopOpacity={0.8}/></linearGradient>
+              <linearGradient id="hExp" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#d96070" stopOpacity={0.85}/><stop offset="100%" stopColor="#a02040" stopOpacity={0.6}/></linearGradient>
               <linearGradient id="hInv" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#c084fc" stopOpacity={1}/><stop offset="100%" stopColor="#3d8bff" stopOpacity={0.8}/></linearGradient>
             </defs>
             <XAxis dataKey="name" tick={{ fill:"var(--aa-text3)", fontSize:10 }} axisLine={false} tickLine={false} />
@@ -665,25 +679,33 @@ function HomeTab({ data, cats, yr, mo, cadInr, portSum, showInr, onGoTab }) {
 }
 
 // ─── SECTION TAB (Earn / Exp / Inv) ──────────────────────────────────────────
-function SectionTab({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, onAddCat, onRenameCat, lims, onSetLim, toast }) {
+function SectionTab({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, onAddCat, onRenameCat, onEditCat, onDeleteCat, lims, onSetLim, toast }) {
   const [open, setOpen] = useState(new Set());
   const [editMode, setEditMode] = useState(false);
-  const [editNames, setEditNames] = useState({});
-  const [editingLim, setEditingLim] = useState(null);   // cat.k when editing limit
+  const [editFields, setEditFields] = useState({});   // { [k]: { n, i } }
+  const [editingLim, setEditingLim] = useState(null);
 
   function enterEditMode() {
-    const names = {};
-    (cats[sec] || []).forEach(c => { names[c.k] = c.n; });
-    setEditNames(names);
+    const fields = {};
+    (cats[sec] || []).forEach(c => { fields[c.k] = { n: c.n, i: c.i }; });
+    setEditFields(fields);
     setEditMode(true);
   }
   function exitEditMode() {
-    Object.entries(editNames).forEach(([k, name]) => {
-      const orig = (cats[sec] || []).find(c => c.k === k)?.n;
-      if (name?.trim() && name.trim() !== orig) onRenameCat(sec, k, name.trim());
+    (cats[sec] || []).forEach(c => {
+      const f = editFields[c.k];
+      if (!f) return;
+      const nameChanged = f.n?.trim() && f.n.trim() !== c.n;
+      const iconChanged = f.i?.trim() && f.i.trim() !== c.i;
+      if (nameChanged || iconChanged) {
+        onEditCat(sec, c.k, {
+          n: f.n?.trim() || c.n,
+          i: f.i?.trim() || c.i,
+        });
+      }
     });
     setEditMode(false);
-    setEditNames({});
+    setEditFields({});
   }
   const total = secSum(data, yr, mo, sec);
   const earn  = secSum(data, yr, mo, "earn");
@@ -732,7 +754,7 @@ function SectionTab({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, onAdd
       <SLabel>
         {secCats.length} Categories
         <button onClick={() => editMode ? exitEditMode() : enterEditMode()} style={{ background:"none", border:"none", color: editMode ? "#00e5a0" : "var(--aa-text3)", cursor:"pointer", fontSize:10, fontWeight:700, padding:"0 2px", fontFamily:"inherit", letterSpacing:.5 }}>
-          {editMode ? "✓ Done" : "✏️ Rename"}
+          {editMode ? "✓ Done" : "✏️ Edit"}
         </button>
       </SLabel>
 
@@ -755,13 +777,22 @@ function SectionTab({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, onAdd
         return (
           <div key={cat.k} style={{ background:"var(--aa-card)", border:"1px solid rgba(255,255,255,.06)", borderRadius:12, marginBottom:7, overflow:"hidden" }}>
             <div style={{ display:"flex", alignItems:"center", padding:"10px 12px", gap:9, userSelect:"none" }}>
-              <div onClick={() => togCat(cat.k)} style={{ width:28, height:28, borderRadius:7, background:IBG[sec], display:"flex", alignItems:"center", justifyContent:"center", fontSize:13, flexShrink:0, cursor:"pointer" }}>{cat.i}</div>
+              {editMode ? (
+                <input
+                  value={editFields[cat.k]?.i ?? cat.i}
+                  onClick={e => e.stopPropagation()}
+                  onChange={e => setEditFields(prev => ({ ...prev, [cat.k]: { ...prev[cat.k], i: e.target.value } }))}
+                  style={{ width:32, height:28, borderRadius:7, background:"var(--aa-input)", border:"1px solid rgba(0,229,160,.35)", textAlign:"center", fontSize:16, outline:"none", flexShrink:0, fontFamily:"inherit" }}
+                />
+              ) : (
+                <div onClick={() => togCat(cat.k)} style={{ width:28, height:28, borderRadius:7, background:IBG[sec], display:"flex", alignItems:"center", justifyContent:"center", fontSize:13, flexShrink:0, cursor:"pointer" }}>{cat.i}</div>
+              )}
               <div onClick={() => !editMode && togCat(cat.k)} style={{ flex:1, minWidth:0, cursor: editMode ? "default" : "pointer" }}>
                 {editMode ? (
                   <input
-                    value={editNames[cat.k] ?? cat.n}
+                    value={editFields[cat.k]?.n ?? cat.n}
                     onClick={e => e.stopPropagation()}
-                    onChange={e => setEditNames(prev => ({ ...prev, [cat.k]: e.target.value }))}
+                    onChange={e => setEditFields(prev => ({ ...prev, [cat.k]: { ...prev[cat.k], n: e.target.value } }))}
                     onKeyDown={e => e.key === "Enter" && exitEditMode()}
                     style={{ fontSize:12, fontWeight:600, background:"var(--aa-input)", border:"1px solid rgba(0,229,160,.35)", borderRadius:6, color:"var(--aa-text)", padding:"2px 7px", outline:"none", width:"100%", fontFamily:"inherit" }}
                   />
@@ -774,11 +805,20 @@ function SectionTab({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, onAdd
                   </div>
                 )}
               </div>
-              <div onClick={() => togCat(cat.k)} style={{ textAlign:"right", flexShrink:0, cursor:"pointer" }}>
-                <div style={{ fontSize:13, fontWeight:700, fontFamily:"monospace", color: val > 0 ? acc : "var(--aa-text3)" }}>{val > 0 ? fC(val) : "—"}</div>
-                {val > 0 && showInr && cadInr && <div style={{ fontSize:9, fontFamily:"monospace", color:"var(--aa-text3)" }}>{fI(val, cadInr)}</div>}
-              </div>
-              <span onClick={() => togCat(cat.k)} style={{ fontSize:9, color:"var(--aa-text3)", transform: isOpen?"rotate(180deg)":"rotate(0deg)", transition:"transform .2s", marginLeft:3, cursor:"pointer" }}>▼</span>
+              {editMode ? (
+                <button onClick={() => { if (confirm(`Delete "${cat.n}"?`)) onDeleteCat(sec, cat.k); }}
+                  style={{ background:"rgba(255,95,114,.15)", border:"1px solid rgba(255,95,114,.3)", borderRadius:7, padding:"5px 9px", color:"#ff5f72", fontSize:11, fontWeight:700, cursor:"pointer", fontFamily:"inherit", flexShrink:0 }}>
+                  ✕
+                </button>
+              ) : (
+                <>
+                  <div onClick={() => togCat(cat.k)} style={{ textAlign:"right", flexShrink:0, cursor:"pointer" }}>
+                    <div style={{ fontSize:13, fontWeight:700, fontFamily:"monospace", color: val > 0 ? acc : "var(--aa-text3)" }}>{val > 0 ? fC(val) : "—"}</div>
+                    {val > 0 && showInr && cadInr && <div style={{ fontSize:9, fontFamily:"monospace", color:"var(--aa-text3)" }}>{fI(val, cadInr)}</div>}
+                  </div>
+                  <span onClick={() => togCat(cat.k)} style={{ fontSize:9, color:"var(--aa-text3)", transform: isOpen?"rotate(180deg)":"rotate(0deg)", transition:"transform .2s", marginLeft:3, cursor:"pointer" }}>▼</span>
+                </>
+              )}
             </div>
 
             {isOpen && (
@@ -869,7 +909,7 @@ function YearlyTab({ data, cats, yr, cadInr, showInr, onSelectMonth, lims }) {
 
       <Card>
         <div style={{ display:"flex", gap:10, flexWrap:"wrap", marginBottom:10 }}>
-          {[["Income","#00f0b0"],["Expenses","#ff7090"],["Invested","#a87eff"]].map(([l,c]) => (
+          {[["Income","#00f0b0"],["Expenses","#d96070"],["Invested","#a87eff"]].map(([l,c]) => (
             <div key={l} style={{ display:"flex", alignItems:"center", gap:4, fontSize:10, color:"var(--aa-text2)" }}>
               <div style={{ width:9, height:9, borderRadius:2, background:c }} />{l}
             </div>
@@ -879,7 +919,7 @@ function YearlyTab({ data, cats, yr, cadInr, showInr, onSelectMonth, lims }) {
           <BarChart data={chartData} barSize={11} barCategoryGap="18%">
             <defs>
               <linearGradient id="yInc" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#00f0b0" stopOpacity={1}/><stop offset="100%" stopColor="#00b8e0" stopOpacity={0.8}/></linearGradient>
-              <linearGradient id="yExp" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#ff7090" stopOpacity={1}/><stop offset="100%" stopColor="#e0305a" stopOpacity={0.8}/></linearGradient>
+              <linearGradient id="yExp" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#d96070" stopOpacity={0.85}/><stop offset="100%" stopColor="#a02040" stopOpacity={0.6}/></linearGradient>
               <linearGradient id="yInv" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#c084fc" stopOpacity={1}/><stop offset="100%" stopColor="#3d8bff" stopOpacity={0.8}/></linearGradient>
             </defs>
             <XAxis dataKey="name" tick={{ fill:"var(--aa-text3)", fontSize:9 }} axisLine={false} tickLine={false} />
@@ -1164,22 +1204,107 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet
   const [editCfg, setEditCfg] = useState(false);
   const [form, setForm] = useState({ sid:cfg?.sid||"", ak:cfg?.ak||"", sa:cfg?.sa||"" });
   const [curForm, setCurForm] = useState({ baseCur: cfg?.baseCur||"CAD", convCur: cfg?.convCur||"INR" });
+  const [familyEdit, setFamilyEdit] = useState(false);
+  const [familyName, setFamilyName] = useState(cfg?.familyName || "Sri & Saru Family");
+  const [nameEdit, setNameEdit] = useState(false);
+  const defaultName = user === "sriramravi19@gmail.com" ? "Sri" : "Saru";
+  const [displayName, setDisplayName] = useState(cfg?.displayName || defaultName);
   const isSri = user === "sriramravi19@gmail.com";
   const base = cfg?.baseCur || "CAD";
   const conv = cfg?.convCur || "INR";
+  const shownName = cfg?.displayName || defaultName;
+
+  function InlineEdit({ label, value, setValue, onSave, onCancel, placeholder, hint }) {
+    return (
+      <Card style={{ marginBottom:8 }}>
+        <div style={{ fontSize:11, fontWeight:700, color:"var(--aa-text3)", letterSpacing:.5, marginBottom:6 }}>{label}</div>
+        {nameEdit && label === "DISPLAY NAME" || familyEdit && label === "FAMILY NAME" ? (
+          <div style={{ display:"flex", gap:8 }}>
+            <input value={value} onChange={e => setValue(e.target.value)}
+              onKeyDown={e => { if (e.key === "Enter") onSave(); }}
+              placeholder={placeholder}
+              style={{ flex:1, padding:"9px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:9, color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none" }}
+              autoFocus
+            />
+            <button onClick={onSave} style={{ padding:"9px 14px", borderRadius:9, border:"none", cursor:"pointer", fontSize:12, fontWeight:700, color:"#000", background:"#00e5a0", fontFamily:"inherit" }}>Save</button>
+            <button onClick={onCancel} style={{ padding:"9px 12px", borderRadius:9, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:12, color:"var(--aa-text3)", background:"transparent", fontFamily:"inherit" }}>✕</button>
+          </div>
+        ) : (
+          <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between" }}>
+            <span style={{ fontSize:14, fontWeight:600 }}>{value}</span>
+            <button onClick={() => label === "DISPLAY NAME" ? setNameEdit(true) : setFamilyEdit(true)}
+              style={{ padding:"6px 12px", borderRadius:8, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:11, fontWeight:600, color:"var(--aa-text2)", background:"transparent", fontFamily:"inherit" }}>Edit</button>
+          </div>
+        )}
+        {hint && <div style={{ fontSize:10, color:"var(--aa-text4)", marginTop:5 }}>{hint}</div>}
+      </Card>
+    );
+  }
 
   return (
     <div>
       <SLabel>Account</SLabel>
-      <Card style={{ display:"flex", alignItems:"center", gap:12, marginBottom:12 }}>
-        <div style={{ width:46, height:46, borderRadius:"50%", background:"linear-gradient(135deg,#00e5a0,#4d9fff)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:16, fontWeight:700, color:"#000", flexShrink:0 }}>
-          {isSri?"Sri":"Saru"}
+      <Card style={{ display:"flex", alignItems:"center", gap:12, marginBottom:8 }}>
+        <div style={{ width:46, height:46, borderRadius:"50%", background: isSri ? "linear-gradient(135deg,#00e5a0,#00c87a)" : "linear-gradient(135deg,#4d9fff,#3b82f6)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:18, fontWeight:700, color:"#000", flexShrink:0 }}>
+          {shownName.slice(0,2).toUpperCase()}
         </div>
         <div style={{ flex:1 }}>
-          <div style={{ fontSize:14, fontWeight:700 }}>{isSri?"Sri":"Saru"}</div>
+          <div style={{ fontSize:14, fontWeight:700 }}>{shownName}</div>
           <div style={{ fontSize:11, color:"var(--aa-text3)", marginTop:2 }}>{user}</div>
         </div>
         <button onClick={onLogout} style={{ background:"rgba(255,95,114,.1)", border:"1px solid rgba(255,95,114,.25)", borderRadius:8, padding:"7px 12px", color:"#ff5f72", fontSize:12, fontWeight:600, cursor:"pointer", fontFamily:"inherit" }}>Sign out</button>
+      </Card>
+
+      {/* Display name */}
+      <Card style={{ marginBottom:8 }}>
+        <div style={{ fontSize:11, fontWeight:700, color:"var(--aa-text3)", letterSpacing:.5, marginBottom:6 }}>DISPLAY NAME</div>
+        {nameEdit ? (
+          <div style={{ display:"flex", gap:8 }}>
+            <input value={displayName} onChange={e => setDisplayName(e.target.value)}
+              onKeyDown={e => { if (e.key === "Enter") { onSaveCfg({ ...cfg, displayName: displayName.trim() || defaultName }); setNameEdit(false); } }}
+              placeholder={defaultName}
+              style={{ flex:1, padding:"9px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:9, color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none" }}
+              autoFocus
+            />
+            <button onClick={() => { onSaveCfg({ ...cfg, displayName: displayName.trim() || defaultName }); setNameEdit(false); }}
+              style={{ padding:"9px 14px", borderRadius:9, border:"none", cursor:"pointer", fontSize:12, fontWeight:700, color:"#000", background:"#00e5a0", fontFamily:"inherit" }}>Save</button>
+            <button onClick={() => { setDisplayName(cfg?.displayName || defaultName); setNameEdit(false); }}
+              style={{ padding:"9px 12px", borderRadius:9, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:12, color:"var(--aa-text3)", background:"transparent", fontFamily:"inherit" }}>✕</button>
+          </div>
+        ) : (
+          <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between" }}>
+            <span style={{ fontSize:14, fontWeight:600 }}>{shownName}</span>
+            <button onClick={() => setNameEdit(true)}
+              style={{ padding:"6px 12px", borderRadius:8, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:11, fontWeight:600, color:"var(--aa-text2)", background:"transparent", fontFamily:"inherit" }}>Edit</button>
+          </div>
+        )}
+        <div style={{ fontSize:10, color:"var(--aa-text4)", marginTop:5 }}>Your name shown in the lock screen &amp; notifications</div>
+      </Card>
+
+      {/* Family name */}
+      <Card style={{ marginBottom:12 }}>
+        <div style={{ fontSize:11, fontWeight:700, color:"var(--aa-text3)", letterSpacing:.5, marginBottom:6 }}>FAMILY NAME</div>
+        {familyEdit ? (
+          <div style={{ display:"flex", gap:8 }}>
+            <input value={familyName} onChange={e => setFamilyName(e.target.value)}
+              onKeyDown={e => { if (e.key === "Enter") { onSaveCfg({ ...cfg, familyName: familyName.trim() || "Sri & Saru Family" }); setFamilyEdit(false); } }}
+              placeholder="e.g. Sri & Saru Family"
+              style={{ flex:1, padding:"9px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:9, color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none" }}
+              autoFocus
+            />
+            <button onClick={() => { onSaveCfg({ ...cfg, familyName: familyName.trim() || "Sri & Saru Family" }); setFamilyEdit(false); }}
+              style={{ padding:"9px 14px", borderRadius:9, border:"none", cursor:"pointer", fontSize:12, fontWeight:700, color:"#000", background:"#00e5a0", fontFamily:"inherit" }}>Save</button>
+            <button onClick={() => { setFamilyName(cfg?.familyName || "Sri & Saru Family"); setFamilyEdit(false); }}
+              style={{ padding:"9px 12px", borderRadius:9, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:12, color:"var(--aa-text3)", background:"transparent", fontFamily:"inherit" }}>✕</button>
+          </div>
+        ) : (
+          <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between" }}>
+            <span style={{ fontSize:14, fontWeight:600 }}>{cfg?.familyName || "Sri & Saru Family"}</span>
+            <button onClick={() => setFamilyEdit(true)}
+              style={{ padding:"6px 12px", borderRadius:8, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:11, fontWeight:600, color:"var(--aa-text2)", background:"transparent", fontFamily:"inherit" }}>Edit</button>
+          </div>
+        )}
+        <div style={{ fontSize:10, color:"var(--aa-text4)", marginTop:5 }}>Shown on the login screen</div>
       </Card>
 
       <SLabel>Google Sheets</SLabel>
@@ -1276,22 +1401,47 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet
       </Card>
 
       <div style={{ textAlign:"center", padding:"20px 0 8px", color:"var(--aa-text4)", fontSize:11 }}>
-        AA Finance · v{APP_VERSION}
+        FINIO · v{APP_VERSION}
       </div>
     </div>
   );
 }
 
 // ─── ADD CATEGORY MODAL ───────────────────────────────────────────────────────
+const _selStyle = { flex:1, padding:"9px 10px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:11, color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none", appearance:"none", WebkitAppearance:"none" };
+
 function AddCatModal({ sec, onAdd, onClose }) {
-  const [form, setForm]     = useState({ icon:"", name:"", lim:"" });
-  const [hasLim, setHasLim] = useState(false);
+  const [form, setForm]       = useState({ icon:"", name:"", lim:"" });
+  const [hasLim, setHasLim]   = useState(false);
+  const [hasPeriod, setHasPeriod] = useState(false);
+
+  const curYr = NOW.getFullYear();
+  const [startMo, setStartMo] = useState(NOW.getMonth());
+  const [startYr, setStartYr] = useState(curYr);
+
+  // End = exactly 12 months after start → same month last day - 1 month
+  const endMo  = (startMo + 11) % 12;
+  const endYr  = startMo === 0 ? startYr : startYr + 1;
+
   const labels = { earn:"Earnings", exp:"Expenses", inv:"Investments" };
+  const yearOpts = [curYr - 1, curYr, curYr + 1, curYr + 2];
 
   function handleAdd() {
     if (!form.name.trim()) return;
-    const lim = sec === "inv" && hasLim ? (parseFloat(form.lim) || null) : null;
-    onAdd(sec, { k:"c_"+Date.now(), n:form.name.trim(), i:form.icon.trim()||"📌", lim });
+    const lim    = sec === "inv" && hasLim ? (parseFloat(form.lim) || null) : null;
+    const period = sec === "inv" && hasPeriod ? { startMo, startYr, endMo, endYr } : null;
+    onAdd(sec, { k:"c_"+Date.now(), n:form.name.trim(), i:form.icon.trim()||"📌", lim, period });
+  }
+
+  function Checkbox({ checked, onToggle, label }) {
+    return (
+      <button onClick={onToggle} style={{ display:"flex", alignItems:"center", gap:8, background:"none", border:"none", cursor:"pointer", padding:"4px 0", fontFamily:"inherit" }}>
+        <div style={{ width:18, height:18, borderRadius:5, border:`2px solid ${checked ? "#4d9fff" : "var(--aa-border2)"}`, background: checked ? "#4d9fff" : "transparent", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, transition:"all .15s" }}>
+          {checked && <span style={{ color:"#000", fontSize:11, fontWeight:800, lineHeight:1 }}>✓</span>}
+        </div>
+        <span style={{ fontSize:13, fontWeight:600, color: checked ? "var(--aa-text)" : "var(--aa-text2)" }}>{label}</span>
+      </button>
+    );
   }
 
   return (
@@ -1307,39 +1457,53 @@ function AddCatModal({ sec, onAdd, onClose }) {
           />
         ))}
 
-        {/* Yearly limit — invest tab only */}
+        {/* Invest-only options */}
         {sec === "inv" && (
-          <div style={{ marginBottom:9 }}>
-            <button
-              onClick={() => { setHasLim(v => !v); setForm(f => ({ ...f, lim:"" })); }}
-              style={{ display:"flex", alignItems:"center", gap:8, background:"none", border:"none", cursor:"pointer", padding:"4px 0", marginBottom: hasLim ? 8 : 0, fontFamily:"inherit" }}
-            >
-              <div style={{
-                width:18, height:18, borderRadius:5, border:`2px solid ${hasLim ? "#4d9fff" : "var(--aa-border2)"}`,
-                background: hasLim ? "#4d9fff" : "transparent",
-                display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, transition:"all .15s"
-              }}>
-                {hasLim && <span style={{ color:"#000", fontSize:11, fontWeight:800, lineHeight:1 }}>✓</span>}
-              </div>
-              <span style={{ fontSize:13, fontWeight:600, color: hasLim ? "var(--aa-text)" : "var(--aa-text2)" }}>Set yearly contribution limit</span>
-            </button>
+          <>
+            {/* Yearly limit */}
+            <div style={{ marginBottom:9 }}>
+              <Checkbox checked={hasLim} onToggle={() => { setHasLim(v => !v); setForm(f => ({ ...f, lim:"" })); }} label="Set yearly contribution limit" />
+              {hasLim && (
+                <div style={{ marginTop:8 }}>
+                  <div style={{ display:"flex", alignItems:"center", background:"var(--aa-input)", border:"1px solid #4d9fff55", borderRadius:11, overflow:"hidden" }}>
+                    <span style={{ padding:"10px 10px 10px 14px", fontSize:14, fontWeight:700, color:"var(--aa-text2)" }}>$</span>
+                    <input
+                      type="number" inputMode="numeric" min="0" placeholder="e.g. 7000"
+                      value={form.lim} onChange={e => setForm(f => ({ ...f, lim:e.target.value }))}
+                      style={{ flex:1, padding:"10px 12px 10px 0", background:"transparent", border:"none", color:"var(--aa-text)", fontFamily:"monospace", fontSize:14, fontWeight:700, outline:"none" }}
+                    />
+                  </div>
+                  <div style={{ fontSize:10, color:"var(--aa-text3)", marginTop:5, lineHeight:1.5 }}>
+                    Shows a progress bar &amp; remaining balance — like TFSA, FHSA, RRSP
+                  </div>
+                </div>
+              )}
+            </div>
 
-            {hasLim && (
-              <div style={{ display:"flex", alignItems:"center", background:"var(--aa-input)", border:"1px solid #4d9fff55", borderRadius:11, overflow:"hidden" }}>
-                <span style={{ padding:"10px 10px 10px 14px", fontSize:14, fontWeight:700, color:"var(--aa-text2)" }}>$</span>
-                <input
-                  type="number" inputMode="numeric" min="0" placeholder="e.g. 7000"
-                  value={form.lim} onChange={e => setForm(f => ({ ...f, lim:e.target.value }))}
-                  style={{ flex:1, padding:"10px 12px 10px 0", background:"transparent", border:"none", color:"var(--aa-text)", fontFamily:"monospace", fontSize:14, fontWeight:700, outline:"none" }}
-                />
-              </div>
-            )}
-            {hasLim && (
-              <div style={{ fontSize:10, color:"var(--aa-text3)", marginTop:5, lineHeight:1.5 }}>
-                Shows a progress bar &amp; remaining balance — like TFSA, FHSA, RRSP
-              </div>
-            )}
-          </div>
+            {/* Contribution year period */}
+            <div style={{ marginBottom:9 }}>
+              <Checkbox checked={hasPeriod} onToggle={() => setHasPeriod(v => !v)} label="Set contribution year period" />
+              {hasPeriod && (
+                <div style={{ marginTop:8 }}>
+                  <div style={{ fontSize:11, fontWeight:600, color:"var(--aa-text3)", marginBottom:6 }}>Start period</div>
+                  <div style={{ display:"flex", gap:8, marginBottom:8 }}>
+                    <select value={startMo} onChange={e => setStartMo(Number(e.target.value))} style={_selStyle}>
+                      {MONTHS.map((m, i) => <option key={i} value={i}>{m}</option>)}
+                    </select>
+                    <select value={startYr} onChange={e => setStartYr(Number(e.target.value))} style={_selStyle}>
+                      {yearOpts.map(y => <option key={y} value={y}>{y}</option>)}
+                    </select>
+                  </div>
+                  <div style={{ display:"flex", alignItems:"center", gap:6, padding:"8px 12px", background:"var(--aa-odk-card)", border:"1px solid var(--aa-odk-border)", borderRadius:9 }}>
+                    <span style={{ fontSize:11, color:"var(--aa-text3)" }}>Period:</span>
+                    <span style={{ fontSize:12, fontWeight:700, fontFamily:"monospace", color:"#4d9fff" }}>
+                      {MONTHS[startMo]} {startYr} → {MONTHS[endMo]} {endYr}
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+          </>
         )}
 
         <button onClick={handleAdd}
@@ -1715,7 +1879,7 @@ export default function App() {
   useEffect(() => {
     if (screen !== "app" || !cfg?.sid || !cfg?.sa) return;
 
-    const myName = user === "sriramravi19@gmail.com" ? "Sri" : "Saru";
+    const myName = cfg?.displayName || (user === "sriramravi19@gmail.com" ? "Sri" : "Saru");
 
     async function checkNotifs() {
       try {
@@ -1915,7 +2079,7 @@ export default function App() {
     setPort(newPort);
     ls.set(PK, newPort);
     if (cfg?.sid && cfg?.sa) {
-      const myName = user === "sriramravi19@gmail.com" ? "Sri" : "Saru";
+      const myName = cfg?.displayName || (user === "sriramravi19@gmail.com" ? "Sri" : "Saru");
       getServiceAccountToken(cfg.sa)
         .then(tok => Promise.all([
           writePortfolioToSheet(cfg.sid, tok, newPort),
@@ -1936,6 +2100,15 @@ export default function App() {
     if (!newName?.trim()) return;
     setCats(prev => ({ ...prev, [sec]: prev[sec].map(c => c.k === k ? { ...c, n: newName.trim() } : c) }));
     showToast("Renamed ✓");
+  }
+
+  function handleEditCat(sec, k, patch) {
+    setCats(prev => ({ ...prev, [sec]: prev[sec].map(c => c.k === k ? { ...c, ...patch } : c) }));
+  }
+
+  function handleDeleteCat(sec, k) {
+    setCats(prev => ({ ...prev, [sec]: prev[sec].filter(c => c.k !== k) }));
+    showToast("Category removed ✓");
   }
 
   function handleSetLim(k, startYr, val) {
@@ -1985,20 +2158,22 @@ export default function App() {
   }
 
   if (screen === "login") return <LoginScreen onLogin={handleLogin} />;
-  if (screen === "lock")  return <LockScreen user={user} onUnlock={handleUnlock} onLogout={handleLogout} />;
+  if (screen === "lock")  return <LockScreen user={user} displayName={cfg?.displayName} onUnlock={handleUnlock} onLogout={handleLogout} />;
 
   return (
     <div style={S.app}>
       {/* TOPBAR */}
       <div style={S.topbar}>
-        <div style={S.brand}>
+        <div style={{ ...S.brand, cursor:"pointer" }} onClick={() => setTab("home")}>
           <div style={S.brandIco}>💰</div>
-          <div><div style={S.brandName}>AA Finance</div><div style={{ fontSize:10, color:"var(--aa-text3)" }}>Sri &amp; Saru</div></div>
+          <div><div style={S.brandName}>FINIO</div><div style={{ fontSize:10, color:"var(--aa-text3)" }}>Sri &amp; Saru</div></div>
         </div>
         <div style={S.topRight}>
-          <div style={{ ...S.fxChip, opacity: cadInr ? 1 : .5 }} onClick={() => fetchFX(true)}>
-            {cadInr && cadInr !== 1 ? `${_convCur} ${cadInr.toFixed(2)}` : `${_convCur} …`}
-          </div>
+          {showInr && (
+            <div style={{ ...S.fxChip, opacity: cadInr ? 1 : .5 }} onClick={() => fetchFX(true)}>
+              {cadInr && cadInr !== 1 ? `${_convCur} ${cadInr.toFixed(2)}` : `${_convCur} …`}
+            </div>
+          )}
           <div style={S.uChip} onClick={() => setTab("settings")}>
             <div style={S.uAv}>{user==="sriramravi19@gmail.com"?"Sri":"Saru"}</div>
             {user==="sriramravi19@gmail.com"?"Sri":"Saru"}
@@ -2040,6 +2215,8 @@ export default function App() {
             onSetData={handleSetData}
             onAddCat={setAddCatSec}
             onRenameCat={handleRenameCat}
+            onEditCat={handleEditCat}
+            onDeleteCat={handleDeleteCat}
             lims={lims}
             onSetLim={handleSetLim}
             toast={showToast}
