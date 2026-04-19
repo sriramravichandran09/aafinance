@@ -7,7 +7,7 @@ const MONTHS_FULL = ["January","February","March","April","May","June","July","A
 const NOW = new Date();
 const SK = "aaFam6", CK = "aaFamCfg6", CATK = "aaFamCats6", PK = "aaFamPort6", LIMK = "aaFamLims6", FXK = "aaFamFx6", THEME_K = "aaFamTheme";
 const CK_USER = (email) => `aaFamCfg6_${email}`;
-const APP_VERSION = "2026.04.19.0422";
+const APP_VERSION = "2026.04.19.0529";
 
 const THEME_CSS = {
   dark: `:root{
@@ -888,7 +888,7 @@ function LockScreen({ user, displayName, onUnlock, onLogout }) {
 }
 
 // ─── HOME TAB ────────────────────────────────────────────────────────────────
-function HomeTab({ data, cats, yr, mo, cadInr, portSum, showInr, onGoTab }) {
+function HomeTab({ data, cats, yr, mo, years, onSetYr, onSetMo, cadInr, portSum, showInr, onGoTab }) {
   const earn = secSum(data, yr, mo, "earn");
   const exp  = secSum(data, yr, mo, "exp");
   const inv  = secSum(data, yr, mo, "inv");
@@ -928,7 +928,15 @@ function HomeTab({ data, cats, yr, mo, cadInr, portSum, showInr, onGoTab }) {
     <div>
       {/* Hero — Cash Balance */}
       <div style={{ background:"var(--aa-card)", border:"1px solid var(--aa-border)", borderRadius:18, padding:20, marginBottom:10 }}>
-        <div style={{ fontSize:10, fontWeight:700, letterSpacing:1.4, textTransform:"uppercase", color:"var(--aa-text3)", marginBottom:6 }}>{MONTHS_FULL[mo]} {yr}</div>
+        <div style={{ display:"flex", gap:1, alignItems:"center", marginBottom:6 }}>
+          <select value={mo} onChange={e=>onSetMo(parseInt(e.target.value))} style={{ background:"transparent", border:"1px solid rgba(255,255,255,.22)", borderRadius:5, color:"var(--aa-text3)", fontSize:10, fontWeight:700, letterSpacing:.8, textTransform:"uppercase", outline:"none", cursor:"pointer", fontFamily:"'Inter',system-ui,sans-serif", appearance:"none", WebkitAppearance:"none", MozAppearance:"none", padding:"2px 6px" }}>
+            {MONTHS_FULL.map((m,i) => <option key={i} value={i} style={{ background:"var(--aa-bg2)", textTransform:"none" }}>{m.slice(0,3).toUpperCase()}</option>)}
+          </select>
+          <span style={{ color:"var(--aa-text3)", fontSize:10, opacity:.5, padding:"0 2px" }}>·</span>
+          <select value={yr} onChange={e=>onSetYr(parseInt(e.target.value))} style={{ background:"transparent", border:"1px solid rgba(255,255,255,.22)", borderRadius:5, color:"var(--aa-text3)", fontSize:10, fontWeight:700, letterSpacing:.8, outline:"none", cursor:"pointer", fontFamily:"'Inter',system-ui,sans-serif", appearance:"none", WebkitAppearance:"none", MozAppearance:"none", padding:"2px 6px" }}>
+            {years.map(y => <option key={y} value={y} style={{ background:"var(--aa-bg2)" }}>{y}</option>)}
+          </select>
+        </div>
         <div style={{ fontSize:12, color:"var(--aa-text3)", marginBottom:2, fontWeight:500 }}>Cash Balance</div>
         <div style={{ fontSize:36, fontWeight:800, letterSpacing:"-1px", color: cash >= 0 ? "var(--aa-acc-earn)" : "var(--aa-acc-exp)", fontFamily:"'Inter',system-ui,sans-serif" }}>{fS(cash)}</div>
         {showInr && cadInr && <div style={{ fontSize:12, color:"var(--aa-text3)", fontFamily:"monospace", marginTop:2 }}>{fI(cash, cadInr)}</div>}
@@ -1027,7 +1035,7 @@ function HomeTab({ data, cats, yr, mo, cadInr, portSum, showInr, onGoTab }) {
 }
 
 // ─── SECTION TAB (Earn / Exp / Inv) ──────────────────────────────────────────
-function SectionTab({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, onAddCat, onRenameCat, onEditCat, onDeleteCat, lims, onSetLim, toast }) {
+function SectionTab({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, onAddCat, onRenameCat, onEditCat, onDeleteCat, onReorderCat, lims, onSetLim, toast }) {
   const [open, setOpen] = useState(new Set());
   const [editMode, setEditMode] = useState(false);
   const [editFields, setEditFields] = useState({});   // { [k]: { n, i } }
@@ -1106,7 +1114,7 @@ function SectionTab({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, onAdd
         </button>
       </SLabel>
 
-      {secCats.map(cat => {
+      {secCats.map((cat, catIdx) => {
         const stored = getMD(data, yr, mo)?.[sec]?.[cat.k] || "";
         const val    = parseFloat(stored) || 0;
         const isOpen = open.has(cat.k);
@@ -1154,10 +1162,18 @@ function SectionTab({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, onAdd
                 )}
               </div>
               {editMode ? (
-                <button onClick={() => { if (confirm(`Delete "${cat.n}"?`)) onDeleteCat(sec, cat.k); }}
-                  style={{ background:"rgba(224,80,104,.12)", border:"1px solid rgba(224,80,104,.25)", borderRadius:7, padding:"5px 9px", color:"var(--aa-acc-exp)", fontSize:11, fontWeight:700, cursor:"pointer", fontFamily:"inherit", flexShrink:0 }}>
-                  ✕
-                </button>
+                <div style={{ display:"flex", alignItems:"center", gap:4, flexShrink:0 }}>
+                  <div style={{ display:"flex", flexDirection:"column", gap:2 }}>
+                    <button onClick={() => onReorderCat(sec, cat.k, -1)} disabled={catIdx === 0}
+                      style={{ background:"rgba(255,255,255,.07)", border:"1px solid rgba(255,255,255,.12)", borderRadius:5, padding:"2px 7px", color: catIdx === 0 ? "var(--aa-text4)" : "var(--aa-text2)", fontSize:9, fontWeight:700, cursor: catIdx === 0 ? "default" : "pointer", fontFamily:"inherit", lineHeight:1.2 }}>▲</button>
+                    <button onClick={() => onReorderCat(sec, cat.k, 1)} disabled={catIdx === secCats.length - 1}
+                      style={{ background:"rgba(255,255,255,.07)", border:"1px solid rgba(255,255,255,.12)", borderRadius:5, padding:"2px 7px", color: catIdx === secCats.length - 1 ? "var(--aa-text4)" : "var(--aa-text2)", fontSize:9, fontWeight:700, cursor: catIdx === secCats.length - 1 ? "default" : "pointer", fontFamily:"inherit", lineHeight:1.2 }}>▼</button>
+                  </div>
+                  <button onClick={() => { if (confirm(`Delete "${cat.n}"?`)) onDeleteCat(sec, cat.k); }}
+                    style={{ background:"rgba(224,80,104,.12)", border:"1px solid rgba(224,80,104,.25)", borderRadius:7, padding:"5px 9px", color:"var(--aa-acc-exp)", fontSize:11, fontWeight:700, cursor:"pointer", fontFamily:"inherit", flexShrink:0 }}>
+                    ✕
+                  </button>
+                </div>
               ) : (
                 <>
                   <div onClick={() => togCat(cat.k)} style={{ textAlign:"right", flexShrink:0, cursor:"pointer" }}>
@@ -1625,7 +1641,7 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet
   const [editCfg, setEditCfg] = useState(false);
   const [form, setForm] = useState({ sid:cfg?.sid||"", ak:cfg?.ak||"", sa:cfg?.sa||"" });
   const [familyEdit, setFamilyEdit] = useState(false);
-  const [familyName, setFamilyName] = useState(cfg?.familyName || "My Family");
+  const [familyName, setFamilyName] = useState(cfg?.familyName || "");
   const [nameEdit, setNameEdit] = useState(false);
   const defaultName = user;
   const [displayName, setDisplayName] = useState(cfg?.displayName || defaultName);
@@ -1695,67 +1711,36 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet
   return (
     <div>
       <SLabel>Account</SLabel>
-      <Card style={{ display:"flex", alignItems:"center", gap:12, marginBottom:8 }}>
-        <div style={{ width:46, height:46, borderRadius:"50%", background: "linear-gradient(135deg,#00c878,#3b8bf0)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:18, fontWeight:800, color:"#000", flexShrink:0 }}>
-          {shownName.slice(0,2).toUpperCase()}
-        </div>
-        <div style={{ flex:1 }}>
-          <div style={{ fontSize:14, fontWeight:700 }}>{shownName}</div>
-          <div style={{ fontSize:11, color:"var(--aa-text3)", marginTop:2 }}>@{user}</div>
-        </div>
-        <button onClick={onLogout} style={{ background:"rgba(224,80,104,.08)", border:"1px solid rgba(224,80,104,.22)", borderRadius:8, padding:"7px 12px", color:"#e05068", fontSize:12, fontWeight:600, cursor:"pointer", fontFamily:"inherit" }}>Sign out</button>
-      </Card>
-
-      {/* Display name */}
       <Card style={{ marginBottom:8 }}>
-        <div style={{ fontSize:11, fontWeight:700, color:"var(--aa-text3)", letterSpacing:.5, marginBottom:6 }}>DISPLAY NAME</div>
-        {nameEdit ? (
-          <div style={{ display:"flex", gap:8 }}>
-            <input value={displayName} onChange={e => setDisplayName(e.target.value)}
-              onKeyDown={e => { if (e.key === "Enter") { onSaveCfg({ ...cfg, displayName: displayName.trim() || defaultName }); setNameEdit(false); } }}
-              placeholder={defaultName}
-              style={{ flex:1, padding:"9px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:9, color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none" }}
-              autoFocus
-            />
-            <button onClick={() => { onSaveCfg({ ...cfg, displayName: displayName.trim() || defaultName }); setNameEdit(false); }}
-              style={{ padding:"9px 14px", borderRadius:9, border:"none", cursor:"pointer", fontSize:12, fontWeight:700, color:"#000", background:"var(--aa-acc-earn)", fontFamily:"inherit" }}>Save</button>
-            <button onClick={() => { setDisplayName(cfg?.displayName || defaultName); setNameEdit(false); }}
-              style={{ padding:"9px 12px", borderRadius:9, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:12, color:"var(--aa-text3)", background:"transparent", fontFamily:"inherit" }}>✕</button>
+        <div style={{ display:"flex", alignItems:"center", gap:12 }}>
+          <div style={{ width:46, height:46, borderRadius:"50%", background:"linear-gradient(135deg,#00c878,#3b8bf0)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:18, fontWeight:800, color:"#000", flexShrink:0 }}>
+            {shownName.slice(0,2).toUpperCase()}
           </div>
-        ) : (
-          <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between" }}>
-            <span style={{ fontSize:14, fontWeight:600 }}>{shownName}</span>
-            <button onClick={() => setNameEdit(true)}
-              style={{ padding:"6px 12px", borderRadius:8, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:11, fontWeight:600, color:"var(--aa-text2)", background:"transparent", fontFamily:"inherit" }}>Edit</button>
+          <div style={{ flex:1, minWidth:0 }}>
+            {nameEdit ? (
+              <div style={{ display:"flex", gap:6 }}>
+                <input value={displayName} onChange={e => setDisplayName(e.target.value)}
+                  onKeyDown={e => { if (e.key === "Enter") { onSaveCfg({ ...cfg, displayName: displayName.trim() || defaultName }); setNameEdit(false); } }}
+                  placeholder={defaultName}
+                  style={{ flex:1, padding:"6px 10px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:8, color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, fontWeight:600, outline:"none" }}
+                  autoFocus
+                />
+                <button onClick={() => { onSaveCfg({ ...cfg, displayName: displayName.trim() || defaultName }); setNameEdit(false); }}
+                  style={{ padding:"6px 12px", borderRadius:8, border:"none", cursor:"pointer", fontSize:12, fontWeight:700, color:"#000", background:"var(--aa-acc-earn)", fontFamily:"inherit" }}>Save</button>
+                <button onClick={() => { setDisplayName(cfg?.displayName || defaultName); setNameEdit(false); }}
+                  style={{ padding:"6px 10px", borderRadius:8, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:12, color:"var(--aa-text3)", background:"transparent", fontFamily:"inherit" }}>✕</button>
+              </div>
+            ) : (
+              <div style={{ display:"flex", alignItems:"center", gap:8 }}>
+                <span style={{ fontSize:14, fontWeight:700 }}>{shownName}</span>
+                <button onClick={() => setNameEdit(true)}
+                  style={{ background:"none", border:"none", cursor:"pointer", fontSize:13, padding:0, lineHeight:1, color:"var(--aa-text3)" }}>✏️</button>
+              </div>
+            )}
+            <div style={{ fontSize:11, color:"var(--aa-text3)", marginTop:2 }}>{user}</div>
           </div>
-        )}
-        <div style={{ fontSize:10, color:"var(--aa-text4)", marginTop:5 }}>Your name shown in the lock screen &amp; notifications</div>
-      </Card>
-
-      {/* Family name */}
-      <Card style={{ marginBottom:12 }}>
-        <div style={{ fontSize:11, fontWeight:700, color:"var(--aa-text3)", letterSpacing:.5, marginBottom:6 }}>FAMILY NAME</div>
-        {familyEdit ? (
-          <div style={{ display:"flex", gap:8 }}>
-            <input value={familyName} onChange={e => setFamilyName(e.target.value)}
-              onKeyDown={e => { if (e.key === "Enter") { onSaveCfg({ ...cfg, familyName: familyName.trim() || "My Family" }); setFamilyEdit(false); } }}
-              placeholder="e.g. My Family"
-              style={{ flex:1, padding:"9px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:9, color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none" }}
-              autoFocus
-            />
-            <button onClick={() => { onSaveCfg({ ...cfg, familyName: familyName.trim() || "My Family" }); setFamilyEdit(false); }}
-              style={{ padding:"9px 14px", borderRadius:9, border:"none", cursor:"pointer", fontSize:12, fontWeight:700, color:"#000", background:"var(--aa-acc-earn)", fontFamily:"inherit" }}>Save</button>
-            <button onClick={() => { setFamilyName(cfg?.familyName || "My Family"); setFamilyEdit(false); }}
-              style={{ padding:"9px 12px", borderRadius:9, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:12, color:"var(--aa-text3)", background:"transparent", fontFamily:"inherit" }}>✕</button>
-          </div>
-        ) : (
-          <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between" }}>
-            <span style={{ fontSize:14, fontWeight:600 }}>{cfg?.familyName || "My Family"}</span>
-            <button onClick={() => setFamilyEdit(true)}
-              style={{ padding:"6px 12px", borderRadius:8, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:11, fontWeight:600, color:"var(--aa-text2)", background:"transparent", fontFamily:"inherit" }}>Edit</button>
-          </div>
-        )}
-        <div style={{ fontSize:10, color:"var(--aa-text4)", marginTop:5 }}>Shown on the login screen</div>
+          <button onClick={onLogout} style={{ background:"rgba(224,80,104,.08)", border:"1px solid rgba(224,80,104,.22)", borderRadius:8, padding:"7px 12px", color:"#e05068", fontSize:12, fontWeight:600, cursor:"pointer", fontFamily:"inherit", flexShrink:0 }}>Sign out</button>
+        </div>
       </Card>
 
       <SLabel>Google Sheets Sync</SLabel>
@@ -1824,27 +1809,17 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet
             </option>
           ))}
         </select>
-        {/* Base currency badge */}
-        <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between" }}>
-          <div>
-            <div style={{ fontSize:11, color:"var(--aa-text3)", marginBottom:2 }}>Base currency</div>
-            {selectedCountry === "Other" ? (
-              <div style={{ display:"flex", gap:8, alignItems:"center" }}>
-                <input value={otherCur} onChange={e => setOtherCur(e.target.value.toUpperCase())} maxLength={4} placeholder="USD"
-                  style={{ width:70, padding:"6px 10px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:8, color:"var(--aa-text)", fontFamily:"monospace", fontSize:14, fontWeight:700, outline:"none", textAlign:"center", letterSpacing:1 }}
-                />
-                <button onClick={applyOtherBase}
-                  style={{ padding:"7px 12px", borderRadius:8, border:"none", cursor:"pointer", fontSize:12, fontWeight:700, color:"#000", background:"var(--aa-acc-earn)", fontFamily:"inherit" }}>
-                  Apply
-                </button>
-              </div>
-            ) : (
-              <div style={{ fontSize:22, fontWeight:800, letterSpacing:".5px", color:"var(--aa-text)", fontFamily:"monospace" }}>
-                {COUNTRY_CURRENCIES[selectedCountry]}
-              </div>
-            )}
+        {selectedCountry === "Other" && (
+          <div style={{ display:"flex", gap:8, alignItems:"center", marginTop:4 }}>
+            <input value={otherCur} onChange={e => setOtherCur(e.target.value.toUpperCase())} maxLength={4} placeholder="USD"
+              style={{ width:70, padding:"6px 10px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:8, color:"var(--aa-text)", fontFamily:"monospace", fontSize:14, fontWeight:700, outline:"none", textAlign:"center", letterSpacing:1 }}
+            />
+            <button onClick={applyOtherBase}
+              style={{ padding:"7px 12px", borderRadius:8, border:"none", cursor:"pointer", fontSize:12, fontWeight:700, color:"#000", background:"var(--aa-acc-earn)", fontFamily:"inherit" }}>
+              Apply
+            </button>
           </div>
-        </div>
+        )}
       </Card>
 
       {/* Show conversion toggle */}
@@ -2860,6 +2835,17 @@ export default function App() {
     showToast("Category removed ✓");
   }
 
+  function handleReorderCat(sec, k, dir) {
+    setCats(prev => {
+      const arr = [...(prev[sec] || [])];
+      const idx = arr.findIndex(c => c.k === k);
+      const to = idx + dir;
+      if (to < 0 || to >= arr.length) return prev;
+      [arr[idx], arr[to]] = [arr[to], arr[idx]];
+      return { ...prev, [sec]: arr };
+    });
+  }
+
   function handleSetLim(k, startYr, val) {
     setLims(prev => ({ ...prev, [k]: { ...(prev[k] || {}), [startYr]: val } }));
     showToast("Limit updated ✓");
@@ -2912,37 +2898,27 @@ export default function App() {
 
   return (
     <div style={S.app}>
-      {/* NAVBAR — single bar: [Year|Month] [FINIO center] [FX|Yearly|User] */}
-      <div style={{ position:"relative", display:"flex", alignItems:"center", gap:6, padding:"9px 14px", borderBottom:"1px solid var(--aa-border)", flexShrink:0, background:"var(--aa-bg)" }}>
-        {/* Left: year + month selectors */}
-        <div style={S.yrSel}>
-          <select value={yr} onChange={e=>setYr(parseInt(e.target.value))} style={{ background:"transparent", border:"none", color:"var(--aa-text)", fontSize:12, fontWeight:700, outline:"none", cursor:"pointer", fontFamily:"'Inter',system-ui,sans-serif" }}>
-            {years.map(y => <option key={y} value={y} style={{ background:"var(--aa-bg2)" }}>{y}</option>)}
-          </select>
-        </div>
-        <div style={S.yrSel}>
-          <select value={mo} onChange={e=>setMo(parseInt(e.target.value))} style={{ background:"transparent", border:"none", color:"var(--aa-acc-earn)", fontSize:12, fontWeight:700, outline:"none", cursor:"pointer", fontFamily:"'Inter',system-ui,sans-serif" }}>
-            {MONTHS.map((m,i) => <option key={i} value={i} style={{ background:"var(--aa-bg2)", color:"var(--aa-text)" }}>{m}</option>)}
-          </select>
-        </div>
+      {/* NAVBAR — single bar: [FINIO center] [FX|User] */}
+      <div style={{ position:"relative", display:"flex", alignItems:"center", padding:"9px 14px", borderBottom:"1px solid var(--aa-border)", flexShrink:0, background:"var(--aa-bg)" }}>
 
-        {/* Center: FINIO brand — absolutely centered */}
-        <div onClick={() => setTab("home")} style={{ position:"absolute", left:"50%", transform:"translateX(-50%)", textAlign:"center", cursor:"pointer", userSelect:"none" }}>
-          <div style={{ fontSize:20, fontWeight:900, letterSpacing:"2px", fontFamily:"'Inter',system-ui,sans-serif", color:"var(--aa-text)", textTransform:"uppercase" }}>FINIO</div>
-          {cfg?.familyName && <div style={{ fontSize:9, color:"var(--aa-text3)", letterSpacing:.5, marginTop:-1 }}>{cfg.familyName}</div>}
-        </div>
-
-        {/* Right: FX chip + username */}
-        <div style={{ marginLeft:"auto", display:"flex", alignItems:"center", gap:6 }}>
+        {/* Left: FX chip */}
+        <div style={{ display:"flex", alignItems:"center" }}>
           {showInr && (
             <div style={{ ...S.fxChip, opacity: cadInr ? 1 : .5 }} onClick={() => fetchFX(true)}>
               {cadInr && cadInr !== 1 ? `${_convCur} ${cadInr.toFixed(2)}` : `${_convCur} …`}
             </div>
           )}
-          <div style={S.uChip} onClick={() => setTab("settings")}>
-            <div style={S.uAv}>{(cfg?.displayName||user.split("@")[0]).slice(0,2).toUpperCase()}</div>
-            {cfg?.displayName||user.split("@")[0]}
-          </div>
+        </div>
+
+        {/* Center: FINIO brand — absolutely centered */}
+        <div onClick={() => setTab("home")} style={{ position:"absolute", left:"50%", transform:"translateX(-50%)", textAlign:"center", cursor:"pointer", userSelect:"none" }}>
+          <div style={{ fontSize:20, fontWeight:900, letterSpacing:"2px", fontFamily:"'Inter',system-ui,sans-serif", color:"var(--aa-text)", textTransform:"uppercase" }}>FINIO</div>
+          <div style={{ fontSize:9, color:"var(--aa-text3)", letterSpacing:.5, marginTop:-1 }}>{(cfg?.displayName||user.split("@")[0])}'s Finances</div>
+        </div>
+
+        {/* Right: settings */}
+        <div style={{ marginLeft:"auto", display:"flex", alignItems:"center" }}>
+          <div onClick={() => setTab("settings")} style={{ width:36, height:36, borderRadius:"50%", display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", fontSize:26, color:"var(--aa-text3)" }}>⚙️</div>
         </div>
       </div>
 
@@ -2956,7 +2932,7 @@ export default function App() {
 
       {/* CONTENT */}
       <div style={S.content} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
-        {tab === "home"     && <><TipCard sec="home" /><HomeTab data={data} cats={cats} yr={yr} mo={mo} cadInr={cadInr} portSum={portSum} showInr={showInr} onGoTab={setTab} /></>}
+        {tab === "home"     && <><TipCard sec="home" /><HomeTab data={data} cats={cats} yr={yr} mo={mo} years={years} onSetYr={setYr} onSetMo={setMo} cadInr={cadInr} portSum={portSum} showInr={showInr} onGoTab={setTab} /></>}
         {(tab==="earn"||tab==="exp"||tab==="inv") && (
           <><TipCard sec={tab} /><SectionTab sec={tab} data={data} cats={cats} yr={yr} mo={mo} cadInr={cadInr} showInr={showInr}
             onSetData={handleSetData}
@@ -2964,6 +2940,7 @@ export default function App() {
             onRenameCat={handleRenameCat}
             onEditCat={handleEditCat}
             onDeleteCat={handleDeleteCat}
+            onReorderCat={handleReorderCat}
             lims={lims}
             onSetLim={handleSetLim}
             toast={showToast}
