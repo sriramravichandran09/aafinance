@@ -15,7 +15,7 @@ const CATK_USER = (email) => `aaFamCats6_${email}`;
 const PK_USER   = (email) => `aaFamPort6_${email}`;
 const LIMK_USER = (email) => `aaFamLims6_${email}`;
 const CK_USER   = (email) => `aaFamCfg6_${email}`;
-const APP_VERSION = "2026.04.19.1515";
+const APP_VERSION = "2026.04.19.1529";
 
 const THEME_CSS = {
   dark: `:root{
