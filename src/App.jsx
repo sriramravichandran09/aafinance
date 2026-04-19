@@ -1,13 +1,21 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from "recharts";
+import { Capacitor } from "@capacitor/core";
+import { Preferences } from "@capacitor/preferences";
+import { StatusBar, Style } from "@capacitor/status-bar";
+import { SplashScreen } from "@capacitor/splash-screen";
 
 // ─── CONSTANTS ───────────────────────────────────────────────────────────────
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const MONTHS_FULL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const NOW = new Date();
-const SK = "aaFam6", CK = "aaFamCfg6", CATK = "aaFamCats6", PK = "aaFamPort6", LIMK = "aaFamLims6", FXK = "aaFamFx6", THEME_K = "aaFamTheme";
-const CK_USER = (email) => `aaFamCfg6_${email}`;
-const APP_VERSION = "2026.04.19.0538";
+const CK = "aaFamCfg6", FXK = "aaFamFx6", THEME_K = "aaFamTheme";
+const SK_USER   = (email) => `aaFam6_${email}`;
+const CATK_USER = (email) => `aaFamCats6_${email}`;
+const PK_USER   = (email) => `aaFamPort6_${email}`;
+const LIMK_USER = (email) => `aaFamLims6_${email}`;
+const CK_USER   = (email) => `aaFamCfg6_${email}`;
+const APP_VERSION = "2026.04.19.1434";
 
 const THEME_CSS = {
   dark: `:root{
@@ -35,21 +43,10 @@ const THEME_CSS = {
 };
 const SESSION_KEY   = "aaFamSess";
 const BIO_CRED_KEY  = "aaFamBioCred";
+const LIVE_PX_KEY   = "aaFamLivePx";
 const INACTIVITY_MS = 20 * 60 * 1000; // 20 minutes
 
-const DEFAULT_CFG = {
-  sid: "10mJ16tVKsCQX8vJYO7UDtmsGNmAfzSmJ4M5WtuyrG00",
-  ak:  "AIzaSyCI1ldtdo6l1AnmhBbsCVJGtg8LcEq6Q0E",
-  sa:  JSON.stringify({
-    type: "service_account",
-    project_id: "aa-finance-493416",
-    private_key_id: "6ac1ff0747cac9d80e6ad8865314d9811f51af52",
-    private_key: "-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQCpAqLoACOYjhG3\n7xBmXdQe476Kde/vdifPT9W4upwgDM+HjRioGZEdsGFY9NTPnwX/JweuqXa538nB\no8s/sVLEqY40jrRN9xF2b2hIdkxYk+UxJ0pJYffVE/IUOdrsQ0wCgYErCqobrlbR\nj4oQKiHrxGZWB/Jrr4F0IqsS8w77+mgQ35qCHd3C/rVqsx19DP3TC64veYiaFmAE\nwVKMLVRs+KAICfJV+BgJg5WUbdzB6cEBA8MeyleNeb26X3aTKyrRY+KkkjlAUMs3\nFx2Lo3AkRIiSDjTfYgpuv/vhTHscZCS0gZJr3RsK8HFTbhuqvtmdMscUjZXw8H0V\nn/jgXafZAgMBAAECggEANNeMrKHifz+oHYyi4YajnDbTq8HdD08vejt5VIUP7Ftl\nBXohg+lefFxZy3DdGr8bJmADIGJ+qvXjxGXcVeEwwilLO3aEvD2r2Y5SmhlWnHk9\nNwWUTeZSEO5oCVffcXBHEx9/jcALWJVFMsdAwPYTXf4tiud4LaAVhwSR3V5eSHzL\ndYdlTXhSwTTqhq8Jjzs1PesrhtynS1WP1siMyAvwUVO520NXM3PUrD0rCxhbigjY\nsQ6eW2ewTDCM1j8EfcoRMK4LTPzJ6jTXEthJ14kMl9gGTItKeXMEojVh/Vs/neP4\n0MWda0B8vwD2SIgfCdjYitbJRX4D/7Fij5ZyZmkE4wKBgQDd8990SFKyoLA0Ud8v\nnd3AZonovgw9Chk6RqbUtTMsJNf8YjVxltcTbuFhz2SOm+tfbcv/IjrGC8YVnXfr\nrgBXc16nnfaSU8w0EI02U+Pr/UEhzEsSyXRQgkgYz69sAvNkN+Ht+ysRqBvjhsHN\nQ5tcwTm3C4uYidfF+rbeXDuYJwKBgQDC77T1bwb6kJXiLvc4diKSX1ouA5mIdNX4\nuugRDPJeicF8WWxM8DDghYvg/w7OmK4YMFu/id55s52XuU6uMsB0mBGpdNAZ89YD\nkVEhRX4PiEMPj2OU966FJ3gXNTRs6xTz4Exh9QwqXO5DG0vkbr+otzmiaBr9WaLa\nj/G30yS//wKBgQDG14nUKkr0PuM9LC/v/9U/Xl2kxkY+lQJ+4/boTyF2JdfeArnw\ndnterJJ8RwnGfUdD6iC9BJR1Au1GRhm+addigThGoEzbUPl7l2x7RHLH485rEhQb\n06FB00X1/HIjKQ2WNj5RLxipq9q4XuzXEP9p/K3RICXC1ZMaif80fJrjNwKBgGmE\nvax5HAr3xto3WAUNFWusB7GOq0YNEGHiMopAOtXntX9tHE2NWre+MlhpWAeG5/4Z\n9x/4LiAslOqzGR78Q+cZBb53h8n0jm1B9OuQpUsdFEfQ8zOI2sQi+EN/vlAS9DWK\nvW3s6lfoE+TpWqxdMovOGnmJ5sorAhdTAaHivirbAoGBALWorKeeFCcrVcYScf0M\n79/N57/QX5Sek8dvmiJcq416Lnx3FdOrbjN4ZzAoDPaQIPg38pm+egvINg9Ts8t5\n3cP6dXiRZ2deVnajDgPz+GD8+TNubnYmHSMhV2NClk9SQW7gyMiJtaekfc4MWRL2\ntjlVwf/CSvFHHuRSUq6tvkCP\n-----END PRIVATE KEY-----\n",
-    client_email: "sheet-267@aa-finance-493416.iam.gserviceaccount.com",
-    client_id: "107715656771237444778",
-    token_uri: "https://oauth2.googleapis.com/token",
-  }),
-};
+const DEFAULT_CFG = {};
 
 const DCATS = {
   earn: [
@@ -292,9 +289,9 @@ function Toast({ msg }) {
 // ─── FIRST-TIME TIPS ─────────────────────────────────────────────────────────
 const TIP_KEY = (sec) => `aaFamTip_${sec}`;
 const TIPS = {
-  home: { title:"Welcome to FINIO", body:"Your monthly financial dashboard. See income, expenses, and investments at a glance. Swipe left or right to navigate between sections." },
+  home: { title:"Welcome to ZyncFin", body:"Your monthly financial dashboard. See income, expenses, and investments at a glance. Swipe left or right to navigate between sections." },
   earn: { title:"Track your income", body:"Enter earnings for each source. Tap a category to update the amount. Use + to add new income types — salary, freelance, or any other source." },
-  exp:  { title:"Track your spending", body:"Record monthly expenses by category. You can type math like 500+200 and FINIO calculates the total. Tap + to add custom expense categories." },
+  exp:  { title:"Track your spending", body:"Record monthly expenses by category. You can type math like 500+200 and ZyncFin calculates the total. Tap + to add custom expense categories." },
   inv:  { title:"Track investments", body:"Log contributions to RRSP, TFSA, FHSA, stocks, and savings. Categories with a yearly limit show your contribution progress automatically." },
   port: { title:"Your portfolio", body:"Add stock holdings with a ticker symbol to fetch live market prices. See total portfolio value and profit/loss at a glance." },
   yr:   { title:"Annual overview", body:"See all 12 months side by side. Tap any month row to jump to that month's detail. Summary cards show your annual income, spending, and net savings." },
@@ -623,15 +620,18 @@ function UpdatePopup({ onDismiss }) {
 const LAST_EMAIL_KEY = "aaFamLastUser";
 
 function LoginScreen({ onLogin }) {
-  const lastUser = localStorage.getItem(LAST_EMAIL_KEY) || "";
-  const [username, setUsername] = useState(lastUser);
+  const [username, setUsername] = useState("");
   const [err, setErr] = useState("");
+
+  useEffect(() => {
+    Preferences.get({ key: LAST_EMAIL_KEY }).then(({ value }) => { if (value) setUsername(value); });
+  }, []);
 
   function handleContinue() {
     const u = username.trim().toLowerCase();
     if (!u) { setErr("Enter your username"); return; }
     setErr("");
-    localStorage.setItem(LAST_EMAIL_KEY, u);
+    Preferences.set({ key: LAST_EMAIL_KEY, value: u });
     onLogin(u);
   }
 
@@ -640,7 +640,7 @@ function LoginScreen({ onLogin }) {
       <div style={{ position:"absolute", top:-100, left:"50%", transform:"translateX(-50%)", width:320, height:320, background:"radial-gradient(circle,rgba(0,200,120,.06) 0%,transparent 70%)", pointerEvents:"none" }} />
 
       <div style={{ fontSize:48, marginBottom:20 }}>💰</div>
-      <div style={{ fontSize:40, fontWeight:900, letterSpacing:"-1.5px", color:"var(--aa-text)", marginBottom:6, fontFamily:"'Inter',system-ui,sans-serif" }}>FINIO</div>
+      <div style={{ fontSize:40, fontWeight:900, letterSpacing:"-1.5px", color:"var(--aa-text)", marginBottom:6, fontFamily:"'Inter',system-ui,sans-serif" }}>ZyncFin</div>
       <div style={{ fontSize:13, color:"var(--aa-text3)", margin:"0 0 36px", textAlign:"center", lineHeight:1.7, letterSpacing:.1 }}>
         Personal finance, your way.<br />All data stays on your device.
       </div>
@@ -739,10 +739,10 @@ function OnboardingScreen({ user, onComplete, onSkip }) {
           <div style={{ fontSize:32, marginBottom:10 }}>🔒</div>
           <div style={{ fontSize:22, fontWeight:800, color:"var(--aa-text)", marginBottom:8 }}>Your data, your device</div>
           <div style={{ fontSize:14, color:"var(--aa-text2)", lineHeight:1.65, marginBottom:20 }}>
-            FINIO stores everything locally on your phone. Your financial data is <strong style={{color:"var(--aa-text)"}}>never sent to any server</strong> and is not shared with anyone — not even us.
+            ZyncFin stores everything locally on your phone. Your financial data is <strong style={{color:"var(--aa-text)"}}>never sent to any server</strong> and is not shared with anyone — not even us.
           </div>
           <div style={{ background:"var(--aa-card)", borderRadius:14, padding:"14px 16px", marginBottom:24, border:"1px solid var(--aa-border)" }}>
-            {[["📱","Stored on your device only"],["🚫","No cloud sync (unless you set up your own Google Sheet)"],["👤","No account registration"],["🔐","Locked by your device PIN / Face ID"]].map(([ico,txt]) => (
+            {[["📱","Stored on your device only"],["🚫","No cloud sync — 100% local"],["👤","No account registration"],["🔐","Locked by your device PIN / Face ID"]].map(([ico,txt]) => (
               <div key={txt} style={{ display:"flex", alignItems:"center", gap:10, marginBottom:10, lastChild:{marginBottom:0} }}>
                 <span style={{ fontSize:16 }}>{ico}</span>
                 <span style={{ fontSize:13, color:"var(--aa-text2)" }}>{txt}</span>
@@ -862,6 +862,22 @@ function LockScreen({ user, displayName, onUnlock, onLogout }) {
   const avatarGrad = isGreen ? "linear-gradient(135deg,#00c878,#00a864)" : "linear-gradient(135deg,#3b8bf0,#2563eb)";
   const glowColor  = isGreen ? "rgba(0,200,120,.22)" : "rgba(59,139,240,.22)";
   const btnColor   = isGreen ? "linear-gradient(135deg,#00c878,#00a864)" : "linear-gradient(135deg,#3b8bf0,#2563eb)";
+  const [hasBio, setHasBio] = useState(false);
+  const [bioErr, setBioErr] = useState("");
+
+  useEffect(() => {
+    Preferences.get({ key: BIO_CRED_KEY }).then(({ value }) => setHasBio(!!value));
+  }, []);
+
+  async function handleBioUnlock() {
+    setBioErr("");
+    try {
+      await authenticateBiometric();
+      onUnlock();
+    } catch(e) {
+      setBioErr("Biometric failed — tap to unlock manually");
+    }
+  }
 
   return (
     <div style={{ display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", height:"100vh", background:"var(--aa-bg)", padding:"40px 32px", position:"relative", overflow:"hidden" }}>
@@ -871,14 +887,26 @@ function LockScreen({ user, displayName, onUnlock, onLogout }) {
         {initials}
       </div>
       <div style={{ fontSize:24, fontWeight:800, letterSpacing:"-.6px", marginBottom:4, fontFamily:"'Inter',system-ui,sans-serif" }}>{name}</div>
-      <div style={{ fontSize:12, color:"var(--aa-text3)", marginBottom:44, letterSpacing:.2 }}>FINIO · Locked</div>
+      <div style={{ fontSize:12, color:"var(--aa-text3)", marginBottom:44, letterSpacing:.2 }}>ZyncFin · Locked</div>
+
+      {hasBio && (
+        <button
+          onClick={handleBioUnlock}
+          style={{ width:"100%", padding:"16px 0", borderRadius:14, border:"none", cursor:"pointer", fontSize:15, fontWeight:700, color:"#000", background:btnColor, fontFamily:"'Inter',system-ui,sans-serif", display:"flex", alignItems:"center", justifyContent:"center", gap:8, marginBottom:12 }}
+        >
+          <span style={{ fontSize:22 }}>🔐</span>
+          {Capacitor.getPlatform() === "ios" ? "Unlock with Face ID" : Capacitor.getPlatform() === "android" ? "Unlock with Fingerprint" : "Unlock with Biometrics"}
+        </button>
+      )}
 
       <button
         onClick={onUnlock}
-        style={{ width:"100%", padding:"16px 0", borderRadius:14, border:"none", cursor:"pointer", fontSize:15, fontWeight:700, color:"#000", background:btnColor, fontFamily:"'Inter',system-ui,sans-serif", display:"flex", alignItems:"center", justifyContent:"center", gap:8 }}
+        style={{ width:"100%", padding:"16px 0", borderRadius:14, border: hasBio ? "1px solid var(--aa-border2)" : "none", cursor:"pointer", fontSize:15, fontWeight:700, color: hasBio ? "var(--aa-text2)" : "#000", background: hasBio ? "transparent" : btnColor, fontFamily:"'Inter',system-ui,sans-serif", display:"flex", alignItems:"center", justifyContent:"center", gap:8 }}
       >
-        <span style={{ fontSize:18 }}>🔓</span> Tap to Unlock
+        <span style={{ fontSize:18 }}>🔓</span> {hasBio ? "Use PIN instead" : "Tap to Unlock"}
       </button>
+
+      {bioErr && <div style={{ marginTop:12, fontSize:12, color:"var(--aa-acc-exp)", textAlign:"center" }}>{bioErr}</div>}
 
       <button onClick={onLogout} style={{ marginTop:24, background:"none", border:"none", color:"var(--aa-text4)", fontSize:12, cursor:"pointer", fontFamily:"'Inter',system-ui,sans-serif", letterSpacing:.1 }}>
         Switch user
@@ -1274,7 +1302,7 @@ function YearlyTab({ data, cats, yr, cadInr, showInr, onSelectMonth, lims }) {
     const blob = new Blob([csv], { type:"text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href = url; a.download = `FINIO_${yr}.csv`; a.click();
+    a.href = url; a.download = `ZyncFin_${yr}.csv`; a.click();
     URL.revokeObjectURL(url);
   }
 
@@ -1431,7 +1459,7 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort, livePrices, o
       <div style={{ textAlign:"center", padding:"40px 20px", color:"var(--aa-text2)" }}>
         <div style={{ fontSize:40, marginBottom:12 }}>📈</div>
         <div style={{ fontSize:15, fontWeight:700, marginBottom:8, color:"var(--aa-text)" }}>No portfolio data yet</div>
-        <div style={{ fontSize:12, lineHeight:1.7, marginBottom:20, color:"var(--aa-text2)" }}>Add holdings manually or populate your <code style={{ fontFamily:"monospace", color:"var(--aa-acc-inv)" }}>portfolio_data</code> sheet</div>
+        <div style={{ fontSize:12, lineHeight:1.7, marginBottom:20, color:"var(--aa-text2)" }}>Add and track your holdings — all stored locally on your device.</div>
         <button onClick={() => setShowAdd(true)} style={{ background:"var(--aa-bg2)", border:"1px solid var(--aa-border2)", borderRadius:12, padding:"11px 20px", color:"var(--aa-acc-earn)", fontSize:13, fontWeight:700, cursor:"pointer", fontFamily:"inherit" }}>+ Add Holding</button>
       </div>
     );
@@ -1636,9 +1664,23 @@ const CURRENCY_MARKET_DEFAULTS = {
   AED: { market:"DFM", tickerEx:"EMAAR", nameEx:"Emaar Properties" },
 };
 
-function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet, sheetLoading, onLogout, onClear, user, theme, onToggleTheme, onFetchFX }) {
+function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, onClear, user, theme, onToggleTheme, onFetchFX, showToast }) {
   const [editCfg, setEditCfg] = useState(false);
-  const [form, setForm] = useState({ sid:cfg?.sid||"", ak:cfg?.ak||"", sa:cfg?.sa||"" });
+  const [bioEnabled, setBioEnabled] = useState(false);
+  const [bioAvail, setBioAvail] = useState(false);
+
+  useEffect(() => {
+    // Check if this device/browser supports platform biometrics
+    const supported = typeof window !== "undefined" &&
+      window.PublicKeyCredential !== undefined &&
+      typeof window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === "function";
+    if (supported) {
+      window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()
+        .then(ok => setBioAvail(ok))
+        .catch(() => setBioAvail(false));
+    }
+    Preferences.get({ key: BIO_CRED_KEY }).then(({ value }) => setBioEnabled(!!value));
+  }, []);
   const [familyEdit, setFamilyEdit] = useState(false);
   const [familyName, setFamilyName] = useState(cfg?.familyName || "");
   const [nameEdit, setNameEdit] = useState(false);
@@ -1742,60 +1784,6 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet
         </div>
       </Card>
 
-      <SLabel>Google Sheets Sync</SLabel>
-      {/* Enable / disable toggle first */}
-      <Card style={{ padding:"4px 14px", marginBottom:8 }}>
-        <SettingRow
-          label="Enable Sheet sync"
-          sub={cfg?.sheetSyncEnabled === false
-            ? "Disabled — data saved locally only"
-            : cfg?.sid ? "Enabled — syncing to your sheet" : "Disabled — configure sheet below to enable"
-          }
-          right={
-            <Toggle
-              on={cfg?.sheetSyncEnabled !== false && !!cfg?.sid}
-              onClick={() => {
-                const next = cfg?.sheetSyncEnabled === false ? true : false;
-                onSaveCfg({ ...cfg, sheetSyncEnabled: next });
-              }}
-            />
-          }
-        />
-      </Card>
-
-      {/* Config + status only visible when sync is on or when setting it up */}
-      {(cfg?.sheetSyncEnabled !== false) && (
-        <>
-          <Card style={{ padding:"4px 14px", marginBottom:8 }}>
-            <SettingRow label="Connection" sub={cfg?.sid?"Connected to your sheet":"Not configured"} right={<Dot color={cfg?.sid?"var(--aa-acc-earn)":"var(--aa-acc-exp)"} />} />
-            <SettingRow label="Write access" sub={cfg?.sa?"Service account key set":"No service account key"} right={<Dot color={cfg?.sa?"var(--aa-acc-earn)":"#e8a530"} />} />
-            {cfg?.sid && <SettingRow label="Sheet ID" sub={<span style={{ fontFamily:"monospace", fontSize:10, wordBreak:"break-all" }}>{cfg.sid}</span>} right={null} />}
-          </Card>
-          <button onClick={() => setEditCfg(!editCfg)} style={{ width:"100%", padding:11, borderRadius:12, border:"1px solid rgba(255,255,255,.08)", background:"var(--aa-card)", color:"var(--aa-text2)", fontSize:13, fontWeight:600, cursor:"pointer", fontFamily:"inherit", marginBottom:8 }}>
-            {editCfg ? "Close Config" : (cfg?.sid ? "Edit Sheets Configuration" : "Set Up Google Sheets")}
-          </button>
-          {editCfg && (
-            <Card style={{ border:"1px solid var(--aa-border2)", marginBottom:8 }}>
-              {[["sid","Spreadsheet ID"],["ak","API Key (AIzaSy...)"]].map(([k,ph]) => (
-                <input key={k} placeholder={ph} value={form[k]} onChange={e=>setForm(f=>({...f,[k]:e.target.value}))}
-                  style={{ width:"100%", padding:"10px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:9, color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none", marginBottom:8 }}
-                />
-              ))}
-              <textarea placeholder={"Service Account JSON\n{\"type\":\"service_account\",\"project_id\":\"...\", ...}"} value={form.sa} onChange={e=>setForm(f=>({...f,sa:e.target.value}))}
-                rows={4}
-                style={{ width:"100%", padding:"10px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:9, color:"var(--aa-text)", fontFamily:"monospace", fontSize:11, outline:"none", marginBottom:8, resize:"vertical", boxSizing:"border-box" }}
-              />
-              <button onClick={() => { onSaveCfg({ ...cfg, ...form, sheetSyncEnabled: true }); setEditCfg(false); }} style={{ width:"100%", padding:12, borderRadius:11, border:"none", cursor:"pointer", fontSize:13, fontWeight:700, color:"#000", background:"var(--aa-acc-earn)", fontFamily:"inherit" }}>Save &amp; Enable Sync</button>
-            </Card>
-          )}
-          {cfg?.sid && (
-            <button onClick={onSyncSheet} disabled={sheetLoading} style={{ width:"100%", padding:11, borderRadius:12, border:"1px solid var(--aa-border2)", background:"var(--aa-bg2)", color: sheetLoading ? "var(--aa-text4)" : "var(--aa-acc-earn)", fontSize:13, fontWeight:600, cursor: sheetLoading ? "default" : "pointer", fontFamily:"inherit", marginBottom:8 }}>
-              {sheetLoading ? "Loading from Sheet…" : "↓ Pull latest from Sheet"}
-            </button>
-          )}
-        </>
-      )}
-
       <SLabel>Currency</SLabel>
       {/* Base currency — country selector */}
       <Card style={{ marginBottom:8 }}>
@@ -1859,6 +1847,41 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet
         </div>
       </Card>
 
+      <SLabel>Security</SLabel>
+      <Card style={{ padding:"4px 14px", marginBottom:8 }}>
+        {bioAvail ? (
+          <SettingRow
+            label="Biometric unlock"
+            sub={bioEnabled ? "Face ID / Touch ID enabled — active on lock screen" : "Unlock with Face ID or fingerprint"}
+            right={
+              <Toggle on={bioEnabled} onClick={async () => {
+                if (bioEnabled) {
+                  await Preferences.remove({ key: BIO_CRED_KEY });
+                  setBioEnabled(false);
+                  showToast("Biometric unlock disabled");
+                } else {
+                  try {
+                    await registerBiometric(user);
+                    setBioEnabled(true);
+                    showToast("Biometric unlock enabled ✓");
+                  } catch(e) {
+                    showToast(e?.message?.includes("cancel") ? "Cancelled" : "Setup failed — ensure Face ID / Touch ID is configured on this device");
+                  }
+                }
+              }} />
+            }
+          />
+        ) : (
+          <SettingRow
+            label="Biometric unlock"
+            sub={Capacitor.isNativePlatform()
+              ? "Not available on this device"
+              : "Not available — requires Touch ID / Face ID or Windows Hello on HTTPS"}
+            right={null}
+          />
+        )}
+      </Card>
+
       <SLabel>Data</SLabel>
       <Card style={{ padding:"4px 14px" }}>
         <SettingRow label="Clear all local data" sub="Cannot be undone" right={
@@ -1866,24 +1889,8 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet
         } />
       </Card>
 
-      {cfg?.sid && cfg?.sheetSyncEnabled !== false && (
-        <>
-          <SLabel>Share with a partner</SLabel>
-          <Card style={{ border:"1px solid var(--aa-border2)" }}>
-            <div style={{ fontSize:12, color:"var(--aa-text2)", lineHeight:1.8 }}>
-              ✅ Sheets connected!<br />
-              <strong style={{ color:"var(--aa-text)" }}>For your partner:</strong><br />
-              1. Open this same app URL<br />
-              2. Tap ⚙️ → Set Up Google Sheets<br />
-              3. Enter the same Sheet ID &amp; API Key<br />
-              4. Both share the same live data
-            </div>
-          </Card>
-        </>
-      )}
-
       <div style={{ textAlign:"center", padding:"20px 0 8px", color:"var(--aa-text4)", fontSize:11 }}>
-        FINIO · v{APP_VERSION}
+        ZyncFin · v{APP_VERSION}
       </div>
     </div>
   );
@@ -1999,27 +2006,37 @@ function AddCatModal({ sec, onAdd, onClose }) {
 }
 
 // ─── SESSION HELPERS ─────────────────────────────────────────────────────────
-const getSession = () => { try { return JSON.parse(localStorage.getItem(SESSION_KEY)); } catch { return null; } };
-const saveSession = (patch) => { try { const s = getSession() || {}; localStorage.setItem(SESSION_KEY, JSON.stringify({ ...s, ...patch })); } catch {} };
-const clearSession = () => { try { localStorage.removeItem(SESSION_KEY); } catch {} };
+// Stored in Capacitor Preferences (native Keychain/Keystore) instead of localStorage
+const getSession = async () => {
+  try { const { value } = await Preferences.get({ key: SESSION_KEY }); return value ? JSON.parse(value) : null; } catch { return null; }
+};
+const saveSession = async (patch) => {
+  try {
+    const { value } = await Preferences.get({ key: SESSION_KEY });
+    const s = value ? JSON.parse(value) : {};
+    await Preferences.set({ key: SESSION_KEY, value: JSON.stringify({ ...s, ...patch }) });
+  } catch {}
+};
+const clearSession = async () => { try { await Preferences.remove({ key: SESSION_KEY }); } catch {} };
 
 async function registerBiometric(userId) {
   const challenge = crypto.getRandomValues(new Uint8Array(32));
   const cred = await navigator.credentials.create({
     publicKey: {
       challenge,
-      rp: { name:"FINIO", id: location.hostname },
+      rp: { name:"ZyncFin", id: location.hostname },
       user: { id: new TextEncoder().encode(userId), name: userId, displayName: userId },
       pubKeyCredParams: [{ type:"public-key", alg:-7 }, { type:"public-key", alg:-257 }],
       authenticatorSelection: { authenticatorAttachment:"platform", userVerification:"required", residentKey:"preferred" },
       timeout: 60000,
     }
   });
-  localStorage.setItem(BIO_CRED_KEY, JSON.stringify({ credId: Array.from(new Uint8Array(cred.rawId)), userId }));
+  await Preferences.set({ key: BIO_CRED_KEY, value: JSON.stringify({ credId: Array.from(new Uint8Array(cred.rawId)), userId }) });
 }
 
 async function authenticateBiometric() {
-  const stored = JSON.parse(localStorage.getItem(BIO_CRED_KEY) || "null");
+  const { value } = await Preferences.get({ key: BIO_CRED_KEY });
+  const stored = value ? JSON.parse(value) : null;
   if (!stored?.credId) throw new Error("No credential stored");
   const challenge = crypto.getRandomValues(new Uint8Array(32));
   await navigator.credentials.get({
@@ -2033,372 +2050,22 @@ async function authenticateBiometric() {
   return stored.userId; // the email address
 }
 
-// ─── GOOGLE SHEETS SYNC ──────────────────────────────────────────────────────
-
-async function getServiceAccountToken(saJson) {
-  const sa = JSON.parse(saJson);
-  const now = Math.floor(Date.now() / 1000);
-  const b64url = obj => btoa(JSON.stringify(obj)).replace(/=+$/,"").replace(/\+/g,"-").replace(/\//g,"_");
-  const sigInput = `${b64url({ alg:"RS256", typ:"JWT" })}.${b64url({
-    iss: sa.client_email,
-    scope: "https://www.googleapis.com/auth/spreadsheets",
-    aud: "https://oauth2.googleapis.com/token",
-    iat: now, exp: now + 3600,
-  })}`;
-  const pem = sa.private_key.replace(/-----[^-]+-----/g,"").replace(/\s/g,"");
-  const keyData = Uint8Array.from(atob(pem), c => c.charCodeAt(0));
-  const key = await crypto.subtle.importKey("pkcs8", keyData, { name:"RSASSA-PKCS1-v1_5", hash:"SHA-256" }, false, ["sign"]);
-  const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(sigInput));
-  const sigB64 = btoa(String.fromCharCode(...new Uint8Array(sig))).replace(/=+$/,"").replace(/\+/g,"-").replace(/\//g,"_");
-  const res = await fetch("https://oauth2.googleapis.com/token", {
-    method:"POST", headers:{"Content-Type":"application/x-www-form-urlencoded"},
-    body:`grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=${sigInput}.${sigB64}`,
-  });
-  const j = await res.json();
-  if (!j.access_token) throw new Error("Token failed: " + JSON.stringify(j));
-  return j.access_token;
-}
-
-// New sheet layout: one tab per year, categories as rows, months as columns
-// Row 1 header: Section | Category | Jan | Feb | ... | Dec
-// Rows 2..N: one fixed row per category (earn → exp → inv order) + custom cats appended
-const ALL_CATS = [
-  ...DCATS.earn.map(c => ({ sec:"earn", ...c })),
-  ...DCATS.exp.map(c  => ({ sec:"exp",  ...c })),
-  ...DCATS.inv.map(c  => ({ sec:"inv",  ...c })),
-];
-
-// Build full ordered cat list: defaults first, then any custom cats not in defaults
-function buildAllCats(cats) {
-  const defaultKeys = new Set(ALL_CATS.map(c => c.k));
-  const custom = [];
-  ["earn","exp","inv"].forEach(sec => {
-    (cats[sec] || []).filter(c => !defaultKeys.has(c.k)).forEach(c => custom.push({ sec, ...c }));
-  });
-  return [...ALL_CATS, ...custom];
-}
-
-// 1-based sheet row for a sec+key (row 1 = header, row 2 = first cat)
-function catRowNum(sec, k, cats) {
-  const list = cats ? buildAllCats(cats) : ALL_CATS;
-  const idx = list.findIndex(c => c.sec === sec && c.k === k);
-  return idx === -1 ? null : idx + 2;
-}
-
-// Column letter for month index (0=Jan → C, 11=Dec → N)
-// A=Section, B=Category, C..N = Jan..Dec
-function moColLetter(mo) {
-  return String.fromCharCode(65 + mo + 2);
-}
-
-// Ensure a per-year tab exists with the pivoted skeleton layout.
-// Returns a rowMap: { [categoryKey]: 1-based-row-number } built from the ACTUAL sheet B column
-// so writeSheetCell always writes to the correct row regardless of how the sheet was set up.
-async function ensureYearTab(sid, token, yr, cats) {
-  const authHdr = { Authorization:`Bearer ${token}` };
-  const jsonHdr = { ...authHdr, "Content-Type":"application/json" };
-
-  const metaJ = await (await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sid}`, { headers:authHdr })).json();
-  if (metaJ.error) throw new Error(JSON.stringify(metaJ.error));
-
-  const exists = (metaJ.sheets || []).some(s => s.properties.title === String(yr));
-  if (!exists) {
-    const crJ = await (await fetch(
-      `https://sheets.googleapis.com/v4/spreadsheets/${sid}:batchUpdate`,
-      { method:"POST", headers:jsonHdr, body: JSON.stringify({ requests:[{ addSheet:{ properties:{ title:String(yr) } } }] }) }
-    )).json();
-    if (crJ.error) throw new Error(JSON.stringify(crJ.error));
-  }
-
-  // Read B column to see what keys are already in the sheet
-  const bJ = await (await fetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/${encodeURIComponent(`${yr}!B:B`)}`,
-    { headers:authHdr }
-  )).json();
-  const existingKeys = new Set((bJ.values || []).flat().filter(Boolean));
-
-  if (!existingKeys.has("Category")) {
-    // Fresh sheet — write the user's actual cats only
-    const allCats = cats ? buildAllCats(cats) : ALL_CATS;
-    const rows = [
-      ["Section", "Category", ...MONTHS],
-      ...allCats.map(c => [c.sec, c.k, ...Array(12).fill("")]),
-    ];
-    const updJ = await (await fetch(
-      `https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/${encodeURIComponent(`${yr}!A1:N${rows.length}`)}?valueInputOption=RAW`,
-      { method:"PUT", headers:jsonHdr, body: JSON.stringify({ values: rows }) }
-    )).json();
-    if (updJ.error) throw new Error("Layout write failed: " + JSON.stringify(updJ.error));
-  } else {
-    // Existing sheet — append only missing cats; never re-order existing rows
-    const allCats = cats ? buildAllCats(cats) : ALL_CATS;
-    const missing = allCats.filter(c => !existingKeys.has(c.k));
-    if (missing.length > 0) {
-      const appendJ = await (await fetch(
-        `https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/${encodeURIComponent(`${yr}!A:N`)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
-        { method:"POST", headers:jsonHdr, body: JSON.stringify({ values: missing.map(c => [c.sec, c.k, ...Array(12).fill("")]) }) }
-      )).json();
-      if (appendJ.error) throw new Error("Append rows failed: " + JSON.stringify(appendJ.error));
-    }
-  }
-
-  // Re-read B column to build the definitive rowMap from the ACTUAL sheet state.
-  // Row 1 = header, data rows start at row 2 (array index 1 in flat values).
-  const bJ2 = await (await fetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/${encodeURIComponent(`${yr}!B:B`)}`,
-    { headers:authHdr }
-  )).json();
-  const rowMap = {};
-  (bJ2.values || []).flat().forEach((key, idx) => {
-    if (key && key !== "Category") rowMap[key] = idx + 1; // 1-based sheet row
-  });
-  return rowMap;
-}
-
-// Write a single cell in the per-year pivoted tab.
-// rowMap is the return value of ensureYearTab — the actual row number for each category key.
-async function writeSheetCell(sid, token, yr, mo, k, v, rowMap) {
-  const rowNum = rowMap[k];
-  if (!rowNum) throw new Error(`Category "${k}" not found in sheet rowMap`);
-  const cell = encodeURIComponent(`${yr}!${moColLetter(mo)}${rowNum}`);
-  const j = await (await fetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/${cell}?valueInputOption=RAW`,
-    { method:"PUT", headers:{ Authorization:`Bearer ${token}`, "Content-Type":"application/json" },
-      body: JSON.stringify({ values:[[String(v)]] }) }
-  )).json();
-  if (j.error) throw new Error(JSON.stringify(j.error));
-}
-// ─── NOTIFICATIONS SHEET SYNC ────────────────────────────────────────────────
-const NOTIFY_TAB = "aa_notifications"; // Columns: A=ISO timestamp, B=from name, C=message
-
-// Append a notification row; auto-creates the tab on first use
-async function appendNotification(sid, token, from, msg) {
-  const range   = encodeURIComponent(`${NOTIFY_TAB}!A:C`);
-  const hdrs    = { Authorization:`Bearer ${token}`, "Content-Type":"application/json" };
-  const payload = JSON.stringify({ values:[[new Date().toISOString(), from, msg]] });
-  const url     = `https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/${range}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`;
-
-  let j = await (await fetch(url, { method:"POST", headers:hdrs, body:payload })).json();
-  if (j.error) {
-    // Tab doesn't exist yet — create it then retry once
-    await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sid}:batchUpdate`, {
-      method:"POST", headers:hdrs,
-      body: JSON.stringify({ requests:[{ addSheet:{ properties:{ title:NOTIFY_TAB } } }] }),
-    });
-    j = await (await fetch(url, { method:"POST", headers:hdrs, body:payload })).json();
-    if (j.error) throw new Error(JSON.stringify(j.error));
-  }
-}
-
-// Return all notification rows [[ts, from, msg], ...]
-async function fetchNotifications(sid, token) {
-  const res = await fetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/${encodeURIComponent(`${NOTIFY_TAB}!A:C`)}`,
-    { headers:{ Authorization:`Bearer ${token}` } }
-  );
-  const j = await res.json();
-  if (j.error) return []; // Tab not created yet
-  return (j.values || []).filter(r => r.length >= 3);
-}
-
-// ─── PORTFOLIO SHEET SYNC ────────────────────────────────────────────────────
-const PORT_TAB = "portfolio_data";
-const PORT_HEADER = ["Name","Currency","Units","AvgBuy","CurPrice","MarketValueCAD","BuyCostCAD","ProfitCAD","PctReturn","Ticker","Market"];
-
-// Exchange → Yahoo Finance ticker suffix
-const MARKET_SUFFIX = {
-  TSE:".TO", TSX:".TO", TSXV:".V", NEO:".NEO",
-  NYSE:"", NASDAQ:"", AMEX:"", NYSEARCA:"",
-  NSE:".NS", BSE:".BO",
-  LSE:".L", ASX:".AX", HKG:".HK", FRA:".F",
-};
-
-function getYahooSymbol(p) {
-  if (!p.ticker) return null;
-  const suffix = MARKET_SUFFIX[(p.market || "").toUpperCase()];
-  if (suffix === undefined) return p.ticker.toUpperCase(); // unknown market, use as-is
-  return p.ticker.toUpperCase() + suffix;
-}
-
-const LIVE_PX_KEY = "aaFamLivePx";
-// Weekday: 09:35, 13:00, 16:00 — Weekend: 09:35 only (markets closed)
-const LIVE_FETCH_HOURS_WEEKDAY = [9.583, 13, 16];
-const LIVE_FETCH_HOURS_WEEKEND = [9.583];
-
-async function fetchYahooPrice(symbol) {
-  const timeout = ms => new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms));
-  const tryParse = async (promise) => {
-    try {
-      const r = await promise;
-      if (!r.ok) return null;
-      const j = await r.json();
-      return j.chart?.result?.[0]?.meta?.regularMarketPrice
-          || j.quoteResponse?.result?.[0]?.regularMarketPrice
-          || null;
-    } catch { return null; }
-  };
-  const sym = encodeURIComponent(symbol);
-
-  // 1. Direct: query1 v8 chart
-  let p = await tryParse(Promise.race([
-    fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${sym}?interval=1d&range=1d&includePrePost=false`),
-    timeout(6000),
-  ]));
-  if (p) return p;
-
-  // 2. Direct: query2 v8 chart
-  p = await tryParse(Promise.race([
-    fetch(`https://query2.finance.yahoo.com/v8/finance/chart/${sym}?interval=1d&range=1d&includePrePost=false`),
-    timeout(6000),
-  ]));
-  if (p) return p;
-
-  // 3. CORS proxy fallback (handles PWA standalone CORS blocks)
-  const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://query1.finance.yahoo.com/v8/finance/chart/${symbol}?interval=1d&range=1d`)}`;
-  p = await tryParse(Promise.race([fetch(proxyUrl), timeout(10000)]));
-  if (p) return p;
-
-  return null;
-}
-
-// Write full portfolio list to the portfolio_data tab (clear + overwrite)
-async function writePortfolioToSheet(sid, token, port) {
-  // Ensure tab exists
-  const meta = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sid}`,
-    { headers:{ Authorization:`Bearer ${token}` } });
-  const metaJ = await meta.json();
-  if (metaJ.error) throw new Error(JSON.stringify(metaJ.error));
-  const exists = (metaJ.sheets || []).some(s => s.properties.title === PORT_TAB);
-  if (!exists) {
-    await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sid}:batchUpdate`, {
-      method:"POST", headers:{ Authorization:`Bearer ${token}`, "Content-Type":"application/json" },
-      body: JSON.stringify({ requests:[{ addSheet:{ properties:{ title:PORT_TAB } } }] })
-    });
-  }
-  // Clear then write
-  await fetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/${encodeURIComponent(PORT_TAB)}:clear`,
-    { method:"POST", headers:{ Authorization:`Bearer ${token}`, "Content-Type":"application/json" } }
-  );
-  const rows = [PORT_HEADER, ...port.map(p => [
-    p.name, p.cur, p.pos, p.avg, p.price, p.mvCAD, p.buyCAD, p.profit, p.pct, p.ticker||'', p.market||''
-  ])];
-  const range = encodeURIComponent(`${PORT_TAB}!A1:K${rows.length}`);
-  const res = await fetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/${range}?valueInputOption=RAW`,
-    { method:"PUT", headers:{ Authorization:`Bearer ${token}`, "Content-Type":"application/json" },
-      body: JSON.stringify({ values: rows }) }
-  );
-  const j = await res.json();
-  if (j.error) throw new Error(JSON.stringify(j.error));
-}
-
-// Read all year tabs from the sheet and return structured data: { data: { [yr]: { [mo]: { [sec]: { [k]: val } } } } }
-async function fetchSheetData(sid, token) {
-  const authHdr = { Authorization:`Bearer ${token}` };
-  const metaJ = await (await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sid}`, { headers:authHdr })).json();
-  if (metaJ.error) throw new Error(JSON.stringify(metaJ.error));
-
-  const yearTabs = (metaJ.sheets || [])
-    .map(s => s.properties.title)
-    .filter(t => /^\d{4}$/.test(t))
-    .map(Number);
-
-  const data = {};
-  await Promise.all(yearTabs.map(async yr => {
-    const rangeJ = await (await fetch(
-      `https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/${encodeURIComponent(`${yr}!A:N`)}`,
-      { headers:authHdr }
-    )).json();
-    if (rangeJ.error) return;
-    const rows = rangeJ.values || [];
-    if (rows.length < 2) return;
-    data[yr] = {};
-    for (let m = 0; m < 12; m++) data[yr][m] = { earn:{}, exp:{}, inv:{} };
-    for (let ri = 1; ri < rows.length; ri++) {
-      const row = rows[ri];
-      const sec = row[0]; const k = row[1];
-      if (!sec || !k || k === "Category") continue;
-      for (let m = 0; m < 12; m++) {
-        const val = row[m + 2];
-        if (val && !isNaN(parseFloat(val))) {
-          if (!data[yr][m][sec]) data[yr][m][sec] = {};
-          data[yr][m][sec][k] = val;
-        }
-      }
-    }
-  }));
-  return { data };
-}
-
-// Read portfolio_data tab and return array of holdings (null if tab missing)
-async function fetchPortfolioFromSheet(sid, token) {
-  const res = await fetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/${encodeURIComponent(PORT_TAB)}`,
-    { headers:{ Authorization:`Bearer ${token}` } }
-  );
-  const j = await res.json();
-  if (j.error) return null;
-  const rows = j.values || [];
-  if (rows.length < 2) return [];
-  return rows.slice(1)
-    .map(r => ({
-      name:   r[0] || "",
-      cur:    r[1] || "CAD",
-      pos:    parseFloat(r[2]) || 0,
-      avg:    parseFloat(r[3]) || 0,
-      price:  parseFloat(r[4]) || 0,
-      mvCAD:  parseFloat(r[5]) || 0,
-      buyCAD: parseFloat(r[6]) || 0,
-      profit: parseFloat(r[7]) || 0,
-      pct:    parseFloat(r[8]) || 0,
-      ticker: r[9] || "",
-      market: r[10] || "",
-    }))
-    .filter(h => h.name);
-}
-
 // ─── ROOT APP ─────────────────────────────────────────────────────────────────
 export default function App() {
-  const [screen, setScreen] = useState(() => {
-    const s = getSession();
-    if (!s?.user) return "login";
-    const idle = Date.now() - (s.lastActive || 0);
-    if (idle > INACTIVITY_MS) { clearSession(); return "login"; }
-    if (idle < 2 * 60 * 1000) return "app";   // active within last 2 min → skip lock
-    return "lock";
-  });
-  const [user, setUser] = useState(() => getSession()?.user || "");
+  const [screen, setScreen] = useState("loading");
+  const [user, setUser] = useState("");
   const [tab,    setTab]    = useState("home");
   const [yr,     setYr]     = useState(NOW.getFullYear());
   const [mo,     setMo]     = useState(NOW.getMonth());
-  const [data,   setData]   = useState(() => ls.get(SK) || {});
-  const [cats,   setCats]   = useState(() => {
-    const saved = ls.get(CATK);
-    if (!saved) return { earn:[...DCATS.earn], exp:[...DCATS.exp], inv:[...DCATS.inv] };
-    // Always apply lim from DCATS so code-level limit changes are never stuck in localStorage
-    const limMap = Object.fromEntries([...DCATS.earn,...DCATS.exp,...DCATS.inv].map(c => [c.k, c.lim]));
-    const fix = arr => arr.map(c => ({ ...c, lim: limMap[c.k] !== undefined ? limMap[c.k] : c.lim }));
-    return { earn: fix(saved.earn || DCATS.earn), exp: fix(saved.exp || DCATS.exp), inv: fix(saved.inv || DCATS.inv) };
-  });
-  const [port,   setPort]   = useState(() => ls.get(PK)  || []);
-  const [livePrices, setLivePrices] = useState(() => ls.get(LIVE_PX_KEY) || {});
+  const [data,   setData]   = useState({});
+  const [cats,   setCats]   = useState({ earn:[...DCATS.earn], exp:[...DCATS.exp], inv:[...DCATS.inv] });
+  const [port,   setPort]   = useState([]);
+  const [livePrices, setLivePrices] = useState({});
   const [liveLoading, setLiveLoading] = useState(false);
-  const [liveFetchTs, setLiveFetchTs] = useState(() => ls.get(LIVE_PX_KEY)?._ts || null);
+  const [liveFetchTs, setLiveFetchTs] = useState(null);
   const isFetchingRef = useRef(false);
-  const [lims,   setLims]   = useState(() => ls.get(LIMK) || {});
-  const [cfg,    setCfg]    = useState(() => {
-    const s = getSession();
-    const email = s?.user;
-    if (email) {
-      const perUser = ls.get(CK_USER(email));
-      if (perUser) return { ...DEFAULT_CFG, ...perUser };
-      // No per-user cfg yet; migrate from shared key for existing users
-      const shared = ls.get(CK);
-      return shared ? { ...DEFAULT_CFG, ...shared } : DEFAULT_CFG;
-    }
-    return ls.get(CK) || DEFAULT_CFG;
-  });
+  const [lims,   setLims]   = useState({});
+  const [cfg,    setCfg]    = useState(DEFAULT_CFG);
   const [cadInr, setCadInr] = useState(() => {
     const c = ls.get(FXK);
     const today = new Date().toISOString().slice(0, 10);
@@ -2407,19 +2074,43 @@ export default function App() {
   const [showInr,setShowInr]= useState(true);
   const [toastMsg,setToast] = useState("");
   const [addCatSec, setAddCatSec] = useState(null);
-  const [sheetLoading, setSheetLoading] = useState(false);
   const [theme, setTheme] = useState(() => ls.get(THEME_K) || 'system');
   const [insight, setInsight] = useState(null);
   const [showUpdate, setShowUpdate] = useState(false);
 
-  // persist
-  useEffect(() => { ls.set(SK, data); }, [data]);
-  useEffect(() => { ls.set(CATK, cats); }, [cats]);
-  useEffect(() => { ls.set(PK, port); }, [port]);
-  useEffect(() => { ls.set(LIMK, lims); }, [lims]);
-  useEffect(() => { if (cfg && user) { ls.set(CK_USER(user), cfg); ls.set(CK, cfg); } else if (cfg) { ls.set(CK, cfg); } }, [cfg, user]);
+  // persist — all keyed per user so multiple users on the same device stay isolated
+  useEffect(() => { if (user) ls.set(SK_USER(user), data); }, [data, user]);
+  useEffect(() => { if (user) ls.set(CATK_USER(user), cats); }, [cats, user]);
+  useEffect(() => { if (user) ls.set(PK_USER(user), port); }, [port, user]);
+  useEffect(() => { if (user) ls.set(LIMK_USER(user), lims); }, [lims, user]);
+  useEffect(() => { if (user) ls.set(CK_USER(user), cfg); }, [cfg, user]);
+
+  // Boot: async session load from Preferences + native shell init
+  useEffect(() => {
+    async function boot() {
+      try {
+        if (Capacitor.isNativePlatform()) {
+          SplashScreen.hide({ fadeOutDuration: 300 });
+        }
+        const s = await getSession();
+        if (!s?.user) { setScreen("login"); return; }
+        const idle = Date.now() - (s.lastActive || 0);
+        if (idle > INACTIVITY_MS) { await clearSession(); setScreen("login"); return; }
+        const email = s.user;
+        setUser(email);
+        loadUserData(email);
+        Preferences.set({ key: LAST_EMAIL_KEY, value: email });
+        setScreen(idle < 2 * 60 * 1000 ? "app" : "lock");
+      } catch (e) {
+        console.error("Boot error:", e);
+        setScreen("login");
+      }
+    }
+    boot();
+  }, []); // eslint-disable-line
 
   // Inject CSS variables for current theme (resolves 'system' via matchMedia)
+  // Also syncs the native status bar style on iOS/Android
   useEffect(() => {
     function applyTheme(t) {
       const resolved = t === 'system'
@@ -2428,6 +2119,10 @@ export default function App() {
       let el = document.getElementById('aa-theme');
       if (!el) { el = document.createElement('style'); el.id = 'aa-theme'; document.head.appendChild(el); }
       el.textContent = THEME_CSS[resolved];
+      if (Capacitor.isNativePlatform()) {
+        StatusBar.setStyle({ style: resolved === 'dark' ? Style.Dark : Style.Light }).catch(() => {});
+        StatusBar.setBackgroundColor({ color: resolved === 'dark' ? '#000000' : '#ffffff' }).catch(() => {});
+      }
     }
     applyTheme(theme);
     ls.set(THEME_K, theme);
@@ -2448,7 +2143,6 @@ export default function App() {
     let timer;
     function bump() {
       clearTimeout(timer);
-      const s = getSession();
       saveSession({ lastActive: Date.now() });
       timer = setTimeout(() => setScreen("lock"), INACTIVITY_MS);
     }
@@ -2470,76 +2164,6 @@ export default function App() {
     return () => document.removeEventListener("visibilitychange", onVis);
   }, [screen]);
 
-  // Auto-load from sheet on login (only when sync is enabled)
-  useEffect(() => {
-    if (screen === "app" && cfg?.sid && cfg?.sa && cfg?.sheetSyncEnabled !== false) loadFromSheet();
-  }, [screen]); // eslint-disable-line
-
-  // ── Cross-device notifications ──────────────────────────────────────────────
-  // Tracks the ISO timestamp of the last notification we've already shown.
-  // null = first check this session → mark everything as seen without alerting.
-  const lastNotifTs = useRef(null);
-
-  // Request browser notification permission once the user is in the app
-  useEffect(() => {
-    if (screen !== "app") return;
-    if (typeof Notification !== "undefined" && Notification.permission === "default") {
-      Notification.requestPermission().catch(() => {});
-    }
-  }, [screen]);
-
-  // Poll for new notifications from the other user
-  useEffect(() => {
-    if (screen !== "app" || !cfg?.sid || !cfg?.sa || cfg?.sheetSyncEnabled === false) return;
-
-    const myName = cfg?.displayName || user.split("@")[0];
-
-    async function checkNotifs() {
-      try {
-        const tok  = await getServiceAccountToken(cfg.sa);
-        const rows = await fetchNotifications(cfg.sid, tok);
-        if (!rows.length) return;
-
-        if (lastNotifTs.current === null) {
-          // First check — silently mark all existing as seen
-          lastNotifTs.current = rows[rows.length - 1][0];
-          return;
-        }
-
-        // Only rows newer than last seen AND from the other user
-        const fresh = rows.filter(r => r[0] > lastNotifTs.current && r[1] !== myName);
-        if (!fresh.length) return;
-
-        lastNotifTs.current = fresh[fresh.length - 1][0];
-
-        fresh.forEach(r => {
-          const text = `${r[1]} ${r[2]}`;
-          showToast(`🔔 ${text}`);
-          if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-            new Notification("AA Finance", { body: text, icon: "/icon-192.png", tag: "aa-notif" });
-          }
-        });
-      } catch(e) {
-        // Silently swallow — notifications are best-effort
-        console.warn("Notif check failed:", e);
-      }
-    }
-
-    // Check whenever the app comes back into view (e.g. wife opens app)
-    function onVisible() { if (!document.hidden) checkNotifs(); }
-    document.addEventListener("visibilitychange", onVisible);
-
-    // Also poll every 2 minutes while active
-    const interval = setInterval(checkNotifs, 2 * 60 * 1000);
-
-    // Run immediately on mount / when cfg changes
-    checkNotifs();
-
-    return () => {
-      document.removeEventListener("visibilitychange", onVisible);
-      clearInterval(interval);
-    };
-  }, [screen, cfg, user]); // eslint-disable-line
 
   // FX — fetch once per day, cache in localStorage
   useEffect(() => { fetchFX(); }, []); // eslint-disable-line
@@ -2604,68 +2228,55 @@ export default function App() {
 
   function showToast(msg) { setToast(msg); setTimeout(() => setToast(""), 2400); }
 
-  async function loadFromSheet() {
-    if (!cfg?.sid || !cfg?.sa) return;
-    setSheetLoading(true);
-    try {
-      const token = await getServiceAccountToken(cfg.sa);
-      await ensureYearTab(cfg.sid, token, yr);
-      const [{ data: sheetData }, portData] = await Promise.all([
-        fetchSheetData(cfg.sid, token),
-        fetchPortfolioFromSheet(cfg.sid, token),
-      ]);
-      if (Object.keys(sheetData).length > 0) {
-        setData(sheetData);
-        ls.set(SK, sheetData);
-      }
-      if (portData && portData.length > 0) {
-        setPort(portData);
-        ls.set(PK, portData);
-      }
-      showToast("Sheet loaded ✓");
-    } catch(e) {
-      console.error("Sheet load failed:", e);
-      showToast("Sheet load failed ✗");
+  function loadUserData(email) {
+    // cfg
+    const savedCfg = ls.get(CK_USER(email)) || ls.get(CK);
+    setCfg(savedCfg ? { ...DEFAULT_CFG, ...savedCfg } : DEFAULT_CFG);
+    ls.set(CK_USER(email), savedCfg || DEFAULT_CFG);
+
+    // data
+    setData(ls.get(SK_USER(email)) || {});
+
+    // cats — apply lim overrides from DCATS so limits never get stuck
+    const savedCats = ls.get(CATK_USER(email));
+    if (savedCats) {
+      const limMap = Object.fromEntries([...DCATS.earn,...DCATS.exp,...DCATS.inv].map(c => [c.k, c.lim]));
+      const fix = arr => arr.map(c => ({ ...c, lim: limMap[c.k] !== undefined ? limMap[c.k] : c.lim }));
+      setCats({ earn: fix(savedCats.earn || DCATS.earn), exp: fix(savedCats.exp || DCATS.exp), inv: fix(savedCats.inv || DCATS.inv) });
+    } else {
+      setCats({ earn:[...DCATS.earn], exp:[...DCATS.exp], inv:[...DCATS.inv] });
     }
-    setSheetLoading(false);
+
+    // portfolio, limits, live prices
+    setPort(ls.get(PK_USER(email)) || []);
+    setLims(ls.get(LIMK_USER(email)) || {});
+    const px = ls.get(LIVE_PX_KEY);
+    setLivePrices(px || {});
+    setLiveFetchTs(px?._ts || null);
   }
 
   function handleLogin(email) {
-    // Load the correct user's cfg — per-user key if it exists, else migrate from shared key
-    const existingUserCfg = ls.get(CK_USER(email));
-    if (existingUserCfg) {
-      setCfg({ ...DEFAULT_CFG, ...existingUserCfg });
-    } else {
-      const isReturning = !!ls.get(`aaFamOnb_${email}`);
-      if (isReturning) {
-        // Migrate: existing user was using the shared key
-        const shared = ls.get(CK);
-        const migrated = shared ? { ...DEFAULT_CFG, ...shared } : DEFAULT_CFG;
-        setCfg(migrated);
-        ls.set(CK_USER(email), migrated); // pin to per-user key
-      } else {
-        setCfg(DEFAULT_CFG);
-      }
-    }
+    loadUserData(email);
     saveSession({ user: email, lastActive: Date.now() });
     setUser(email);
+    setTab("home");
     // New users go through onboarding first
     const onboarded = ls.get(`aaFamOnb_${email}`);
     if (!onboarded) {
       setScreen("onboard");
       return;
     }
-    localStorage.setItem(LAST_EMAIL_KEY, email);
+    Preferences.set({ key: LAST_EMAIL_KEY, value: email });
     if (ls.get(UPDATE_SEEN_KEY) !== APP_VERSION) setShowUpdate(true);
     setScreen("app");
   }
 
   function handleOnboardComplete(name, template, country) {
     const baseCur = COUNTRY_CURRENCIES[country] || "CAD";
-    setCfg(prev => ({ ...prev, displayName: name.trim() || prev?.displayName, baseCur, sheetSyncEnabled: false, sid:"", ak:"", sa:"" }));
+    setCfg(prev => ({ ...prev, displayName: name.trim() || prev?.displayName, baseCur }));
     setCats({ earn: template.earn, exp: template.exp, inv: template.inv });
     ls.set(`aaFamOnb_${user}`, true);
-    localStorage.setItem(LAST_EMAIL_KEY, user);
+    Preferences.set({ key: LAST_EMAIL_KEY, value: user });
     setScreen("app");
   }
 
@@ -2677,7 +2288,16 @@ export default function App() {
 
   function handleLogout() {
     clearSession();
+    // Reset all in-memory state so the next user starts clean
     setUser("");
+    setTab("home");
+    setData({});
+    setCats({ earn:[...DCATS.earn], exp:[...DCATS.exp], inv:[...DCATS.inv] });
+    setPort([]);
+    setLims({});
+    setCfg(DEFAULT_CFG);
+    setLivePrices({});
+    setLiveFetchTs(null);
     setScreen("login");
   }
 
@@ -2784,33 +2404,11 @@ export default function App() {
       return d;
     });
     showToast("Saved ✓");
-    if (cfg?.sid && cfg?.sa && cfg?.sheetSyncEnabled !== false) {
-      const myName  = cfg?.displayName || user.split("@")[0];
-      const catName = (cats[sec] || []).find(c => c.k === k)?.n || k;
-      const notifMsg = `updated ${MONTHS[mo]} ${catName}: ${fC(parseFloat(v) || 0)}`;
-      getServiceAccountToken(cfg.sa)
-        .then(tok => Promise.all([
-          ensureYearTab(cfg.sid, tok, yr, cats).then(rowMap => writeSheetCell(cfg.sid, tok, yr, mo, k, v, rowMap)),
-          appendNotification(cfg.sid, tok, myName, notifMsg),
-        ]))
-        .then(() => showToast("Synced ✓"))
-        .catch(e => { console.error("Sync failed:", e); showToast("Sync failed ✗"); });
-    }
   }
 
   function handleSetPort(newPort) {
     setPort(newPort);
     ls.set(PK, newPort);
-    if (cfg?.sid && cfg?.sa && cfg?.sheetSyncEnabled !== false) {
-      const myName = cfg?.displayName || user.split("@")[0];
-      getServiceAccountToken(cfg.sa)
-        .then(tok => Promise.all([
-          writePortfolioToSheet(cfg.sid, tok, newPort),
-          appendNotification(cfg.sid, tok, myName, "updated Portfolio"),
-        ]))
-        .then(() => showToast("Portfolio synced ✓"))
-        .catch(e => { console.error("Portfolio sync failed:", e); showToast("Portfolio sync failed ✗"); });
-    }
   }
 
   function handleAddCat(sec, cat) {
@@ -2891,13 +2489,14 @@ export default function App() {
     if (dx > 0 && idx > 0) setTab(swipeTabs[idx - 1]);
   }
 
+  if (screen === "loading") return <div style={{ display:"flex", alignItems:"center", justifyContent:"center", height:"100vh", background:"#07080f" }} />;
   if (screen === "login")  return <LoginScreen onLogin={handleLogin} />;
   if (screen === "lock")   return <LockScreen user={user} displayName={cfg?.displayName} onUnlock={handleUnlock} onLogout={handleLogout} />;
   if (screen === "onboard") return <OnboardingScreen user={user} onComplete={handleOnboardComplete} onSkip={() => { ls.set(`aaFamOnb_${user}`, true); setScreen("app"); }} />;
 
   return (
     <div style={S.app}>
-      {/* NAVBAR — single bar: [FINIO center] [FX|User] */}
+      {/* NAVBAR — single bar: [ZyncFin center] [FX|User] */}
       <div style={{ position:"relative", display:"flex", alignItems:"center", padding:"9px 14px", borderBottom:"1px solid var(--aa-border)", flexShrink:0, background:"var(--aa-bg)" }}>
 
         {/* Left: FX chip */}
@@ -2909,9 +2508,9 @@ export default function App() {
           )}
         </div>
 
-        {/* Center: FINIO brand — absolutely centered */}
+        {/* Center: ZyncFin brand — absolutely centered */}
         <div onClick={() => setTab("home")} style={{ position:"absolute", left:"50%", transform:"translateX(-50%)", textAlign:"center", cursor:"pointer", userSelect:"none" }}>
-          <div style={{ fontSize:20, fontWeight:900, letterSpacing:"2px", fontFamily:"'Inter',system-ui,sans-serif", color:"var(--aa-text)", textTransform:"uppercase" }}>FINIO</div>
+          <div style={{ fontSize:20, fontWeight:900, letterSpacing:"2px", fontFamily:"'Inter',system-ui,sans-serif", color:"var(--aa-text)", textTransform:"uppercase" }}>ZyncFin</div>
           <div style={{ fontSize:9, color:"var(--aa-text3)", letterSpacing:.5, marginTop:-1 }}>{(cfg?.displayName||user.split("@")[0])}'s Finances</div>
         </div>
 
@@ -2950,14 +2549,13 @@ export default function App() {
         {tab === "settings" && <SettingsTab cfg={cfg} cadInr={cadInr} showInr={showInr}
           onToggleInr={() => setShowInr(v => !v)}
           onSaveCfg={f => { setCfg(f); showToast("Config saved ✓"); }}
-          onSyncSheet={loadFromSheet}
-          sheetLoading={sheetLoading}
           onLogout={() => { if (confirm("Sign out?")) handleLogout(); }}
-          onClear={() => { if (confirm("Delete ALL local data?")) { [SK,CATK,PK].forEach(k=>ls.del(k)); setData({}); setCats({ earn:[...DCATS.earn], exp:[...DCATS.exp], inv:[...DCATS.inv] }); setPort([]); showToast("Data cleared"); } }}
+          onClear={() => { if (confirm("Delete ALL local data?")) { setData({}); setCats({ earn:[...DCATS.earn], exp:[...DCATS.exp], inv:[...DCATS.inv] }); setPort([]); setLims({}); showToast("Data cleared"); } }}
           user={user}
           theme={theme}
           onToggleTheme={t => setTheme(t)}
           onFetchFX={fetchFX}
+          showToast={showToast}
         />}
       </div>
 

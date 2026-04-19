@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ZyncFin</string>
+    <string name="title_activity_main">ZyncFin</string>
+    <string name="package_name">com.zyncfin.app</string>
+    <string name="custom_url_scheme">com.zyncfin.app</string>
+</resources>
