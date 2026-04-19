@@ -16,7 +16,7 @@ const CATK_USER = (email) => `aaFamCats6_${email}`;
 const PK_USER   = (email) => `aaFamPort6_${email}`;
 const LIMK_USER = (email) => `aaFamLims6_${email}`;
 const CK_USER   = (email) => `aaFamCfg6_${email}`;
-const APP_VERSION = "2026.04.19.1644";
+const APP_VERSION = "2026.04.19.1654";
 
 const THEME_CSS = {
   dark: `:root{
@@ -782,11 +782,12 @@ function LoginScreen({ onLogin }) {
         style={iStyle(false)} />
 
       <div style={{ position:"relative", width:"100%", marginBottom:10 }}>
-        <input type={showPwd ? "text" : "password"} placeholder="Password"
+        <input type="text" placeholder="Password"
           value={password}
           onChange={e => { setPassword(e.target.value); setErr(""); }}
           onKeyDown={e => { if (e.key === "Enter") handleContinue(); }}
           autoCapitalize="none" autoCorrect="off" autoComplete="current-password"
+          className={showPwd ? "" : "aa-pwd-mask"}
           style={{ ...iStyle(!!err), marginBottom:0, paddingRight:52 }}
         />
         <button onClick={() => setShowPwd(v => !v)}
@@ -1069,10 +1070,12 @@ function LockScreen({ user, displayName, onUnlock, onLogout }) {
       ) : (
         <div style={{ width:"100%" }}>
           <div style={{ position:"relative" }}>
-            <input type={showPwdChar ? "text" : "password"} placeholder="Password" value={pwd}
+            <input type="text" placeholder="Password" value={pwd}
               onChange={e => { setPwd(e.target.value); setPwdErr(""); }}
               onKeyDown={e => e.key === "Enter" && handlePwdUnlock()}
-              autoFocus style={{ ...iStyle, paddingRight:60 }} />
+              autoCapitalize="none" autoCorrect="off" autoComplete="current-password"
+              className={showPwdChar ? "" : "aa-pwd-mask"}
+              style={{ ...iStyle, paddingRight:60 }} />
             <button onClick={() => setShowPwdChar(v => !v)}
               style={{ position:"absolute", right:14, top:"50%", transform:"translateY(-50%)", background:"none", border:"none", cursor:"pointer", color:"var(--aa-text3)", fontSize:11, fontWeight:700, fontFamily:"inherit", marginTop:-4 }}>
               {showPwdChar ? "HIDE" : "SHOW"}
@@ -2141,9 +2144,11 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, o
               [newPwd, setNewPwd, "New password"],
               [cnfPwd, setCnfPwd, "Confirm new password"],
             ].map(([val, setter, ph]) => (
-              <input key={ph} type="password" placeholder={ph} value={val}
+              <input key={ph} type="text" placeholder={ph} value={val}
                 onChange={e => { setter(e.target.value); setPwdChangeErr(""); }}
-                style={{ width:"100%", padding:"13px 16px", borderRadius:12, border:"1px solid var(--aa-border2)", background:"var(--aa-input)", color:"var(--aa-text)", fontSize:14, fontFamily:"inherit", outline:"none", marginBottom:10, boxSizing:"border-box" }}
+                autoCapitalize="none" autoCorrect="off" autoComplete="off"
+                className="aa-pwd-mask"
+                style={{ width:"100%", padding:"13px 16px", borderRadius:12, border:"1px solid var(--aa-border2)", background:"var(--aa-input)", color:"var(--aa-text)", fontSize:16, fontFamily:"inherit", outline:"none", marginBottom:10, boxSizing:"border-box" }}
               />
             ))}
             {pwdChangeErr && <div style={{ color:"#e05068", fontSize:12, marginBottom:10, fontWeight:500 }}>{pwdChangeErr}</div>}
@@ -2416,7 +2421,7 @@ export default function App() {
         : t;
       let el = document.getElementById('aa-theme');
       if (!el) { el = document.createElement('style'); el.id = 'aa-theme'; document.head.appendChild(el); }
-      el.textContent = THEME_CSS[resolved];
+      el.textContent = THEME_CSS[resolved] + "\n.aa-pwd-mask{-webkit-text-security:disc!important;text-security:disc!important;}";
       if (Capacitor.isNativePlatform()) {
         StatusBar.setStyle({ style: resolved === 'dark' ? Style.Dark : Style.Light }).catch(() => {});
         StatusBar.setBackgroundColor({ color: resolved === 'dark' ? '#000000' : '#ffffff' }).catch(() => {});
