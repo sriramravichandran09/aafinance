@@ -16,7 +16,7 @@ const CATK_USER = (email) => `aaFamCats6_${email}`;
 const PK_USER   = (email) => `aaFamPort6_${email}`;
 const LIMK_USER = (email) => `aaFamLims6_${email}`;
 const CK_USER   = (email) => `aaFamCfg6_${email}`;
-const APP_VERSION = "2026.04.19.1629";
+const APP_VERSION = "2026.04.19.1644";
 
 const THEME_CSS = {
   dark: `:root{
@@ -734,7 +734,7 @@ function LoginScreen({ onLogin }) {
       const isFirst    = !storedHash;
       const valid      = storedHash ? (inputHash === storedHash) : (inputHash === defaultHash);
       if (!valid) {
-        setErr(isFirst ? `Incorrect password. First-time users: use ${DEFAULT_PWD}` : "Incorrect password");
+        setErr("Incorrect password. Contact admin if you cannot log in.");
         setLoading(false);
         return;
       }
@@ -754,9 +754,10 @@ function LoginScreen({ onLogin }) {
   const iStyle = (hasErr) => ({
     width:"100%", padding:"15px 18px", borderRadius:14,
     border:`1px solid ${hasErr ? "#e05068" : "var(--aa-border2)"}`,
-    background:"var(--aa-input)", color:"var(--aa-text)", fontSize:15,
+    background:"var(--aa-input)", color:"var(--aa-text)", fontSize:16,
     fontFamily:"'Inter',system-ui,sans-serif", outline:"none",
     marginBottom:10, boxSizing:"border-box", fontWeight:500,
+    WebkitAppearance:"none", appearance:"none",
   });
 
   return (
@@ -777,13 +778,15 @@ function LoginScreen({ onLogin }) {
       <input type="text" placeholder="Username" value={username}
         onChange={e => { setUsername(e.target.value); setErr(""); }}
         onKeyDown={e => { if (e.key === "Enter") handleContinue(); }}
-        autoFocus style={iStyle(false)} />
+        autoCapitalize="none" autoCorrect="off" autoComplete="username"
+        style={iStyle(false)} />
 
       <div style={{ position:"relative", width:"100%", marginBottom:10 }}>
         <input type={showPwd ? "text" : "password"} placeholder="Password"
           value={password}
           onChange={e => { setPassword(e.target.value); setErr(""); }}
           onKeyDown={e => { if (e.key === "Enter") handleContinue(); }}
+          autoCapitalize="none" autoCorrect="off" autoComplete="current-password"
           style={{ ...iStyle(!!err), marginBottom:0, paddingRight:52 }}
         />
         <button onClick={() => setShowPwd(v => !v)}
@@ -808,7 +811,7 @@ function LoginScreen({ onLogin }) {
       </button>
 
       <div style={{ fontSize:11, color:"var(--aa-text4)", marginTop:24, textAlign:"center", lineHeight:1.9 }}>
-        First time? Use password: <span style={{ color:"var(--aa-text3)", fontFamily:"monospace" }}>{DEFAULT_PWD}</span><br />Change it in Settings after login
+        New user? Contact admin for access
       </div>
     </div>
   );
@@ -2342,7 +2345,7 @@ export default function App() {
   const [showInr,setShowInr]= useState(true);
   const [toastMsg,setToast] = useState("");
   const [addCatSec, setAddCatSec] = useState(null);
-  const [theme, setTheme] = useState(() => ls.get(THEME_K) || 'system');
+  const [theme, setTheme] = useState(() => ls.get(THEME_K) || 'light');
   const [insight, setInsight] = useState(null);
   const [showUpdate, setShowUpdate] = useState(false);
 
@@ -2378,7 +2381,19 @@ export default function App() {
           return;
         }
         const idle = Date.now() - (s.lastActive || 0);
-        if (idle > INACTIVITY_MS) { await clearSession(); setScreen("login"); return; }
+        if (idle > INACTIVITY_MS) {
+          await clearSession();
+          const { value: rem } = await Preferences.get({ key: REMEMBER_ME_KEY(s.user) });
+          if (rem === "true") {
+            setUser(s.user);
+            loadUserData(s.user);
+            await saveSession({ user: s.user, lastActive: Date.now() });
+            setScreen("lock");
+            return;
+          }
+          setScreen("login");
+          return;
+        }
         const email = s.user;
         setUser(email);
         loadUserData(email);
