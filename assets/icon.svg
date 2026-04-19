@@ -1,0 +1,28 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'>
+  <defs>
+    <radialGradient id='bg' cx='50%' cy='45%' r='60%'>
+      <stop offset='0%' stop-color='#0d1f16'/>
+      <stop offset='100%' stop-color='#020508'/>
+    </radialGradient>
+    <filter id='glow' x='-20%' y='-20%' width='140%' height='140%'>
+      <feGaussianBlur stdDeviation='18' result='blur'/>
+      <feMerge><feMergeNode in='blur'/><feMergeNode in='SourceGraphic'/></feMerge>
+    </filter>
+  </defs>
+  <!-- Background -->
+  <rect width='1024' height='1024' fill='url(#bg)'/>
+  <!-- Subtle grid lines -->
+  <line x1='0' y1='512' x2='1024' y2='512' stroke='#00c878' stroke-width='1' stroke-opacity='0.07'/>
+  <line x1='512' y1='0' x2='512' y2='1024' stroke='#00c878' stroke-width='1' stroke-opacity='0.07'/>
+  <!-- Glow layer for the Z -->
+  <path d='M 248 248 L 776 248 L 248 776 L 776 776'
+    stroke='#00c878' stroke-width='130' stroke-linecap='round' stroke-linejoin='round'
+    fill='none' stroke-opacity='0.12' filter='url(#glow)'/>
+  <!-- Main Z lettermark -->
+  <path d='M 248 248 L 776 248 L 248 776 L 776 776'
+    stroke='#00c878' stroke-width='82' stroke-linecap='round' stroke-linejoin='round'
+    fill='none'/>
+  <!-- End caps accent dots -->
+  <circle cx='248' cy='248' r='41' fill='#00c878'/>
+  <circle cx='776' cy='776' r='41' fill='#00c878'/>
+</svg>

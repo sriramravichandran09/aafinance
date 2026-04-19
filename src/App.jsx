@@ -16,7 +16,7 @@ const CATK_USER = (email) => `aaFamCats6_${email}`;
 const PK_USER   = (email) => `aaFamPort6_${email}`;
 const LIMK_USER = (email) => `aaFamLims6_${email}`;
 const CK_USER   = (email) => `aaFamCfg6_${email}`;
-const APP_VERSION = "2026.04.19.1605";
+const APP_VERSION = "2026.04.19.1629";
 
 const THEME_CSS = {
   dark: `:root{
@@ -42,62 +42,102 @@ const THEME_CSS = {
     --aa-odk2:#000000;--aa-odk3:rgba(0,0,0,.68);--aa-odk4:rgba(0,0,0,.44);
     --aa-odk-card:rgba(0,0,0,.05);--aa-odk-border:rgba(0,0,0,.10);}`
 };
-const SESSION_KEY   = "aaFamSess";
-const BIO_CRED_KEY  = "aaFamBioCred";
-const LIVE_PX_KEY   = "aaFamLivePx";
-const INACTIVITY_MS = 20 * 60 * 1000; // 20 minutes
+const SESSION_KEY    = "aaFamSess";
+const BIO_CRED_KEY   = "aaFamBioCred";
+const LIVE_PX_KEY    = "aaFamLivePx";
+const INACTIVITY_MS  = 20 * 60 * 1000; // 20 minutes
+const PWD_KEY_USER   = (email) => `aaFamPwd_${email}`;
+const REMEMBER_ME_KEY = (email) => `aaFamRememberMe_${email}`;
+const DEFAULT_PWD    = "welcome@234";
+
+async function hashPwd(pwd) {
+  if (!pwd) return "";
+  try {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pwd));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+  } catch { return btoa(unescape(encodeURIComponent(pwd))); }
+}
 // Hours of day (24h) at which to auto-fetch live prices
 const LIVE_FETCH_HOURS_WEEKDAY = [9.583, 13.0, 16.0]; // 09:35, 13:00, 16:00
 const LIVE_FETCH_HOURS_WEEKEND = [9.583];               // 09:35 only
 
 const DEFAULT_CFG = {};
 
+// Maps category key → SVG icon code for CatIcon component
+const KEY_TO_ICON = {
+  // DCATS earn
+  saru_sal:"user",   sri_sal:"user",    emp_c:"building",   other_i:"plus",     cra:"landmark",
+  // DCATS exp
+  rent:"home",       hydro:"bolt",      daycare:"users",     sri_cc:"card",     saru_cc:"card",
+  debit:"wallet",    car_emi:"car",     car_xemi:"car",     car_ins:"shield",   misc:"package",   loan:"landmark",
+  // DCATS inv
+  sri_tfsa:"trending",  saru_tfsa:"trending", sri_fhsa:"key",    saru_fhsa:"key",
+  sri_rrsp:"lock",      saru_rrsp:"lock",     sri_eps:"chart",   saru_eps:"chart",
+  sri_ind:"globe",      saru_ind:"globe",     sri_sav:"coin",    saru_sav:"coin",
+  saru_ca:"leaf",       captain:"star",       gold:"coin",
+  sri_pen:"lock",       saru_pen:"lock",      saru_ppf:"file",   sri_ppf:"file",
+  sri_lic:"shield",     aarin_lic:"users",    sri_ins:"shield",  saru_ins:"shield",  blr_plot:"map",
+  // buildTemplate earn
+  earn_sal1:"user",  earn_sal2:"user",  earn_emp:"building", earn_other:"plus",  earn_cra:"landmark",
+  earn_rent_r:"home",
+  // buildTemplate exp
+  exp_rent:"home",   exp_hydro:"bolt",  exp_groc:"cart",    exp_cc1:"card",    exp_cc2:"card",
+  exp_car:"car",     exp_ins:"shield",  exp_misc:"package", exp_school:"users", exp_util:"bolt",
+  // buildTemplate inv
+  inv_tfsa1:"trending", inv_tfsa2:"trending", inv_rrsp1:"lock",  inv_rrsp2:"lock",
+  inv_fhsa1:"key",      inv_sav:"coin",       inv_ppf1:"file",   inv_ppf2:"file",
+  inv_mf:"chart",       inv_lic:"shield",     inv_nps:"lock",    inv_gold:"coin",
+  inv_401k1:"lock",     inv_401k2:"lock",     inv_ira1:"trending", inv_ira2:"trending",
+  inv_hsa:"health",     inv_brok:"chart",     inv_isa1:"trending", inv_isa2:"trending",
+  inv_pension:"lock",   inv_ret1:"lock",      inv_ret2:"lock",   inv_stock:"chart",
+};
+
 const DCATS = {
   earn: [
-    { k:"saru_sal", n:"Spouse Salary",           i:"👩‍💼", lim:null },
-    { k:"sri_sal",  n:"My Salary",             i:"💼",  lim:null },
-    { k:"emp_c",    n:"Emp Contribution",        i:"🏢",  lim:null },
-    { k:"other_i",  n:"Other Income",            i:"➕",  lim:null },
-    { k:"cra",      n:"Canada CRA Amt",          i:"🏛️", lim:null },
+    { k:"saru_sal", n:"Spouse Salary",           i:"user",     lim:null },
+    { k:"sri_sal",  n:"My Salary",               i:"user",     lim:null },
+    { k:"emp_c",    n:"Emp Contribution",         i:"building", lim:null },
+    { k:"other_i",  n:"Other Income",             i:"plus",     lim:null },
+    { k:"cra",      n:"Canada CRA Amt",           i:"landmark", lim:null },
   ],
   exp: [
-    { k:"rent",     n:"Rent",                   i:"🏠",  lim:null },
-    { k:"hydro",    n:"Hydro Bill",              i:"⚡",  lim:null },
-    { k:"daycare",  n:"Day Care",               i:"🧒",  lim:null },
-    { k:"sri_cc",   n:"My Credit Card",      i:"💳",  lim:null },
-    { k:"saru_cc",  n:"Spouse Credit Card",     i:"💳",  lim:null },
-    { k:"debit",    n:"Debit Card",             i:"💸",  lim:null },
-    { k:"car_emi",  n:"Car EMI",                i:"🚗",  lim:null },
-    { k:"car_xemi", n:"Car Extra EMI",          i:"🚘",  lim:null },
-    { k:"car_ins",  n:"Car Insurance",          i:"🛡️", lim:null },
-    { k:"misc",     n:"Miscellaneous",          i:"📦",  lim:null },
-    { k:"loan",     n:"Loan",                   i:"🏦",  lim:null },
+    { k:"rent",     n:"Rent",                     i:"home",     lim:null },
+    { k:"hydro",    n:"Hydro Bill",               i:"bolt",     lim:null },
+    { k:"daycare",  n:"Day Care",                 i:"users",    lim:null },
+    { k:"sri_cc",   n:"My Credit Card",           i:"card",     lim:null },
+    { k:"saru_cc",  n:"Spouse Credit Card",       i:"card",     lim:null },
+    { k:"debit",    n:"Debit Card",               i:"wallet",   lim:null },
+    { k:"car_emi",  n:"Car EMI",                  i:"car",      lim:null },
+    { k:"car_xemi", n:"Car Extra EMI",            i:"car",      lim:null },
+    { k:"car_ins",  n:"Car Insurance",            i:"shield",   lim:null },
+    { k:"misc",     n:"Miscellaneous",            i:"package",  lim:null },
+    { k:"loan",     n:"Loan",                     i:"landmark", lim:null },
   ],
   inv: [
-    { k:"sri_tfsa",   n:"My TFSA",                    i:"📈", lim:7000  },
-    { k:"saru_tfsa",  n:"Spouse TFSA",                   i:"📈", lim:7000  },
-    { k:"sri_fhsa",   n:"My FHSA",                    i:"🏡", lim:8000  },
-    { k:"saru_fhsa",  n:"Spouse FHSA",                   i:"🏡", lim:8000  },
-    { k:"sri_rrsp",   n:"My RRSP",                    i:"🔐", lim:37000 },
-    { k:"saru_rrsp",  n:"Spouse RRSP",                   i:"🔐", lim:27000 },
-    { k:"sri_eps",    n:"My Profit Sharing",       i:"📊", lim:null  },
-    { k:"saru_eps",   n:"Spouse Profit Sharing",      i:"📊", lim:null  },
-    { k:"sri_ind",    n:"My Indian Stocks",            i:"🇮🇳",lim:null  },
-    { k:"saru_ind",   n:"Spouse Indian Stocks",           i:"🇮🇳",lim:null  },
-    { k:"sri_sav",    n:"My Savings Acct",              i:"💰", lim:null  },
-    { k:"saru_sav",   n:"Spouse Savings Acct",             i:"💰", lim:null  },
-    { k:"saru_ca",    n:"Spouse Canada Stocks",           i:"🍁", lim:null  },
-    { k:"captain",    n:"Captain Chitti Investment",    i:"⚓", lim:null  },
-    { k:"gold",       n:"Gold",                         i:"🥇", lim:null  },
-    { k:"sri_pen",    n:"My Pension",                  i:"🔒", lim:null  },
-    { k:"saru_pen",   n:"Spouse Pension",                 i:"🔒", lim:null  },
-    { k:"saru_ppf",   n:"Spouse PPF – Year:2034",         i:"📋", lim:null  },
-    { k:"sri_ppf",    n:"My PPF – Year:2034",          i:"📋", lim:null  },
-    { k:"sri_lic",    n:"My LIC – Year:2048",          i:"🛡️",lim:null  },
-    { k:"aarin_lic",  n:"Child LIC – Year:2048",        i:"👦", lim:null  },
-    { k:"sri_ins",    n:"My Insurance",                i:"🔐", lim:null  },
-    { k:"saru_ins",   n:"Spouse Insurance",               i:"🔐", lim:null  },
-    { k:"blr_plot",   n:"BLR Plot",                     i:"🏗️",lim:null  },
+    { k:"sri_tfsa",   n:"My TFSA",                i:"trending", lim:7000  },
+    { k:"saru_tfsa",  n:"Spouse TFSA",            i:"trending", lim:7000  },
+    { k:"sri_fhsa",   n:"My FHSA",                i:"key",      lim:8000  },
+    { k:"saru_fhsa",  n:"Spouse FHSA",            i:"key",      lim:8000  },
+    { k:"sri_rrsp",   n:"My RRSP",                i:"lock",     lim:37000 },
+    { k:"saru_rrsp",  n:"Spouse RRSP",            i:"lock",     lim:27000 },
+    { k:"sri_eps",    n:"My Profit Sharing",       i:"chart",    lim:null  },
+    { k:"saru_eps",   n:"Spouse Profit Sharing",   i:"chart",    lim:null  },
+    { k:"sri_ind",    n:"My Indian Stocks",        i:"globe",    lim:null  },
+    { k:"saru_ind",   n:"Spouse Indian Stocks",    i:"globe",    lim:null  },
+    { k:"sri_sav",    n:"My Savings Acct",         i:"coin",     lim:null  },
+    { k:"saru_sav",   n:"Spouse Savings Acct",     i:"coin",     lim:null  },
+    { k:"saru_ca",    n:"Spouse Canada Stocks",    i:"leaf",     lim:null  },
+    { k:"captain",    n:"Captain Chitti Investment",i:"star",    lim:null  },
+    { k:"gold",       n:"Gold",                    i:"coin",     lim:null  },
+    { k:"sri_pen",    n:"My Pension",              i:"lock",     lim:null  },
+    { k:"saru_pen",   n:"Spouse Pension",          i:"lock",     lim:null  },
+    { k:"saru_ppf",   n:"Spouse PPF – Year:2034",  i:"file",     lim:null  },
+    { k:"sri_ppf",    n:"My PPF – Year:2034",      i:"file",     lim:null  },
+    { k:"sri_lic",    n:"My LIC – Year:2048",      i:"shield",   lim:null  },
+    { k:"aarin_lic",  n:"Child LIC – Year:2048",   i:"users",    lim:null  },
+    { k:"sri_ins",    n:"My Insurance",            i:"shield",   lim:null  },
+    { k:"saru_ins",   n:"Spouse Insurance",        i:"shield",   lim:null  },
+    { k:"blr_plot",   n:"BLR Plot",               i:"map",      lim:null  },
   ],
 };
 
@@ -266,6 +306,38 @@ function NavBtn({ active, id, label, onClick }) {
   );
 }
 
+// Category SVG icon — renders known icon codes as SVG, emojis as text fallback
+function CatIcon({ k: catKey, i: fallback, size = 14, color = "currentColor" }) {
+  const code = catKey ? (KEY_TO_ICON[catKey] || null) : null;
+  const p = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: color, strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round" };
+  if (code === "user")     return <svg {...p}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>;
+  if (code === "building") return <svg {...p}><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M8 3v18M16 3v18M3 9h18M3 15h18"/></svg>;
+  if (code === "plus")     return <svg {...p}><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>;
+  if (code === "landmark") return <svg {...p}><line x1="3" y1="22" x2="21" y2="22"/><path d="M3 11h18L12 2z"/><line x1="6" y1="11" x2="6" y2="22"/><line x1="10" y1="11" x2="10" y2="22"/><line x1="14" y1="11" x2="14" y2="22"/><line x1="18" y1="11" x2="18" y2="22"/></svg>;
+  if (code === "home")     return <svg {...p}><path d="M3 9.5L12 3l9 6.5V21a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9.5z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>;
+  if (code === "bolt")     return <svg {...p}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>;
+  if (code === "users")    return <svg {...p}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>;
+  if (code === "card")     return <svg {...p}><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>;
+  if (code === "wallet")   return <svg {...p}><path d="M20 12V22H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h14v8z"/><path d="M20 12H14a2 2 0 0 0 0 4h6"/></svg>;
+  if (code === "car")      return <svg {...p}><path d="M5 17H3a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1l2-4h12l2 4h1a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>;
+  if (code === "shield")   return <svg {...p}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>;
+  if (code === "package")  return <svg {...p}><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>;
+  if (code === "trending") return <svg {...p}><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>;
+  if (code === "lock")     return <svg {...p}><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>;
+  if (code === "key")      return <svg {...p}><circle cx="7.5" cy="15.5" r="5.5"/><path d="M21 2l-9.6 9.6M15.5 7.5l3 3L21 8l-3-3"/></svg>;
+  if (code === "globe")    return <svg {...p}><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>;
+  if (code === "coin")     return <svg {...p}><circle cx="12" cy="12" r="8"/><path d="M12 8v2m0 4v2m-2-4.5h3.5a1.5 1.5 0 0 1 0 3H10"/></svg>;
+  if (code === "leaf")     return <svg {...p}><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>;
+  if (code === "star")     return <svg {...p}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>;
+  if (code === "file")     return <svg {...p}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>;
+  if (code === "map")      return <svg {...p}><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>;
+  if (code === "cart")     return <svg {...p}><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>;
+  if (code === "health")   return <svg {...p}><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>;
+  if (code === "chart")    return <svg {...p}><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="21" y1="20" x2="3" y2="20"/></svg>;
+  // Unknown code — render emoji/text as-is
+  return <span style={{ fontSize: size * 0.85, lineHeight: 1, display:"inline-flex" }}>{fallback}</span>;
+}
+
 function TabBtn({ active, onClick, children }) {
   return (
     <button onClick={onClick} style={{
@@ -398,122 +470,122 @@ function buildTemplate(name, married, spouseName, country) {
   const templates = {
     Canada: {
       earn: [
-        { k:"earn_sal1",  n:`${A} Salary`,         i:"💼",  lim:null },
-        ...(married ? [{ k:"earn_sal2", n:`${sp} Salary`,   i:"👩‍💼", lim:null }] : []),
-        { k:"earn_emp",   n:"Employer Contrib.",    i:"🏢",  lim:null },
-        { k:"earn_other", n:"Other Income",         i:"➕",  lim:null },
-        { k:"earn_cra",   n:"CRA / Tax Refund",     i:"🏛️", lim:null },
+        { k:"earn_sal1",  n:`${A} Salary`,         i:"user",     lim:null },
+        ...(married ? [{ k:"earn_sal2", n:`${sp} Salary`,   i:"user",     lim:null }] : []),
+        { k:"earn_emp",   n:"Employer Contrib.",    i:"building", lim:null },
+        { k:"earn_other", n:"Other Income",         i:"plus",     lim:null },
+        { k:"earn_cra",   n:"CRA / Tax Refund",     i:"landmark", lim:null },
       ],
       exp: [
-        { k:"exp_rent",   n:"Rent / Mortgage",      i:"🏠",  lim:null },
-        { k:"exp_hydro",  n:"Hydro / Utilities",    i:"⚡",  lim:null },
-        { k:"exp_groc",   n:"Groceries",            i:"🛒",  lim:null },
-        { k:"exp_cc1",    n:`${A} Credit Card`,     i:"💳",  lim:null },
-        ...(married ? [{ k:"exp_cc2", n:`${sp} Credit Card`, i:"💳", lim:null }] : []),
-        { k:"exp_car",    n:"Car / Transport",      i:"🚗",  lim:null },
-        { k:"exp_ins",    n:"Insurance",            i:"🛡️", lim:null },
-        { k:"exp_misc",   n:"Miscellaneous",        i:"📦",  lim:null },
+        { k:"exp_rent",   n:"Rent / Mortgage",      i:"home",     lim:null },
+        { k:"exp_hydro",  n:"Hydro / Utilities",    i:"bolt",     lim:null },
+        { k:"exp_groc",   n:"Groceries",            i:"cart",     lim:null },
+        { k:"exp_cc1",    n:`${A} Credit Card`,     i:"card",     lim:null },
+        ...(married ? [{ k:"exp_cc2", n:`${sp} Credit Card`, i:"card", lim:null }] : []),
+        { k:"exp_car",    n:"Car / Transport",      i:"car",      lim:null },
+        { k:"exp_ins",    n:"Insurance",            i:"shield",   lim:null },
+        { k:"exp_misc",   n:"Miscellaneous",        i:"package",  lim:null },
       ],
       inv: [
-        { k:"inv_tfsa1",  n:`${A} TFSA`,            i:"📈",  lim:7000  },
-        ...(married ? [{ k:"inv_tfsa2", n:`${sp} TFSA`,   i:"📈",  lim:7000  }] : []),
-        { k:"inv_rrsp1",  n:`${A} RRSP`,            i:"🔐",  lim:31560 },
-        ...(married ? [{ k:"inv_rrsp2", n:`${sp} RRSP`,   i:"🔐",  lim:31560 }] : []),
-        { k:"inv_fhsa1",  n:`${A} FHSA`,            i:"🏡",  lim:8000  },
-        { k:"inv_sav",    n:"Savings",              i:"💰",  lim:null  },
+        { k:"inv_tfsa1",  n:`${A} TFSA`,            i:"trending", lim:7000  },
+        ...(married ? [{ k:"inv_tfsa2", n:`${sp} TFSA`,   i:"trending", lim:7000  }] : []),
+        { k:"inv_rrsp1",  n:`${A} RRSP`,            i:"lock",     lim:31560 },
+        ...(married ? [{ k:"inv_rrsp2", n:`${sp} RRSP`,   i:"lock",     lim:31560 }] : []),
+        { k:"inv_fhsa1",  n:`${A} FHSA`,            i:"key",      lim:8000  },
+        { k:"inv_sav",    n:"Savings",              i:"coin",     lim:null  },
       ],
     },
     India: {
       earn: [
-        { k:"earn_sal1",  n:`${A} Salary`,          i:"💼",  lim:null },
-        ...(married ? [{ k:"earn_sal2", n:`${sp} Salary`,   i:"👩‍💼", lim:null }] : []),
-        { k:"earn_other", n:"Other Income",         i:"➕",  lim:null },
-        { k:"earn_rent_r",n:"Rental Income",        i:"🏘️", lim:null },
+        { k:"earn_sal1",  n:`${A} Salary`,          i:"user",     lim:null },
+        ...(married ? [{ k:"earn_sal2", n:`${sp} Salary`,   i:"user",     lim:null }] : []),
+        { k:"earn_other", n:"Other Income",         i:"plus",     lim:null },
+        { k:"earn_rent_r",n:"Rental Income",        i:"home",     lim:null },
       ],
       exp: [
-        { k:"exp_rent",   n:"Rent / EMI",           i:"🏠",  lim:null },
-        { k:"exp_groc",   n:"Groceries",            i:"🛒",  lim:null },
-        { k:"exp_cc1",    n:`${A} Credit Card`,     i:"💳",  lim:null },
-        ...(married ? [{ k:"exp_cc2", n:`${sp} Credit Card`, i:"💳", lim:null }] : []),
-        { k:"exp_school", n:"School / Daycare",     i:"🧒",  lim:null },
-        { k:"exp_util",   n:"Utilities",            i:"⚡",  lim:null },
-        { k:"exp_misc",   n:"Miscellaneous",        i:"📦",  lim:null },
+        { k:"exp_rent",   n:"Rent / EMI",           i:"home",     lim:null },
+        { k:"exp_groc",   n:"Groceries",            i:"cart",     lim:null },
+        { k:"exp_cc1",    n:`${A} Credit Card`,     i:"card",     lim:null },
+        ...(married ? [{ k:"exp_cc2", n:`${sp} Credit Card`, i:"card", lim:null }] : []),
+        { k:"exp_school", n:"School / Daycare",     i:"users",    lim:null },
+        { k:"exp_util",   n:"Utilities",            i:"bolt",     lim:null },
+        { k:"exp_misc",   n:"Miscellaneous",        i:"package",  lim:null },
       ],
       inv: [
-        { k:"inv_ppf1",   n:`${A} PPF`,             i:"📋",  lim:150000 },
-        ...(married ? [{ k:"inv_ppf2", n:`${sp} PPF`,     i:"📋",  lim:150000 }] : []),
-        { k:"inv_mf",     n:"Mutual Funds",         i:"📊",  lim:null   },
-        { k:"inv_lic",    n:"LIC / Insurance",      i:"🛡️", lim:null   },
-        { k:"inv_nps",    n:"NPS",                  i:"🔒",  lim:null   },
-        { k:"inv_gold",   n:"Gold",                 i:"🥇",  lim:null   },
-        { k:"inv_sav",    n:"Savings",              i:"💰",  lim:null   },
+        { k:"inv_ppf1",   n:`${A} PPF`,             i:"file",     lim:150000 },
+        ...(married ? [{ k:"inv_ppf2", n:`${sp} PPF`,     i:"file",     lim:150000 }] : []),
+        { k:"inv_mf",     n:"Mutual Funds",         i:"chart",    lim:null   },
+        { k:"inv_lic",    n:"LIC / Insurance",      i:"shield",   lim:null   },
+        { k:"inv_nps",    n:"NPS",                  i:"lock",     lim:null   },
+        { k:"inv_gold",   n:"Gold",                 i:"coin",     lim:null   },
+        { k:"inv_sav",    n:"Savings",              i:"coin",     lim:null   },
       ],
     },
     USA: {
       earn: [
-        { k:"earn_sal1",  n:`${A} Salary`,          i:"💼",  lim:null  },
-        ...(married ? [{ k:"earn_sal2", n:`${sp} Salary`,  i:"👩‍💼", lim:null }] : []),
-        { k:"earn_other", n:"Other Income",         i:"➕",  lim:null  },
+        { k:"earn_sal1",  n:`${A} Salary`,          i:"user",     lim:null  },
+        ...(married ? [{ k:"earn_sal2", n:`${sp} Salary`,  i:"user",     lim:null }] : []),
+        { k:"earn_other", n:"Other Income",         i:"plus",     lim:null  },
       ],
       exp: [
-        { k:"exp_rent",   n:"Rent / Mortgage",      i:"🏠",  lim:null },
-        { k:"exp_groc",   n:"Groceries",            i:"🛒",  lim:null },
-        { k:"exp_cc1",    n:`${A} Credit Card`,     i:"💳",  lim:null },
-        ...(married ? [{ k:"exp_cc2", n:`${sp} Credit Card`, i:"💳", lim:null }] : []),
-        { k:"exp_car",    n:"Car / Transport",      i:"🚗",  lim:null },
-        { k:"exp_ins",    n:"Insurance",            i:"🛡️", lim:null },
-        { k:"exp_misc",   n:"Miscellaneous",        i:"📦",  lim:null },
+        { k:"exp_rent",   n:"Rent / Mortgage",      i:"home",     lim:null },
+        { k:"exp_groc",   n:"Groceries",            i:"cart",     lim:null },
+        { k:"exp_cc1",    n:`${A} Credit Card`,     i:"card",     lim:null },
+        ...(married ? [{ k:"exp_cc2", n:`${sp} Credit Card`, i:"card", lim:null }] : []),
+        { k:"exp_car",    n:"Car / Transport",      i:"car",      lim:null },
+        { k:"exp_ins",    n:"Insurance",            i:"shield",   lim:null },
+        { k:"exp_misc",   n:"Miscellaneous",        i:"package",  lim:null },
       ],
       inv: [
-        { k:"inv_401k1",  n:`${A} 401(k)`,          i:"🔐",  lim:23000 },
-        ...(married ? [{ k:"inv_401k2", n:`${sp} 401(k)`,  i:"🔐",  lim:23000 }] : []),
-        { k:"inv_ira1",   n:`${A} Roth IRA`,        i:"📈",  lim:7000  },
-        ...(married ? [{ k:"inv_ira2",  n:`${sp} Roth IRA`, i:"📈",  lim:7000  }] : []),
-        { k:"inv_hsa",    n:"HSA",                  i:"🏥",  lim:4150  },
-        { k:"inv_brok",   n:"Brokerage",            i:"📊",  lim:null  },
-        { k:"inv_sav",    n:"Savings",              i:"💰",  lim:null  },
+        { k:"inv_401k1",  n:`${A} 401(k)`,          i:"lock",     lim:23000 },
+        ...(married ? [{ k:"inv_401k2", n:`${sp} 401(k)`,  i:"lock",     lim:23000 }] : []),
+        { k:"inv_ira1",   n:`${A} Roth IRA`,        i:"trending", lim:7000  },
+        ...(married ? [{ k:"inv_ira2",  n:`${sp} Roth IRA`, i:"trending", lim:7000  }] : []),
+        { k:"inv_hsa",    n:"HSA",                  i:"health",   lim:4150  },
+        { k:"inv_brok",   n:"Brokerage",            i:"chart",    lim:null  },
+        { k:"inv_sav",    n:"Savings",              i:"coin",     lim:null  },
       ],
     },
     UK: {
       earn: [
-        { k:"earn_sal1",  n:`${A} Salary`,          i:"💼",  lim:null },
-        ...(married ? [{ k:"earn_sal2", n:`${sp} Salary`,  i:"👩‍💼", lim:null }] : []),
-        { k:"earn_other", n:"Other Income",         i:"➕",  lim:null },
+        { k:"earn_sal1",  n:`${A} Salary`,          i:"user",     lim:null },
+        ...(married ? [{ k:"earn_sal2", n:`${sp} Salary`,  i:"user",     lim:null }] : []),
+        { k:"earn_other", n:"Other Income",         i:"plus",     lim:null },
       ],
       exp: [
-        { k:"exp_rent",   n:"Rent / Mortgage",      i:"🏠",  lim:null },
-        { k:"exp_groc",   n:"Groceries",            i:"🛒",  lim:null },
-        { k:"exp_cc1",    n:`${A} Credit Card`,     i:"💳",  lim:null },
-        ...(married ? [{ k:"exp_cc2", n:`${sp} Credit Card`, i:"💳", lim:null }] : []),
-        { k:"exp_util",   n:"Utilities",            i:"⚡",  lim:null },
-        { k:"exp_misc",   n:"Miscellaneous",        i:"📦",  lim:null },
+        { k:"exp_rent",   n:"Rent / Mortgage",      i:"home",     lim:null },
+        { k:"exp_groc",   n:"Groceries",            i:"cart",     lim:null },
+        { k:"exp_cc1",    n:`${A} Credit Card`,     i:"card",     lim:null },
+        ...(married ? [{ k:"exp_cc2", n:`${sp} Credit Card`, i:"card", lim:null }] : []),
+        { k:"exp_util",   n:"Utilities",            i:"bolt",     lim:null },
+        { k:"exp_misc",   n:"Miscellaneous",        i:"package",  lim:null },
       ],
       inv: [
-        { k:"inv_isa1",   n:`${A} ISA`,             i:"📈",  lim:20000 },
-        ...(married ? [{ k:"inv_isa2", n:`${sp} ISA`,     i:"📈",  lim:20000 }] : []),
-        { k:"inv_pension",n:"Pension",              i:"🔐",  lim:null  },
-        { k:"inv_sav",    n:"Savings",              i:"💰",  lim:null  },
+        { k:"inv_isa1",   n:`${A} ISA`,             i:"trending", lim:20000 },
+        ...(married ? [{ k:"inv_isa2", n:`${sp} ISA`,     i:"trending", lim:20000 }] : []),
+        { k:"inv_pension",n:"Pension",              i:"lock",     lim:null  },
+        { k:"inv_sav",    n:"Savings",              i:"coin",     lim:null  },
       ],
     },
     Other: {
       earn: [
-        { k:"earn_sal1",  n:`${A} Salary`,          i:"💼",  lim:null },
-        ...(married ? [{ k:"earn_sal2", n:`${sp} Salary`,  i:"👩‍💼", lim:null }] : []),
-        { k:"earn_other", n:"Other Income",         i:"➕",  lim:null },
+        { k:"earn_sal1",  n:`${A} Salary`,          i:"user",     lim:null },
+        ...(married ? [{ k:"earn_sal2", n:`${sp} Salary`,  i:"user",     lim:null }] : []),
+        { k:"earn_other", n:"Other Income",         i:"plus",     lim:null },
       ],
       exp: [
-        { k:"exp_rent",   n:"Rent / Mortgage",      i:"🏠",  lim:null },
-        { k:"exp_groc",   n:"Groceries",            i:"🛒",  lim:null },
-        { k:"exp_cc1",    n:`${A} Credit Card`,     i:"💳",  lim:null },
-        ...(married ? [{ k:"exp_cc2", n:`${sp} Credit Card`, i:"💳", lim:null }] : []),
-        { k:"exp_util",   n:"Utilities",            i:"⚡",  lim:null },
+        { k:"exp_rent",   n:"Rent / Mortgage",      i:"home",     lim:null },
+        { k:"exp_groc",   n:"Groceries",            i:"cart",     lim:null },
+        { k:"exp_cc1",    n:`${A} Credit Card`,     i:"card",     lim:null },
+        ...(married ? [{ k:"exp_cc2", n:`${sp} Credit Card`, i:"card", lim:null }] : []),
+        { k:"exp_util",   n:"Utilities",            i:"bolt",     lim:null },
         { k:"exp_misc",   n:"Miscellaneous",        i:"📦",  lim:null },
       ],
       inv: [
-        { k:"inv_ret1",   n:`${A} Retirement`,      i:"🔐",  lim:null },
-        ...(married ? [{ k:"inv_ret2", n:`${sp} Retirement`, i:"🔐", lim:null }] : []),
-        { k:"inv_sav",    n:"Savings",              i:"💰",  lim:null },
-        { k:"inv_stock",  n:"Stocks / Funds",       i:"📊",  lim:null },
+        { k:"inv_ret1",   n:`${A} Retirement`,      i:"lock",    lim:null },
+        ...(married ? [{ k:"inv_ret2", n:`${sp} Retirement`, i:"lock", lim:null }] : []),
+        { k:"inv_sav",    n:"Savings",              i:"coin",    lim:null },
+        { k:"inv_stock",  n:"Stocks / Funds",       i:"chart",   lim:null },
       ],
     },
   };
@@ -637,62 +709,106 @@ function UpdatePopup({ onDismiss }) {
 const LAST_EMAIL_KEY = "aaFamLastUser";
 
 function LoginScreen({ onLogin }) {
-  const [username, setUsername] = useState("");
-  const [err, setErr] = useState("");
+  const [username,   setUsername]   = useState("");
+  const [password,   setPassword]   = useState("");
+  const [rememberMe, setRememberMe] = useState(false);
+  const [showPwd,    setShowPwd]    = useState(false);
+  const [err,        setErr]        = useState("");
+  const [loading,    setLoading]    = useState(false);
 
   useEffect(() => {
     Preferences.get({ key: LAST_EMAIL_KEY }).then(({ value }) => { if (value) setUsername(value); });
   }, []);
 
-  function handleContinue() {
+  async function handleContinue() {
     const u = username.trim().toLowerCase();
+    const p = password.trim();
     if (!u) { setErr("Enter your username"); return; }
+    if (!p) { setErr("Enter your password"); return; }
+    setLoading(true);
     setErr("");
-    Preferences.set({ key: LAST_EMAIL_KEY, value: u });
-    onLogin(u);
+    try {
+      const { value: storedHash } = await Preferences.get({ key: PWD_KEY_USER(u) });
+      const inputHash  = await hashPwd(p);
+      const defaultHash = await hashPwd(DEFAULT_PWD);
+      const isFirst    = !storedHash;
+      const valid      = storedHash ? (inputHash === storedHash) : (inputHash === defaultHash);
+      if (!valid) {
+        setErr(isFirst ? `Incorrect password. First-time users: use ${DEFAULT_PWD}` : "Incorrect password");
+        setLoading(false);
+        return;
+      }
+      if (rememberMe) {
+        await Preferences.set({ key: REMEMBER_ME_KEY(u), value: "true" });
+      } else {
+        await Preferences.remove({ key: REMEMBER_ME_KEY(u) });
+      }
+      await Preferences.set({ key: LAST_EMAIL_KEY, value: u });
+      onLogin(u, isFirst);
+    } catch {
+      setErr("Login error — please try again");
+    }
+    setLoading(false);
   }
+
+  const iStyle = (hasErr) => ({
+    width:"100%", padding:"15px 18px", borderRadius:14,
+    border:`1px solid ${hasErr ? "#e05068" : "var(--aa-border2)"}`,
+    background:"var(--aa-input)", color:"var(--aa-text)", fontSize:15,
+    fontFamily:"'Inter',system-ui,sans-serif", outline:"none",
+    marginBottom:10, boxSizing:"border-box", fontWeight:500,
+  });
 
   return (
     <div style={{ display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", height:"100vh", padding:"40px 32px", background:"var(--aa-bg)", position:"relative", overflow:"hidden" }}>
-      <div style={{ position:"absolute", top:-100, left:"50%", transform:"translateX(-50%)", width:320, height:320, background:"radial-gradient(circle,rgba(0,200,120,.06) 0%,transparent 70%)", pointerEvents:"none" }} />
+      <div style={{ position:"absolute", top:-100, left:"50%", transform:"translateX(-50%)", width:360, height:360, background:"radial-gradient(circle,rgba(0,200,120,.06) 0%,transparent 70%)", pointerEvents:"none" }} />
 
-      <div style={{ fontSize:48, marginBottom:20 }}>💰</div>
-      <div style={{ fontSize:40, fontWeight:900, letterSpacing:"-1.5px", color:"var(--aa-text)", marginBottom:6, fontFamily:"'Inter',system-ui,sans-serif" }}>ZyncFin</div>
-      <div style={{ fontSize:13, color:"var(--aa-text3)", margin:"0 0 36px", textAlign:"center", lineHeight:1.7, letterSpacing:.1 }}>
-        Personal finance, your way.<br />All data stays on your device.
+      {/* Brand mark */}
+      <div style={{ width:64, height:64, borderRadius:18, background:"#0d1f16", border:"1px solid rgba(0,200,120,.22)", display:"flex", alignItems:"center", justifyContent:"center", marginBottom:20, boxShadow:"0 4px 24px rgba(0,200,120,.15)" }}>
+        <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+          <path d="M8 8 L28 8 L8 28 L28 28" stroke="#00c878" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      </div>
+      <div style={{ fontSize:30, fontWeight:900, letterSpacing:"-1px", color:"var(--aa-text)", marginBottom:4 }}>ZyncFin</div>
+      <div style={{ fontSize:12, color:"var(--aa-text3)", marginBottom:32, textAlign:"center", lineHeight:1.6 }}>
+        Your private finance tracker
       </div>
 
-      <input
-        type="text"
-        placeholder="Your username"
-        value={username}
+      <input type="text" placeholder="Username" value={username}
         onChange={e => { setUsername(e.target.value); setErr(""); }}
         onKeyDown={e => { if (e.key === "Enter") handleContinue(); }}
-        autoFocus
-        style={{
-          width:"100%", padding:"15px 18px", borderRadius:14,
-          border:`1px solid ${err ? "#e05068" : "var(--aa-border2)"}`,
-          background:"var(--aa-input)", color:"var(--aa-text)", fontSize:15,
-          fontFamily:"'Inter',system-ui,sans-serif", outline:"none", marginBottom:10,
-          boxSizing:"border-box", fontWeight:500, letterSpacing:.1,
-        }}
-      />
+        autoFocus style={iStyle(false)} />
+
+      <div style={{ position:"relative", width:"100%", marginBottom:10 }}>
+        <input type={showPwd ? "text" : "password"} placeholder="Password"
+          value={password}
+          onChange={e => { setPassword(e.target.value); setErr(""); }}
+          onKeyDown={e => { if (e.key === "Enter") handleContinue(); }}
+          style={{ ...iStyle(!!err), marginBottom:0, paddingRight:52 }}
+        />
+        <button onClick={() => setShowPwd(v => !v)}
+          style={{ position:"absolute", right:14, top:"50%", transform:"translateY(-50%)", background:"none", border:"none", cursor:"pointer", color:"var(--aa-text3)", fontSize:12, fontWeight:600, fontFamily:"inherit" }}>
+          {showPwd ? "HIDE" : "SHOW"}
+        </button>
+      </div>
+
       {err && <div style={{ color:"#e05068", fontSize:12, marginBottom:8, alignSelf:"flex-start", fontWeight:500 }}>{err}</div>}
 
-      <button
-        onClick={handleContinue}
-        style={{
-          width:"100%", padding:"15px 0", borderRadius:14, border:"none", cursor:"pointer",
-          fontSize:15, fontWeight:700, color:"#000",
-          background:"linear-gradient(135deg,#00c878,#00b06a)",
-          fontFamily:"'Inter',system-ui,sans-serif", letterSpacing:.1,
-        }}
-      >
-        Continue →
+      {/* Remember me */}
+      <div style={{ display:"flex", alignItems:"center", gap:10, width:"100%", marginBottom:20, cursor:"pointer" }} onClick={() => setRememberMe(v => !v)}>
+        <div style={{ width:20, height:20, borderRadius:6, border:`2px solid ${rememberMe ? "#00c878" : "var(--aa-border2)"}`, background: rememberMe ? "#00c878" : "transparent", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, transition:"all .15s" }}>
+          {rememberMe && <span style={{ fontSize:11, color:"#000", fontWeight:900 }}>✓</span>}
+        </div>
+        <span style={{ fontSize:13, color:"var(--aa-text2)" }}>Remember me on this device</span>
+      </div>
+
+      <button onClick={handleContinue} disabled={loading}
+        style={{ width:"100%", padding:"15px 0", borderRadius:14, border:"none", cursor: loading ? "default" : "pointer", fontSize:15, fontWeight:700, color:"#000", background:"linear-gradient(135deg,#00c878,#00b06a)", fontFamily:"'Inter',system-ui,sans-serif", opacity: loading ? .7 : 1 }}>
+        {loading ? "Signing in…" : "Sign In →"}
       </button>
 
-      <div style={{ fontSize:11, color:"var(--aa-text4)", marginTop:28, textAlign:"center", lineHeight:1.8 }}>
-        No account needed · No password required<br />Your data never leaves this device
+      <div style={{ fontSize:11, color:"var(--aa-text4)", marginTop:24, textAlign:"center", lineHeight:1.9 }}>
+        First time? Use password: <span style={{ color:"var(--aa-text3)", fontFamily:"monospace" }}>{DEFAULT_PWD}</span><br />Change it in Settings after login
       </div>
     </div>
   );
@@ -849,7 +965,7 @@ function OnboardingScreen({ user, onComplete, onSkip }) {
                       <div style={{ width:18, height:18, borderRadius:5, border:`2px solid ${on ? color : "var(--aa-border2)"}`, background: on ? color : "transparent", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, transition:"all .15s" }}>
                         {on && <span style={{ fontSize:10, color:"#000", fontWeight:900 }}>✓</span>}
                       </div>
-                      <span style={{ fontSize:14 }}>{c.i}</span>
+                      <span style={{ display:"inline-flex", alignItems:"center", color:"var(--aa-text3)" }}><CatIcon k={c.k} i={c.i} size={15} /></span>
                       <span style={{ fontSize:13, color:"var(--aa-text)", fontWeight: on?600:400 }}>{c.n}</span>
                       {c.lim && <span style={{ marginLeft:"auto", fontSize:11, color:"var(--aa-text3)" }}>{fS(c.lim)} limit</span>}
                     </div>
@@ -879,8 +995,13 @@ function LockScreen({ user, displayName, onUnlock, onLogout }) {
   const avatarGrad = isGreen ? "linear-gradient(135deg,#00c878,#00a864)" : "linear-gradient(135deg,#3b8bf0,#2563eb)";
   const glowColor  = isGreen ? "rgba(0,200,120,.22)" : "rgba(59,139,240,.22)";
   const btnColor   = isGreen ? "linear-gradient(135deg,#00c878,#00a864)" : "linear-gradient(135deg,#3b8bf0,#2563eb)";
-  const [hasBio, setHasBio] = useState(false);
-  const [bioErr, setBioErr] = useState("");
+  const [hasBio,       setHasBio]       = useState(false);
+  const [bioErr,       setBioErr]       = useState("");
+  const [showPwdInput, setShowPwdInput] = useState(false);
+  const [pwd,          setPwd]          = useState("");
+  const [pwdErr,       setPwdErr]       = useState("");
+  const [pwdLoading,   setPwdLoading]   = useState(false);
+  const [showPwdChar,  setShowPwdChar]  = useState(false);
 
   useEffect(() => {
     Preferences.get({ key: BIO_CRED_KEY }).then(({ value }) => setHasBio(!!value));
@@ -891,10 +1012,27 @@ function LockScreen({ user, displayName, onUnlock, onLogout }) {
     try {
       await authenticateBiometric();
       onUnlock();
-    } catch(e) {
-      setBioErr("Biometric failed — tap to unlock manually");
-    }
+    } catch { setBioErr("Biometric failed — use password instead"); }
   }
+
+  async function handlePwdUnlock() {
+    const p = pwd.trim();
+    if (!p) { setPwdErr("Enter password"); return; }
+    setPwdLoading(true);
+    try {
+      const { value: storedHash } = await Preferences.get({ key: PWD_KEY_USER(user) });
+      const inputHash   = await hashPwd(p);
+      const defaultHash = await hashPwd(DEFAULT_PWD);
+      if (storedHash ? (inputHash === storedHash) : (inputHash === defaultHash)) {
+        onUnlock();
+      } else {
+        setPwdErr("Incorrect password");
+      }
+    } catch { setPwdErr("Error — try again"); }
+    setPwdLoading(false);
+  }
+
+  const iStyle = { width:"100%", padding:"14px 16px", borderRadius:12, border:"1px solid var(--aa-border2)", background:"var(--aa-input)", color:"var(--aa-text)", fontSize:15, fontFamily:"'Inter',system-ui,sans-serif", outline:"none", boxSizing:"border-box", marginBottom:8 };
 
   return (
     <div style={{ display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", height:"100vh", background:"var(--aa-bg)", padding:"40px 32px", position:"relative", overflow:"hidden" }}>
@@ -903,29 +1041,53 @@ function LockScreen({ user, displayName, onUnlock, onLogout }) {
       <div style={{ width:80, height:80, borderRadius:"50%", background:avatarGrad, display:"flex", alignItems:"center", justifyContent:"center", fontSize:30, fontWeight:800, color:"#000", marginBottom:16, boxShadow:`0 4px 32px ${glowColor}` }}>
         {initials}
       </div>
-      <div style={{ fontSize:24, fontWeight:800, letterSpacing:"-.6px", marginBottom:4, fontFamily:"'Inter',system-ui,sans-serif" }}>{name}</div>
-      <div style={{ fontSize:12, color:"var(--aa-text3)", marginBottom:44, letterSpacing:.2 }}>ZyncFin · Locked</div>
+      <div style={{ fontSize:24, fontWeight:800, letterSpacing:"-.6px", marginBottom:4 }}>{name}</div>
+      <div style={{ fontSize:12, color:"var(--aa-text3)", marginBottom:36, letterSpacing:.2 }}>ZyncFin · Locked</div>
 
-      {hasBio && (
-        <button
-          onClick={handleBioUnlock}
-          style={{ width:"100%", padding:"16px 0", borderRadius:14, border:"none", cursor:"pointer", fontSize:15, fontWeight:700, color:"#000", background:btnColor, fontFamily:"'Inter',system-ui,sans-serif", display:"flex", alignItems:"center", justifyContent:"center", gap:8, marginBottom:12 }}
-        >
-          <span style={{ fontSize:22 }}>🔐</span>
-          {Capacitor.getPlatform() === "ios" ? "Unlock with Face ID" : Capacitor.getPlatform() === "android" ? "Unlock with Fingerprint" : "Unlock with Biometrics"}
-        </button>
+      {!showPwdInput ? (
+        <>
+          {hasBio && (
+            <button onClick={handleBioUnlock}
+              style={{ width:"100%", padding:"16px 0", borderRadius:14, border:"none", cursor:"pointer", fontSize:15, fontWeight:700, color:"#000", background:btnColor, display:"flex", alignItems:"center", justifyContent:"center", gap:8, marginBottom:10 }}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                <path d="M12 1a3 3 0 0 0-3 3v1H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3V4a3 3 0 0 0-3-3z"/>
+                <circle cx="12" cy="13" r="2" fill="#000" stroke="none"/>
+              </svg>
+              {Capacitor.getPlatform() === "ios" ? "Unlock with Face ID" : Capacitor.getPlatform() === "android" ? "Unlock with Fingerprint" : "Unlock with Biometrics"}
+            </button>
+          )}
+          <button onClick={() => setShowPwdInput(true)}
+            style={{ width:"100%", padding:"16px 0", borderRadius:14, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:15, fontWeight:600, color:"var(--aa-text2)", background:"transparent", display:"flex", alignItems:"center", justifyContent:"center", gap:8 }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            Use Password
+          </button>
+          {bioErr && <div style={{ marginTop:10, fontSize:12, color:"var(--aa-acc-exp)", textAlign:"center" }}>{bioErr}</div>}
+        </>
+      ) : (
+        <div style={{ width:"100%" }}>
+          <div style={{ position:"relative" }}>
+            <input type={showPwdChar ? "text" : "password"} placeholder="Password" value={pwd}
+              onChange={e => { setPwd(e.target.value); setPwdErr(""); }}
+              onKeyDown={e => e.key === "Enter" && handlePwdUnlock()}
+              autoFocus style={{ ...iStyle, paddingRight:60 }} />
+            <button onClick={() => setShowPwdChar(v => !v)}
+              style={{ position:"absolute", right:14, top:"50%", transform:"translateY(-50%)", background:"none", border:"none", cursor:"pointer", color:"var(--aa-text3)", fontSize:11, fontWeight:700, fontFamily:"inherit", marginTop:-4 }}>
+              {showPwdChar ? "HIDE" : "SHOW"}
+            </button>
+          </div>
+          {pwdErr && <div style={{ color:"#e05068", fontSize:12, marginBottom:8, fontWeight:500 }}>{pwdErr}</div>}
+          <button onClick={handlePwdUnlock} disabled={pwdLoading}
+            style={{ width:"100%", padding:"15px 0", borderRadius:14, border:"none", cursor: pwdLoading ? "default" : "pointer", fontSize:15, fontWeight:700, color:"#000", background:btnColor, marginBottom:10, opacity: pwdLoading ? .7 : 1 }}>
+            {pwdLoading ? "Checking…" : "Unlock"}
+          </button>
+          <button onClick={() => { setShowPwdInput(false); setPwd(""); setPwdErr(""); }}
+            style={{ width:"100%", padding:"13px 0", borderRadius:14, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:14, fontWeight:500, color:"var(--aa-text3)", background:"transparent" }}>
+            ← Back
+          </button>
+        </div>
       )}
 
-      <button
-        onClick={onUnlock}
-        style={{ width:"100%", padding:"16px 0", borderRadius:14, border: hasBio ? "1px solid var(--aa-border2)" : "none", cursor:"pointer", fontSize:15, fontWeight:700, color: hasBio ? "var(--aa-text2)" : "#000", background: hasBio ? "transparent" : btnColor, fontFamily:"'Inter',system-ui,sans-serif", display:"flex", alignItems:"center", justifyContent:"center", gap:8 }}
-      >
-        <span style={{ fontSize:18 }}>🔓</span> {hasBio ? "Use PIN instead" : "Tap to Unlock"}
-      </button>
-
-      {bioErr && <div style={{ marginTop:12, fontSize:12, color:"var(--aa-acc-exp)", textAlign:"center" }}>{bioErr}</div>}
-
-      <button onClick={onLogout} style={{ marginTop:24, background:"none", border:"none", color:"var(--aa-text4)", fontSize:12, cursor:"pointer", fontFamily:"'Inter',system-ui,sans-serif", letterSpacing:.1 }}>
+      <button onClick={onLogout} style={{ marginTop:28, background:"none", border:"none", color:"var(--aa-text4)", fontSize:12, cursor:"pointer", fontFamily:"'Inter',system-ui,sans-serif" }}>
         Switch user
       </button>
     </div>
@@ -1185,7 +1347,9 @@ function SectionTab({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, onAdd
                   style={{ width:32, height:28, borderRadius:7, background:"var(--aa-input)", border:"1px solid var(--aa-acc-earn)", textAlign:"center", fontSize:16, outline:"none", flexShrink:0, fontFamily:"inherit" }}
                 />
               ) : (
-                <div onClick={() => togCat(cat.k)} style={{ width:28, height:28, borderRadius:7, background:IBG[sec], display:"flex", alignItems:"center", justifyContent:"center", fontSize:13, flexShrink:0, cursor:"pointer" }}>{cat.i}</div>
+                <div onClick={() => togCat(cat.k)} style={{ width:28, height:28, borderRadius:7, background:IBG[sec], display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, cursor:"pointer", color:ACC[sec] }}>
+                  <CatIcon k={cat.k} i={cat.i} size={14} />
+                </div>
               )}
               <div onClick={() => !editMode && togCat(cat.k)} style={{ flex:1, minWidth:0, cursor: editMode ? "default" : "pointer" }}>
                 {editMode ? (
@@ -1425,7 +1589,7 @@ function YearlyTab({ data, cats, yr, cadInr, showInr, onSelectMonth, lims }) {
         return (
           <div key={cat.k} style={{ background:"var(--aa-card)", border:"1px solid rgba(255,255,255,.06)", borderRadius:12, padding:"11px 13px", marginBottom:8 }}>
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:3 }}>
-              <div style={{ fontSize:12, fontWeight:600 }}>{cat.i} {cat.n}</div>
+              <div style={{ fontSize:12, fontWeight:600, display:"flex", alignItems:"center", gap:5 }}><CatIcon k={cat.k} i={cat.i} size={12} color="var(--aa-acc-inv)" />{cat.n}</div>
               <div style={{ fontSize:11, fontFamily:"monospace", color: warn?"var(--aa-acc-exp)":"var(--aa-text2)" }}>{fC(yt)} / {fC(effLim)}</div>
             </div>
             <div style={{ fontSize:9, color:"var(--aa-text3)", marginBottom:4, fontFamily:"monospace" }}>
@@ -1721,14 +1885,37 @@ const CURRENCY_MARKET_DEFAULTS = {
 };
 
 function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, onClear, user, theme, onToggleTheme, onFetchFX, showToast }) {
-  const [editCfg, setEditCfg] = useState(false);
-  const [bioEnabled, setBioEnabled] = useState(false);
-  const [bioAvail, setBioAvail] = useState(false);
+  const [editCfg,        setEditCfg]        = useState(false);
+  const [bioEnabled,     setBioEnabled]     = useState(false);
+  const [bioAvail,       setBioAvail]       = useState(false);
+  const [showChangePwd,  setShowChangePwd]  = useState(false);
+  const [curPwd,         setCurPwd]         = useState("");
+  const [newPwd,         setNewPwd]         = useState("");
+  const [cnfPwd,         setCnfPwd]         = useState("");
+  const [pwdChangeErr,   setPwdChangeErr]   = useState("");
 
   useEffect(() => {
     checkBiometryAvailable().then(ok => setBioAvail(ok));
     Preferences.get({ key: BIO_CRED_KEY }).then(({ value }) => setBioEnabled(!!value));
   }, []);
+
+  async function handleChangePwd() {
+    if (!curPwd) { setPwdChangeErr("Enter your current password"); return; }
+    if (newPwd.length < 6) { setPwdChangeErr("New password must be at least 6 characters"); return; }
+    if (newPwd !== cnfPwd) { setPwdChangeErr("Passwords don't match"); return; }
+    try {
+      const { value: storedHash } = await Preferences.get({ key: PWD_KEY_USER(user) });
+      const inputHash   = await hashPwd(curPwd);
+      const defaultHash = await hashPwd(DEFAULT_PWD);
+      if (storedHash ? (inputHash !== storedHash) : (inputHash !== defaultHash)) {
+        setPwdChangeErr("Current password is incorrect"); return;
+      }
+      await Preferences.set({ key: PWD_KEY_USER(user), value: await hashPwd(newPwd) });
+      setShowChangePwd(false);
+      setCurPwd(""); setNewPwd(""); setCnfPwd(""); setPwdChangeErr("");
+      showToast("Password updated ✓");
+    } catch { setPwdChangeErr("Error — try again"); }
+  }
   const [familyEdit, setFamilyEdit] = useState(false);
   const [familyName, setFamilyName] = useState(cfg?.familyName || "");
   const [nameEdit, setNameEdit] = useState(false);
@@ -1928,7 +2115,42 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, o
             right={null}
           />
         )}
+        <SettingRow
+          label="Change Password"
+          sub="Update your ZyncFin login password"
+          right={
+            <button onClick={() => { setShowChangePwd(true); setPwdChangeErr(""); setCurPwd(""); setNewPwd(""); setCnfPwd(""); }}
+              style={{ padding:"6px 14px", borderRadius:8, border:"1px solid var(--aa-border2)", background:"transparent", color:"var(--aa-text2)", fontSize:12, fontWeight:600, cursor:"pointer", fontFamily:"inherit" }}>
+              Change
+            </button>
+          }
+        />
       </Card>
+
+      {/* Change Password Sheet */}
+      {showChangePwd && (
+        <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.72)", zIndex:300, display:"flex", alignItems:"flex-end" }} onClick={() => setShowChangePwd(false)}>
+          <div onClick={e => e.stopPropagation()} style={{ background:"var(--aa-bg2)", width:"100%", borderRadius:"22px 22px 0 0", padding:"24px 24px", paddingBottom:"calc(32px + env(safe-area-inset-bottom, 0px))", border:"1px solid var(--aa-border)" }}>
+            <div style={{ fontSize:17, fontWeight:800, marginBottom:4 }}>Change Password</div>
+            <div style={{ fontSize:12, color:"var(--aa-text3)", marginBottom:20 }}>New password must be at least 6 characters</div>
+            {[
+              [curPwd, setCurPwd, "Current password"],
+              [newPwd, setNewPwd, "New password"],
+              [cnfPwd, setCnfPwd, "Confirm new password"],
+            ].map(([val, setter, ph]) => (
+              <input key={ph} type="password" placeholder={ph} value={val}
+                onChange={e => { setter(e.target.value); setPwdChangeErr(""); }}
+                style={{ width:"100%", padding:"13px 16px", borderRadius:12, border:"1px solid var(--aa-border2)", background:"var(--aa-input)", color:"var(--aa-text)", fontSize:14, fontFamily:"inherit", outline:"none", marginBottom:10, boxSizing:"border-box" }}
+              />
+            ))}
+            {pwdChangeErr && <div style={{ color:"#e05068", fontSize:12, marginBottom:10, fontWeight:500 }}>{pwdChangeErr}</div>}
+            <button onClick={handleChangePwd}
+              style={{ width:"100%", padding:"14px 0", borderRadius:14, border:"none", cursor:"pointer", fontSize:15, fontWeight:700, color:"#000", background:"linear-gradient(135deg,#00c878,#00b06a)" }}>
+              Save Password
+            </button>
+          </div>
+        </div>
+      )}
 
       <SLabel>Data</SLabel>
       <Card style={{ padding:"4px 14px" }}>
@@ -2139,7 +2361,22 @@ export default function App() {
           SplashScreen.hide({ fadeOutDuration: 300 });
         }
         const s = await getSession();
-        if (!s?.user) { setScreen("login"); return; }
+        if (!s?.user) {
+          // Check "remember me" for last known user
+          const { value: lastEmail } = await Preferences.get({ key: LAST_EMAIL_KEY });
+          if (lastEmail) {
+            const { value: remember } = await Preferences.get({ key: REMEMBER_ME_KEY(lastEmail) });
+            if (remember === "true") {
+              setUser(lastEmail);
+              loadUserData(lastEmail);
+              await saveSession({ user: lastEmail, lastActive: Date.now() });
+              setScreen("app");
+              return;
+            }
+          }
+          setScreen("login");
+          return;
+        }
         const idle = Date.now() - (s.lastActive || 0);
         if (idle > INACTIVITY_MS) { await clearSession(); setScreen("login"); return; }
         const email = s.user;
@@ -2301,7 +2538,7 @@ export default function App() {
     setLiveFetchTs(px?._ts || null);
   }
 
-  function handleLogin(email) {
+  function handleLogin(email, isFirstLogin) {
     loadUserData(email);
     saveSession({ user: email, lastActive: Date.now() });
     setUser(email);
@@ -2315,6 +2552,7 @@ export default function App() {
     Preferences.set({ key: LAST_EMAIL_KEY, value: email });
     if (ls.get(UPDATE_SEEN_KEY) !== APP_VERSION) setShowUpdate(true);
     setScreen("app");
+    if (isFirstLogin) setTimeout(() => showToast("Welcome! Set your own password in Settings → Security"), 600);
   }
 
   function handleOnboardComplete(name, template, country) {
