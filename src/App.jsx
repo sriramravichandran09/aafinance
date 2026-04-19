@@ -7,7 +7,7 @@ const MONTHS_FULL = ["January","February","March","April","May","June","July","A
 const NOW = new Date();
 const SK = "aaFam6", CK = "aaFamCfg6", CATK = "aaFamCats6", PK = "aaFamPort6", LIMK = "aaFamLims6", FXK = "aaFamFx6", THEME_K = "aaFamTheme";
 const CK_USER = (email) => `aaFamCfg6_${email}`;
-const APP_VERSION = "2026.04.19.0529";
+const APP_VERSION = "2026.04.19.0533";
 
 const THEME_CSS = {
   dark: `:root{
@@ -221,7 +221,7 @@ const S = {
   // content
   content: { flex:1, overflowY:"auto", overflowX:"hidden", padding:"14px 18px 16px", background:"var(--aa-bg)" },
   // bnav
-  bnav: { display:"flex", background:"#f5f5f7", borderTop:"2px solid rgba(255,255,255,.85)", padding:"8px 4px", paddingBottom:"calc(12px + env(safe-area-inset-bottom, 0px))", flexShrink:0 },
+  bnav: { display:"flex", background:"var(--aa-bg2)", borderTop:"1px solid var(--aa-border)", padding:"8px 4px", paddingBottom:"calc(12px + env(safe-area-inset-bottom, 0px))", flexShrink:0 },
 };
 
 // ─── TINY UI ATOMS ───────────────────────────────────────────────────────────
@@ -246,8 +246,8 @@ function NavBtn({ active, icon, label, onClick }) {
       padding:"5px 4px", borderRadius:8, border:"none", background:"transparent",
       cursor:"pointer", fontFamily:"'Inter',system-ui,sans-serif",
     }}>
-      <span style={{ fontSize:21, color: active ? "var(--aa-acc-earn)" : "rgba(0,0,0,.40)" }}>{icon}</span>
-      <span style={{ fontSize:10, fontWeight:700, color: active ? "var(--aa-acc-earn)" : "rgba(0,0,0,.40)", textTransform:"uppercase", letterSpacing:.5 }}>{label}</span>
+      <span style={{ fontSize:21, color: active ? "var(--aa-acc-earn)" : "var(--aa-text3)" }}>{icon}</span>
+      <span style={{ fontSize:10, fontWeight:700, color: active ? "var(--aa-acc-earn)" : "var(--aa-text3)", textTransform:"uppercase", letterSpacing:.5 }}>{label}</span>
     </button>
   );
 }
@@ -929,11 +929,11 @@ function HomeTab({ data, cats, yr, mo, years, onSetYr, onSetMo, cadInr, portSum,
       {/* Hero — Cash Balance */}
       <div style={{ background:"var(--aa-card)", border:"1px solid var(--aa-border)", borderRadius:18, padding:20, marginBottom:10 }}>
         <div style={{ display:"flex", gap:1, alignItems:"center", marginBottom:6 }}>
-          <select value={mo} onChange={e=>onSetMo(parseInt(e.target.value))} style={{ background:"transparent", border:"1px solid rgba(255,255,255,.22)", borderRadius:5, color:"var(--aa-text3)", fontSize:10, fontWeight:700, letterSpacing:.8, textTransform:"uppercase", outline:"none", cursor:"pointer", fontFamily:"'Inter',system-ui,sans-serif", appearance:"none", WebkitAppearance:"none", MozAppearance:"none", padding:"2px 6px" }}>
+          <select value={mo} onChange={e=>onSetMo(parseInt(e.target.value))} style={{ background:"transparent", border:"1px solid var(--aa-border2)", borderRadius:6, color:"var(--aa-text2)", fontSize:13, fontWeight:700, letterSpacing:.5, textTransform:"uppercase", outline:"none", cursor:"pointer", fontFamily:"'Inter',system-ui,sans-serif", appearance:"none", WebkitAppearance:"none", MozAppearance:"none", padding:"4px 10px" }}>
             {MONTHS_FULL.map((m,i) => <option key={i} value={i} style={{ background:"var(--aa-bg2)", textTransform:"none" }}>{m.slice(0,3).toUpperCase()}</option>)}
           </select>
-          <span style={{ color:"var(--aa-text3)", fontSize:10, opacity:.5, padding:"0 2px" }}>·</span>
-          <select value={yr} onChange={e=>onSetYr(parseInt(e.target.value))} style={{ background:"transparent", border:"1px solid rgba(255,255,255,.22)", borderRadius:5, color:"var(--aa-text3)", fontSize:10, fontWeight:700, letterSpacing:.8, outline:"none", cursor:"pointer", fontFamily:"'Inter',system-ui,sans-serif", appearance:"none", WebkitAppearance:"none", MozAppearance:"none", padding:"2px 6px" }}>
+          <span style={{ color:"var(--aa-text3)", fontSize:13, opacity:.5, padding:"0 2px" }}>·</span>
+          <select value={yr} onChange={e=>onSetYr(parseInt(e.target.value))} style={{ background:"transparent", border:"1px solid var(--aa-border2)", borderRadius:6, color:"var(--aa-text2)", fontSize:13, fontWeight:700, letterSpacing:.5, outline:"none", cursor:"pointer", fontFamily:"'Inter',system-ui,sans-serif", appearance:"none", WebkitAppearance:"none", MozAppearance:"none", padding:"4px 10px" }}>
             {years.map(y => <option key={y} value={y} style={{ background:"var(--aa-bg2)" }}>{y}</option>)}
           </select>
         </div>
