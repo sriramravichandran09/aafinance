@@ -7,7 +7,7 @@ const MONTHS_FULL = ["January","February","March","April","May","June","July","A
 const NOW = new Date();
 const SK = "aaFam6", CK = "aaFamCfg6", CATK = "aaFamCats6", PK = "aaFamPort6", LIMK = "aaFamLims6", FXK = "aaFamFx6", THEME_K = "aaFamTheme";
 const CK_USER = (email) => `aaFamCfg6_${email}`;
-const APP_VERSION = "2026.04.19.0121";
+const APP_VERSION = "2026.04.19.0422";
 
 const THEME_CSS = {
   dark: `:root{
@@ -585,6 +585,40 @@ function InsightPopup({ insight, onDismiss }) {
   );
 }
 
+// ─── UPDATE POPUP ─────────────────────────────────────────────────────────────
+const UPDATE_SEEN_KEY = "aaFamUpdateSeen";
+const WHATS_NEW = [
+  "Template setup: pick only the categories you need during onboarding",
+  "Portfolio: smart refresh — weekdays 3×, weekends 1×, and on new stock added",
+  "Portfolio: INR holdings now correctly converted to base currency in total P&L",
+  "Country setup: portfolio defaults (currency & exchange) set from your country",
+  "Bottom bar: refreshed design with cleaner sizing and contrast",
+  "Yearly view: export all entries to CSV",
+];
+
+function UpdatePopup({ onDismiss }) {
+  return (
+    <div style={{ position:"fixed", inset:0, zIndex:910, display:"flex", alignItems:"flex-end", background:"rgba(0,0,0,.55)" }} onClick={onDismiss}>
+      <div style={{ background:"var(--aa-bg2)", border:"1px solid var(--aa-border2)", borderRadius:"20px 20px 0 0", padding:"20px 22px 36px", width:"100%", boxShadow:"0 -8px 40px rgba(0,0,0,.4)" }} onClick={e => e.stopPropagation()}>
+        <div style={{ width:34, height:4, background:"var(--aa-border2)", borderRadius:2, margin:"0 auto 16px" }} />
+        <div style={{ fontSize:18, fontWeight:800, color:"var(--aa-text)", marginBottom:4 }}>What's New 🎉</div>
+        <div style={{ fontSize:11, color:"var(--aa-text3)", marginBottom:14 }}>v{APP_VERSION}</div>
+        <div style={{ display:"flex", flexDirection:"column", gap:8, marginBottom:20 }}>
+          {WHATS_NEW.map((item, i) => (
+            <div key={i} style={{ display:"flex", alignItems:"flex-start", gap:10 }}>
+              <div style={{ width:5, height:5, borderRadius:"50%", background:"var(--aa-acc-earn)", marginTop:6, flexShrink:0 }} />
+              <span style={{ fontSize:13, color:"var(--aa-text2)", lineHeight:1.55 }}>{item}</span>
+            </div>
+          ))}
+        </div>
+        <button onClick={onDismiss} style={{ width:"100%", padding:"13px 0", borderRadius:14, border:"none", background:"var(--aa-acc-earn)", color:"#000", fontSize:14, fontWeight:700, cursor:"pointer", fontFamily:"inherit" }}>
+          Got it
+        </button>
+      </div>
+    </div>
+  );
+}
+
 // ─── LOGIN SCREEN ─────────────────────────────────────────────────────────────
 const LAST_EMAIL_KEY = "aaFamLastUser";
 
@@ -651,17 +685,34 @@ function LoginScreen({ onLogin }) {
 const COUNTRIES = ["Canada","India","USA","UK","Australia","Singapore","UAE","Other"];
 
 function OnboardingScreen({ user, onComplete, onSkip }) {
-  const [step,       setStep]       = useState(0); // 0=privacy+name, 1=profile, 2=template
+  const [step,       setStep]       = useState(0);
   const [name,       setName]       = useState("");
   const [married,    setMarried]    = useState(false);
   const [spouseName, setSpouseName] = useState("");
   const [country,    setCountry]    = useState("Canada");
   const [template,   setTemplate]   = useState(null);
+  const [selected,   setSelected]   = useState({});
 
   function goToTemplate() {
     const t = buildTemplate(name, married, spouseName, country);
     setTemplate(t);
+    const sel = {};
+    ["earn","exp","inv"].forEach(sec => t[sec].forEach(c => { sel[c.k] = true; }));
+    setSelected(sel);
     setStep(2);
+  }
+
+  function toggleItem(k) {
+    setSelected(s => ({ ...s, [k]: !s[k] }));
+  }
+
+  function handleStart() {
+    const filtered = {
+      earn: template.earn.filter(c => selected[c.k]),
+      exp:  template.exp.filter(c => selected[c.k]),
+      inv:  template.inv.filter(c => selected[c.k]),
+    };
+    onComplete(name, filtered, country);
   }
 
   const iBtn = (active, onClick, label) => (
@@ -764,30 +815,36 @@ function OnboardingScreen({ user, onComplete, onSkip }) {
         </div>
       )}
 
-      {/* ── STEP 2: Template Preview ── */}
+      {/* ── STEP 2: Template Preview (selectable) ── */}
       {step === 2 && template && (
         <div style={{ flex:1, display:"flex", flexDirection:"column", padding:"24px 28px", overflowY:"auto" }}>
-          <div style={{ fontSize:22, fontWeight:800, color:"var(--aa-text)", marginBottom:4 }}>Your starter template</div>
-          <div style={{ fontSize:13, color:"var(--aa-text2)", marginBottom:20 }}>Based on {country} · {married?"Married":"Single"}. You can edit categories any time.</div>
+          <div style={{ fontSize:22, fontWeight:800, color:"var(--aa-text)", marginBottom:4 }}>Pick your categories</div>
+          <div style={{ fontSize:13, color:"var(--aa-text2)", marginBottom:20 }}>Based on {country} · {married?"Married":"Single"}. Tap to deselect what you don't need.</div>
 
           {[["💰 Earn", template.earn, "var(--aa-acc-earn)"], ["🛒 Spend", template.exp, "var(--aa-acc-exp)"], ["📈 Invest", template.inv, "var(--aa-acc-inv)"]].map(([label, items, color]) => (
             <div key={label} style={{ marginBottom:16 }}>
               <div style={{ fontSize:12, fontWeight:700, color, marginBottom:6, textTransform:"uppercase", letterSpacing:.5 }}>{label}</div>
               <div style={{ background:"var(--aa-card)", borderRadius:12, padding:"6px 0", border:"1px solid var(--aa-border)" }}>
-                {items.map((c, i) => (
-                  <div key={c.k} style={{ display:"flex", alignItems:"center", gap:10, padding:"7px 14px", borderBottom: i < items.length-1 ? "1px solid var(--aa-line)" : "none" }}>
-                    <span style={{ fontSize:14 }}>{c.i}</span>
-                    <span style={{ fontSize:13, color:"var(--aa-text2)" }}>{c.n}</span>
-                    {c.lim && <span style={{ marginLeft:"auto", fontSize:11, color:"var(--aa-text3)" }}>{fS(c.lim)} limit</span>}
-                  </div>
-                ))}
+                {items.map((c, i) => {
+                  const on = !!selected[c.k];
+                  return (
+                    <div key={c.k} onClick={() => toggleItem(c.k)} style={{ display:"flex", alignItems:"center", gap:10, padding:"9px 14px", borderBottom: i < items.length-1 ? "1px solid var(--aa-line)" : "none", cursor:"pointer", opacity: on ? 1 : 0.38, transition:"opacity .15s" }}>
+                      <div style={{ width:18, height:18, borderRadius:5, border:`2px solid ${on ? color : "var(--aa-border2)"}`, background: on ? color : "transparent", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, transition:"all .15s" }}>
+                        {on && <span style={{ fontSize:10, color:"#000", fontWeight:900 }}>✓</span>}
+                      </div>
+                      <span style={{ fontSize:14 }}>{c.i}</span>
+                      <span style={{ fontSize:13, color:"var(--aa-text)", fontWeight: on?600:400 }}>{c.n}</span>
+                      {c.lim && <span style={{ marginLeft:"auto", fontSize:11, color:"var(--aa-text3)" }}>{fS(c.lim)} limit</span>}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           ))}
 
-          <div style={{ display:"flex", gap:10, paddingTop:8 }}>
+          <div style={{ display:"flex", gap:10, paddingTop:8, paddingBottom:8 }}>
             <button onClick={() => setStep(1)} style={{ flex:1, padding:"13px 0", borderRadius:14, border:"1px solid var(--aa-border)", background:"transparent", color:"var(--aa-text3)", fontSize:14, cursor:"pointer", fontFamily:"inherit" }}>← Back</button>
-            <button onClick={() => onComplete(name, template)} style={{ flex:2, padding:"13px 0", borderRadius:14, border:"none", background:"var(--aa-acc-earn)", color:"#000", fontSize:14, fontWeight:700, cursor:"pointer", fontFamily:"inherit" }}>
+            <button onClick={handleStart} style={{ flex:2, padding:"13px 0", borderRadius:14, border:"none", background:"var(--aa-acc-earn)", color:"#000", fontSize:14, fontWeight:700, cursor:"pointer", fontFamily:"inherit" }}>
               Start tracking 🚀
             </button>
           </div>
@@ -1184,9 +1241,36 @@ function YearlyTab({ data, cats, yr, cadInr, showInr, onSelectMonth, lims }) {
   const yE = earns.reduce((a,v)=>a+v,0), yX = exps.reduce((a,v)=>a+v,0), yI = invs.reduce((a,v)=>a+v,0), yB = yE-yX-yI;
   const chartData = MONTHS.map((name,i) => ({ name, Income:earns[i], Expense:exps[i], Invested:invs[i] }));
 
+  function exportCSV() {
+    const header = ["Category","Section",...MONTHS_FULL,"Total"].join(",");
+    const rows = [header];
+    [["earn","Income"],["exp","Expense"],["inv","Investment"]].forEach(([sec, label]) => {
+      cats[sec].forEach(cat => {
+        const vals = MONTHS.map((_,m) => parseFloat(data?.[yr]?.[m]?.[sec]?.[cat.k]) || 0);
+        const total = vals.reduce((a,v)=>a+v,0);
+        rows.push([`"${cat.n}"`, label, ...vals.map(v => v.toFixed(2)), total.toFixed(2)].join(","));
+      });
+      const secTotals = MONTHS.map((_,m) => secSum(data,yr,m,sec));
+      const secTotal = secTotals.reduce((a,v)=>a+v,0);
+      rows.push([`"Total ${label}"`, label, ...secTotals.map(v => v.toFixed(2)), secTotal.toFixed(2)].join(","));
+      rows.push(["","","","","","","","","","","","","","",""]);
+    });
+    const csv = rows.join("\n");
+    const blob = new Blob([csv], { type:"text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `FINIO_${yr}.csv`; a.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div>
-      <SLabel>Annual Summary {yr}</SLabel>
+      <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", paddingTop:12, paddingBottom:8 }}>
+        <div style={{ fontSize:10, fontWeight:700, letterSpacing:1.4, textTransform:"uppercase", color:"var(--aa-text3)" }}>Annual Summary {yr}</div>
+        <button onClick={exportCSV} style={{ fontSize:11, fontWeight:700, padding:"5px 11px", borderRadius:8, border:"1px solid var(--aa-border2)", background:"var(--aa-card)", color:"var(--aa-text2)", cursor:"pointer", fontFamily:"inherit", letterSpacing:.3 }}>
+          ↓ Export CSV
+        </button>
+      </div>
       <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8, marginBottom:12 }}>
         {[["Income",yE,"var(--aa-acc-earn)"],["Expenses",yX,"var(--aa-acc-exp)"],["Investments",yI,"var(--aa-acc-inv)"],["Net Balance",yB,yB>=0?"var(--aa-acc-earn)":"var(--aa-acc-exp)"]].map(([l,v,c]) => (
           <Card key={l} style={{ padding:"12px 13px" }}>
@@ -1299,9 +1383,13 @@ function YearlyTab({ data, cats, yr, cadInr, showInr, onSelectMonth, lims }) {
 }
 
 // ─── PORTFOLIO TAB ───────────────────────────────────────────────────────────
-function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort, livePrices, onFetchLive, liveLoading, liveFetchTs }) {
+function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort, livePrices, onFetchLive, liveLoading, liveFetchTs, cfg }) {
+  const baseCur = (cfg?.baseCur || "CAD").toUpperCase();
+  const defMkt = CURRENCY_MARKET_DEFAULTS[baseCur]?.market || "TSE";
+  const defEx  = CURRENCY_MARKET_DEFAULTS[baseCur]?.tickerEx || "SHOP";
+  const defName= CURRENCY_MARKET_DEFAULTS[baseCur]?.nameEx || "Company Name";
   const [showAdd, setShowAdd] = useState(false);
-  const [form, setForm] = useState({ name:"", cur:"CAD", market:"TSE", ticker:"", pos:"", avg:"", price:"" });
+  const [form, setForm] = useState({ name:"", cur:baseCur, market:defMkt, ticker:"", pos:"", avg:"", price:"" });
   const [detail, setDetail] = useState(null);
   const [editForm, setEditForm] = useState(null);
 
@@ -1318,7 +1406,7 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort, livePrices, o
     const rate = cur==="INR"?(cadInr?1/cadInr:0.016):cur==="USD"?1.36:1;
     const newPort = [...port, { name:form.name, cur, ticker, market, pos, avg, price, mvCAD:mv2*rate, buyCAD:buy*rate, profit:pl*rate, pct:buy>0?(pl/buy)*100:0 }];
     onSetPort(newPort);
-    setForm({ name:"", cur:"CAD", market:"TSE", ticker:"", pos:"", avg:"", price:"" });
+    setForm({ name:"", cur:baseCur, market:defMkt, ticker:"", pos:"", avg:"", price:"" });
     setShowAdd(false);
     if (ticker) setTimeout(() => onFetchLive && onFetchLive(), 500);
   }
@@ -1417,7 +1505,7 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort, livePrices, o
       {showAdd && (
         <Card style={{ border:"1px solid var(--aa-border2)" }}>
           <div style={{ fontSize:13, fontWeight:700, marginBottom:12, color:"var(--aa-text)" }}>Add Holding</div>
-          {[["name","Name (e.g. KILO Capital)","text"],["cur","Currency: CAD / USD / INR","text"],["market","Exchange: TSE / NYSE / NSE (optional)","text"],["ticker","Ticker symbol (e.g. KILO) — for live price","text"],["pos","Units / Shares","number"],["avg","Avg buy price","number"],["price","Current / buy price (required if no ticker)","number"]].map(([k,ph,type]) => (
+          {[["name",`Name (e.g. ${defName})`,"text"],["cur",`Currency (${baseCur})`,"text"],["market",`Exchange (e.g. ${defMkt}) — optional`,"text"],["ticker",`Ticker (e.g. ${defEx}) — for live price`,"text"],["pos","Units / Shares","number"],["avg","Avg buy price","number"],["price","Current / buy price (required if no ticker)","number"]].map(([k,ph,type]) => (
             <input key={k} type={type} placeholder={ph} value={form[k]} onChange={e=>setForm(f=>({...f,[k]:e.target.value}))}
               style={{ width:"100%", padding:"9px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:9, color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none", marginBottom:8 }}
             />
@@ -1523,6 +1611,15 @@ function Toggle({ on, onClick }) {
 }
 
 const COUNTRY_CURRENCIES = { Canada:"CAD", India:"INR", USA:"USD", UK:"GBP", Australia:"AUD", Singapore:"SGD", UAE:"AED", Other:null };
+const CURRENCY_MARKET_DEFAULTS = {
+  CAD: { market:"TSE", tickerEx:"SHOP", nameEx:"Shopify" },
+  INR: { market:"NSE", tickerEx:"RELIANCE", nameEx:"Reliance Industries" },
+  USD: { market:"NYSE", tickerEx:"AAPL", nameEx:"Apple" },
+  GBP: { market:"LON", tickerEx:"HSBA", nameEx:"HSBC" },
+  AUD: { market:"ASX", tickerEx:"CBA", nameEx:"CommBank" },
+  SGD: { market:"SGX", tickerEx:"D05", nameEx:"DBS" },
+  AED: { market:"DFM", tickerEx:"EMAAR", nameEx:"Emaar Properties" },
+};
 
 function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet, sheetLoading, onLogout, onClear, user, theme, onToggleTheme, onFetchFX }) {
   const [editCfg, setEditCfg] = useState(false);
@@ -1718,22 +1815,15 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet
       <SLabel>Currency</SLabel>
       {/* Base currency — country selector */}
       <Card style={{ marginBottom:8 }}>
-        <div style={{ fontSize:11, fontWeight:700, color:"var(--aa-text3)", letterSpacing:.5, marginBottom:10 }}>YOUR COUNTRY</div>
-        <div style={{ display:"flex", flexWrap:"wrap", gap:6, marginBottom:12 }}>
+        <div style={{ fontSize:11, fontWeight:700, color:"var(--aa-text3)", letterSpacing:.5, marginBottom:8 }}>YOUR COUNTRY</div>
+        <select value={selectedCountry} onChange={e => applyCountry(e.target.value)}
+          style={{ width:"100%", padding:"10px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:10, color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, fontWeight:600, outline:"none", marginBottom:12, appearance:"none", WebkitAppearance:"none", cursor:"pointer" }}>
           {Object.keys(COUNTRY_CURRENCIES).map(c => (
-            <button key={c} onClick={() => applyCountry(c)}
-              style={{
-                padding:"7px 12px", borderRadius:10,
-                border:`1px solid ${selectedCountry===c ? "var(--aa-acc-earn)" : "var(--aa-border2)"}`,
-                background: selectedCountry===c ? "rgba(0,200,120,.12)" : "var(--aa-input)",
-                color: selectedCountry===c ? "var(--aa-acc-earn)" : "var(--aa-text2)",
-                fontSize:12, fontWeight:600, cursor:"pointer", fontFamily:"inherit",
-                transition:"all .15s",
-              }}>
-              {c}
-            </button>
+            <option key={c} value={c} style={{ background:"var(--aa-bg2)" }}>
+              {c}{COUNTRY_CURRENCIES[c] ? ` — ${COUNTRY_CURRENCIES[c]}` : ""}
+            </option>
           ))}
-        </div>
+        </select>
         {/* Base currency badge */}
         <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between" }}>
           <div>
@@ -1759,30 +1849,22 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet
 
       {/* Show conversion toggle */}
       <Card style={{ padding:"4px 16px", marginBottom:8 }}>
-        <SettingRow
-          label="Show currency conversion"
-          sub={showInr && cadInr && cadInr !== 1 ? `1 ${base} = ${cadInr.toFixed(2)} ${conv}` : "See amounts in a second currency"}
-          right={<Toggle on={showInr} onClick={onToggleInr} />}
-        />
-        {showInr && (
-          <div style={{ paddingTop:10, borderTop:"1px solid var(--aa-line)" }}>
-            <div style={{ fontSize:11, color:"var(--aa-text3)", marginBottom:6 }}>Convert to</div>
-            <div style={{ display:"flex", gap:8 }}>
-              <input value={convInput} onChange={e => setConvInput(e.target.value.toUpperCase())} maxLength={4} placeholder="INR"
-                style={{ flex:1, padding:"9px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:9, color:"var(--aa-acc-inv)", fontFamily:"monospace", fontSize:14, fontWeight:700, outline:"none", textAlign:"center", letterSpacing:1 }}
-              />
-              <button onClick={applyConvCur}
-                style={{ padding:"9px 16px", borderRadius:9, border:"none", cursor:"pointer", fontSize:12, fontWeight:700, color:"#000", background:"var(--aa-acc-earn)", fontFamily:"inherit" }}>
-                Apply
-              </button>
+        <div style={{ display:"flex", alignItems:"center", gap:10, padding:"11px 0" }}>
+          <div style={{ flex:1 }}>
+            <div style={{ fontSize:13, fontWeight:600 }}>Show currency conversion</div>
+            <div style={{ fontSize:11, color:"var(--aa-text3)", marginTop:1 }}>
+              {showInr && cadInr && cadInr !== 1 ? `1 ${base} = ${cadInr.toFixed(2)} ${conv}` : "See amounts in a second currency"}
             </div>
-            {cadInr && cadInr !== 1 && (
-              <div style={{ fontSize:11, color:"var(--aa-text3)", fontFamily:"monospace", marginTop:6 }}>
-                1 {base} = <span style={{ color:"var(--aa-acc-inv)", fontWeight:700 }}>{cadInr.toFixed(4)}</span> {conv}
-              </div>
-            )}
           </div>
-        )}
+          {showInr && (
+            <input value={convInput} onChange={e => setConvInput(e.target.value.toUpperCase())} maxLength={4} placeholder="INR"
+              onBlur={applyConvCur}
+              onKeyDown={e => e.key === "Enter" && applyConvCur()}
+              style={{ width:54, padding:"6px 8px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:8, color:"var(--aa-acc-inv)", fontFamily:"monospace", fontSize:13, fontWeight:700, outline:"none", textAlign:"center", letterSpacing:1, flexShrink:0 }}
+            />
+          )}
+          <Toggle on={showInr} onClick={onToggleInr} />
+        </div>
       </Card>
 
       <SLabel>Display</SLabel>
@@ -2237,6 +2319,44 @@ async function writePortfolioToSheet(sid, token, port) {
   if (j.error) throw new Error(JSON.stringify(j.error));
 }
 
+// Read all year tabs from the sheet and return structured data: { data: { [yr]: { [mo]: { [sec]: { [k]: val } } } } }
+async function fetchSheetData(sid, token) {
+  const authHdr = { Authorization:`Bearer ${token}` };
+  const metaJ = await (await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sid}`, { headers:authHdr })).json();
+  if (metaJ.error) throw new Error(JSON.stringify(metaJ.error));
+
+  const yearTabs = (metaJ.sheets || [])
+    .map(s => s.properties.title)
+    .filter(t => /^\d{4}$/.test(t))
+    .map(Number);
+
+  const data = {};
+  await Promise.all(yearTabs.map(async yr => {
+    const rangeJ = await (await fetch(
+      `https://sheets.googleapis.com/v4/spreadsheets/${sid}/values/${encodeURIComponent(`${yr}!A:N`)}`,
+      { headers:authHdr }
+    )).json();
+    if (rangeJ.error) return;
+    const rows = rangeJ.values || [];
+    if (rows.length < 2) return;
+    data[yr] = {};
+    for (let m = 0; m < 12; m++) data[yr][m] = { earn:{}, exp:{}, inv:{} };
+    for (let ri = 1; ri < rows.length; ri++) {
+      const row = rows[ri];
+      const sec = row[0]; const k = row[1];
+      if (!sec || !k || k === "Category") continue;
+      for (let m = 0; m < 12; m++) {
+        const val = row[m + 2];
+        if (val && !isNaN(parseFloat(val))) {
+          if (!data[yr][m][sec]) data[yr][m][sec] = {};
+          data[yr][m][sec][k] = val;
+        }
+      }
+    }
+  }));
+  return { data };
+}
+
 // Read portfolio_data tab and return array of holdings (null if tab missing)
 async function fetchPortfolioFromSheet(sid, token) {
   const res = await fetch(
@@ -2316,6 +2436,7 @@ export default function App() {
   const [sheetLoading, setSheetLoading] = useState(false);
   const [theme, setTheme] = useState(() => ls.get(THEME_K) || 'system');
   const [insight, setInsight] = useState(null);
+  const [showUpdate, setShowUpdate] = useState(false);
 
   // persist
   useEffect(() => { ls.set(SK, data); }, [data]);
@@ -2561,11 +2682,13 @@ export default function App() {
       return;
     }
     localStorage.setItem(LAST_EMAIL_KEY, email);
+    if (ls.get(UPDATE_SEEN_KEY) !== APP_VERSION) setShowUpdate(true);
     setScreen("app");
   }
 
-  function handleOnboardComplete(name, template) {
-    setCfg(prev => ({ ...prev, displayName: name.trim() || prev?.displayName, sheetSyncEnabled: false, sid:"", ak:"", sa:"" }));
+  function handleOnboardComplete(name, template, country) {
+    const baseCur = COUNTRY_CURRENCIES[country] || "CAD";
+    setCfg(prev => ({ ...prev, displayName: name.trim() || prev?.displayName, baseCur, sheetSyncEnabled: false, sid:"", ak:"", sa:"" }));
     setCats({ earn: template.earn, exp: template.exp, inv: template.inv });
     ls.set(`aaFamOnb_${user}`, true);
     localStorage.setItem(LAST_EMAIL_KEY, user);
@@ -2574,6 +2697,7 @@ export default function App() {
 
   function handleUnlock() {
     saveSession({ lastActive: Date.now() });
+    if (ls.get(UPDATE_SEEN_KEY) !== APP_VERSION) setShowUpdate(true);
     setScreen("app");
   }
 
@@ -2742,7 +2866,7 @@ export default function App() {
   }
 
   const years = Array.from({ length:6 }, (_,i) => NOW.getFullYear()-3+i);
-  const navItems = [["home","🏠","Home"],["earn","💰","Earn"],["exp","🛒","Spend"],["inv","📈","Invest"],["port","📊","Portfolio"]];
+  const navItems = [["home","🏠","Home"],["earn","💰","Earn"],["exp","🛒","Spend"],["inv","📈","Invest"],["port","📊","Portfolio"],["yr","📅","Yearly"]];
   const tabItems = [["home","🏠 Home"],["earn","💰 Income"],["exp","🛒 Expenses"],["inv","📈 Invest"],["port","📊 Portfolio"],["yr","📅 Yearly"],["settings","⚙️"]];
   const swipeTabs = ["home","earn","exp","inv","port"];
   const [swipeStart, setSwipeStart] = useState(null);
@@ -2788,30 +2912,9 @@ export default function App() {
 
   return (
     <div style={S.app}>
-      {/* TOPBAR */}
-      <div style={S.topbar}>
-        <div style={{ ...S.brand, cursor:"pointer" }} onClick={() => setTab("home")}>
-          <div style={S.brandIco}>💰</div>
-          <div>
-            <div style={S.brandName}>FINIO</div>
-            {cfg?.familyName && <div style={{ fontSize:9, color:"var(--aa-text3)", marginTop:1, letterSpacing:.3 }}>{cfg.familyName}</div>}
-          </div>
-        </div>
-        <div style={S.topRight}>
-          {showInr && (
-            <div style={{ ...S.fxChip, opacity: cadInr ? 1 : .5 }} onClick={() => fetchFX(true)}>
-              {cadInr && cadInr !== 1 ? `${_convCur} ${cadInr.toFixed(2)}` : `${_convCur} …`}
-            </div>
-          )}
-          <div style={S.uChip} onClick={() => setTab("settings")}>
-            <div style={S.uAv}>{(cfg?.displayName||user.split("@")[0]).slice(0,2).toUpperCase()}</div>
-            {cfg?.displayName||user.split("@")[0]}
-          </div>
-        </div>
-      </div>
-
-      {/* TIMEBAR */}
-      <div style={S.timebar}>
+      {/* NAVBAR — single bar: [Year|Month] [FINIO center] [FX|Yearly|User] */}
+      <div style={{ position:"relative", display:"flex", alignItems:"center", gap:6, padding:"9px 14px", borderBottom:"1px solid var(--aa-border)", flexShrink:0, background:"var(--aa-bg)" }}>
+        {/* Left: year + month selectors */}
         <div style={S.yrSel}>
           <select value={yr} onChange={e=>setYr(parseInt(e.target.value))} style={{ background:"transparent", border:"none", color:"var(--aa-text)", fontSize:12, fontWeight:700, outline:"none", cursor:"pointer", fontFamily:"'Inter',system-ui,sans-serif" }}>
             {years.map(y => <option key={y} value={y} style={{ background:"var(--aa-bg2)" }}>{y}</option>)}
@@ -2822,13 +2925,25 @@ export default function App() {
             {MONTHS.map((m,i) => <option key={i} value={i} style={{ background:"var(--aa-bg2)", color:"var(--aa-text)" }}>{m}</option>)}
           </select>
         </div>
-        <div style={{ flex:1 }} />
-        <button onClick={() => setTab("yr")} style={{ display:"flex", alignItems:"center", gap:4, padding:"5px 10px", background: tab==="yr" ? "rgba(0,200,120,.12)" : "var(--aa-bg2)", border:`1px solid ${tab==="yr" ? "rgba(0,200,120,.35)" : "var(--aa-border2)"}`, borderRadius:8, fontSize:11, fontWeight:700, color: tab==="yr" ? "var(--aa-acc-earn)" : "var(--aa-text2)", cursor:"pointer", fontFamily:"'Inter',system-ui,sans-serif", flexShrink:0 }}>
-          📅 Yearly
-        </button>
-        <button onClick={() => setTab("settings")} style={{ display:"flex", alignItems:"center", gap:4, padding:"5px 9px", background: tab==="settings" ? "rgba(59,139,240,.12)" : "var(--aa-bg2)", border:`1px solid ${tab==="settings" ? "rgba(59,139,240,.35)" : "var(--aa-border2)"}`, borderRadius:8, fontSize:11, fontWeight:700, color: tab==="settings" ? "var(--aa-acc-inv)" : "var(--aa-text2)", cursor:"pointer", fontFamily:"'Inter',system-ui,sans-serif", flexShrink:0 }}>
-          ⚙️
-        </button>
+
+        {/* Center: FINIO brand — absolutely centered */}
+        <div onClick={() => setTab("home")} style={{ position:"absolute", left:"50%", transform:"translateX(-50%)", textAlign:"center", cursor:"pointer", userSelect:"none" }}>
+          <div style={{ fontSize:20, fontWeight:900, letterSpacing:"2px", fontFamily:"'Inter',system-ui,sans-serif", color:"var(--aa-text)", textTransform:"uppercase" }}>FINIO</div>
+          {cfg?.familyName && <div style={{ fontSize:9, color:"var(--aa-text3)", letterSpacing:.5, marginTop:-1 }}>{cfg.familyName}</div>}
+        </div>
+
+        {/* Right: FX chip + username */}
+        <div style={{ marginLeft:"auto", display:"flex", alignItems:"center", gap:6 }}>
+          {showInr && (
+            <div style={{ ...S.fxChip, opacity: cadInr ? 1 : .5 }} onClick={() => fetchFX(true)}>
+              {cadInr && cadInr !== 1 ? `${_convCur} ${cadInr.toFixed(2)}` : `${_convCur} …`}
+            </div>
+          )}
+          <div style={S.uChip} onClick={() => setTab("settings")}>
+            <div style={S.uAv}>{(cfg?.displayName||user.split("@")[0]).slice(0,2).toUpperCase()}</div>
+            {cfg?.displayName||user.split("@")[0]}
+          </div>
+        </div>
       </div>
 
       {/* PULL-TO-REFRESH INDICATOR */}
@@ -2855,7 +2970,7 @@ export default function App() {
           /></>
         )}
         {tab === "yr"       && <><TipCard sec="yr" /><YearlyTab data={data} cats={cats} yr={yr} cadInr={cadInr} showInr={showInr} lims={lims} onSelectMonth={m => { setMo(m); setTab("home"); }} /></>}
-        {tab === "port"     && <><TipCard sec="port" /><PortfolioTab port={port} portSum={portSum} cadInr={cadInr} showInr={showInr} onSetPort={handleSetPort} livePrices={livePrices} onFetchLive={fetchLivePrices} liveLoading={liveLoading} liveFetchTs={liveFetchTs} /></>}
+        {tab === "port"     && <><TipCard sec="port" /><PortfolioTab port={port} portSum={portSum} cadInr={cadInr} showInr={showInr} onSetPort={handleSetPort} livePrices={livePrices} onFetchLive={fetchLivePrices} liveLoading={liveLoading} liveFetchTs={liveFetchTs} cfg={cfg} /></>}
         {tab === "settings" && <SettingsTab cfg={cfg} cadInr={cadInr} showInr={showInr}
           onToggleInr={() => setShowInr(v => !v)}
           onSaveCfg={f => { setCfg(f); showToast("Config saved ✓"); }}
@@ -2882,6 +2997,9 @@ export default function App() {
 
       {/* DAILY INSIGHT POPUP */}
       <InsightPopup insight={insight} onDismiss={() => setInsight(null)} />
+
+      {/* UPDATE POPUP */}
+      {showUpdate && <UpdatePopup onDismiss={() => { ls.set(UPDATE_SEEN_KEY, APP_VERSION); setShowUpdate(false); }} />}
 
       {/* TOAST */}
       <Toast msg={toastMsg} />
