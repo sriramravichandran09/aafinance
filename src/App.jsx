@@ -15,7 +15,7 @@ const CATK_USER = (email) => `aaFamCats6_${email}`;
 const PK_USER   = (email) => `aaFamPort6_${email}`;
 const LIMK_USER = (email) => `aaFamLims6_${email}`;
 const CK_USER   = (email) => `aaFamCfg6_${email}`;
-const APP_VERSION = "2026.04.19.1434";
+const APP_VERSION = "2026.04.19.1515";
 
 const THEME_CSS = {
   dark: `:root{
@@ -216,7 +216,7 @@ const S = {
   timebar: { display:"flex", alignItems:"center", gap:6, padding:"7px 18px", borderBottom:"1px solid var(--aa-border)", flexShrink:0, background:"var(--aa-bg)" },
   yrSel: { display:"flex", alignItems:"center", gap:4, padding:"5px 10px", background:"var(--aa-bg2)", border:"1px solid var(--aa-border2)", borderRadius:8, fontSize:12, fontWeight:700, flexShrink:0, color:"var(--aa-text)" },
   // content
-  content: { flex:1, overflowY:"auto", overflowX:"hidden", padding:"14px 18px 16px", background:"var(--aa-bg)" },
+  content: { flex:1, overflowY:"auto", overflowX:"hidden", padding:"14px 18px", paddingBottom:"calc(24px + env(safe-area-inset-bottom, 0px))", background:"var(--aa-bg)" },
   // bnav
   bnav: { display:"flex", background:"var(--aa-bg2)", borderTop:"1px solid var(--aa-border)", padding:"8px 4px", paddingBottom:"calc(12px + env(safe-area-inset-bottom, 0px))", flexShrink:0 },
 };
@@ -1425,6 +1425,45 @@ function YearlyTab({ data, cats, yr, cadInr, showInr, onSelectMonth, lims }) {
   );
 }
 
+// ─── YAHOO FINANCE HELPERS ───────────────────────────────────────────────────
+const MARKET_SUFFIX = {
+  TSX:"TO", "TSX-V":"V", TSXV:"V",
+  NYSE:"", NASDAQ:"", AMEX:"", NYSEARCA:"",
+  NSE:"NS", BSE:"BO",
+  LSE:"L",
+  ASX:"AX",
+  HKEX:"HK", HKSE:"HK",
+  SGX:"SI",
+  FRA:"F", XETRA:"DE",
+};
+const CUR_SUFFIX = { CAD:"TO", INR:"NS", GBP:"L", AUD:"AX", HKD:"HK" };
+
+function getYahooSymbol(p) {
+  if (!p?.ticker) return null;
+  const ticker = p.ticker.toUpperCase().trim();
+  const market = (p.market || "").toUpperCase().trim();
+  const cur = (p.cur || "CAD").toUpperCase();
+  const sfx = market && MARKET_SUFFIX[market] !== undefined
+    ? MARKET_SUFFIX[market]
+    : (CUR_SUFFIX[cur] || "");
+  return sfx ? `${ticker}.${sfx}` : ticker;
+}
+
+async function fetchYahooPrice(symbol) {
+  if (!symbol) return null;
+  const proxyBase = "https://query1.finance.yahoo.com/v8/finance/chart/";
+  try {
+    const r = await fetch(
+      `https://api.allorigins.win/raw?url=${encodeURIComponent(proxyBase + symbol + "?interval=1d&range=1d")}`,
+      { signal: AbortSignal.timeout(8000) }
+    );
+    if (!r.ok) return null;
+    const j = await r.json();
+    const price = j?.chart?.result?.[0]?.meta?.regularMarketPrice;
+    return typeof price === "number" ? price : null;
+  } catch { return null; }
+}
+
 // ─── PORTFOLIO TAB ───────────────────────────────────────────────────────────
 function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort, livePrices, onFetchLive, liveLoading, liveFetchTs, cfg }) {
   const baseCur = (cfg?.baseCur || "CAD").toUpperCase();
@@ -1577,8 +1616,8 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort, livePrices, o
           onSetPort(updated); setEditForm(null);
         }
         return (
-          <div onClick={closeDetail} style={{ position:"absolute", inset:0, background:"rgba(0,0,0,.78)", zIndex:60, display:"flex", alignItems:"flex-end", justifyContent:"center" }}>
-            <div onClick={e=>e.stopPropagation()} style={{ background:"var(--aa-bg3)", borderRadius:"20px 20px 0 0", padding:"18px 20px 32px", width:"100%", border:"1px solid rgba(255,255,255,.08)", borderBottom:"none" }}>
+          <div onClick={closeDetail} style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.78)", zIndex:60, display:"flex", alignItems:"flex-end", justifyContent:"center" }}>
+            <div onClick={e=>e.stopPropagation()} style={{ background:"var(--aa-bg3)", borderRadius:"20px 20px 0 0", padding:"18px 20px", paddingBottom:"calc(32px + env(safe-area-inset-bottom, 0px))", width:"100%", border:"1px solid rgba(255,255,255,.08)", borderBottom:"none", maxHeight:"85vh", overflowY:"auto" }}>
               <div style={{ width:34, height:4, background:"var(--aa-border2)", borderRadius:2, margin:"0 auto 14px" }} />
               {editForm ? (
                 <>
@@ -2497,7 +2536,7 @@ export default function App() {
   return (
     <div style={S.app}>
       {/* NAVBAR — single bar: [ZyncFin center] [FX|User] */}
-      <div style={{ position:"relative", display:"flex", alignItems:"center", padding:"9px 14px", borderBottom:"1px solid var(--aa-border)", flexShrink:0, background:"var(--aa-bg)" }}>
+      <div style={{ position:"relative", display:"flex", alignItems:"center", paddingLeft:14, paddingRight:14, paddingBottom:9, paddingTop:"calc(9px + env(safe-area-inset-top, 0px))", borderBottom:"1px solid var(--aa-border)", flexShrink:0, background:"var(--aa-bg)" }}>
 
         {/* Left: FX chip */}
         <div style={{ display:"flex", alignItems:"center" }}>
