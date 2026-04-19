@@ -4,17 +4,30 @@
   padding: 0;
 }
 
+html {
+  height: 100%;
+  background: #07080f;
+}
+
+@media (prefers-color-scheme: light) {
+  html { background: #f4f4f6; }
+}
+
 body {
-  background: #000000;
+  background: #07080f;
   color: #ffffff;
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   overflow: hidden;
-  height: 100vh;
+  height: 100%;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
+@media (prefers-color-scheme: light) {
+  body { background: #f4f4f6; color: #000000; }
+}
+
 #root {
-  height: 100vh;
+  height: 100%;
   overflow: hidden;
 }

@@ -4,6 +4,7 @@ import { Capacitor } from "@capacitor/core";
 import { Preferences } from "@capacitor/preferences";
 import { StatusBar, Style } from "@capacitor/status-bar";
 import { SplashScreen } from "@capacitor/splash-screen";
+import { BiometricAuth, BiometryType } from "@aparajita/capacitor-biometric-auth";
 
 // ─── CONSTANTS ───────────────────────────────────────────────────────────────
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -15,7 +16,7 @@ const CATK_USER = (email) => `aaFamCats6_${email}`;
 const PK_USER   = (email) => `aaFamPort6_${email}`;
 const LIMK_USER = (email) => `aaFamLims6_${email}`;
 const CK_USER   = (email) => `aaFamCfg6_${email}`;
-const APP_VERSION = "2026.04.19.1529";
+const APP_VERSION = "2026.04.19.1605";
 
 const THEME_CSS = {
   dark: `:root{
@@ -45,6 +46,9 @@ const SESSION_KEY   = "aaFamSess";
 const BIO_CRED_KEY  = "aaFamBioCred";
 const LIVE_PX_KEY   = "aaFamLivePx";
 const INACTIVITY_MS = 20 * 60 * 1000; // 20 minutes
+// Hours of day (24h) at which to auto-fetch live prices
+const LIVE_FETCH_HOURS_WEEKDAY = [9.583, 13.0, 16.0]; // 09:35, 13:00, 16:00
+const LIVE_FETCH_HOURS_WEEKEND = [9.583];               // 09:35 only
 
 const DEFAULT_CFG = {};
 
@@ -218,7 +222,7 @@ const S = {
   // content
   content: { flex:1, overflowY:"auto", overflowX:"hidden", padding:"14px 18px", paddingBottom:"calc(24px + env(safe-area-inset-bottom, 0px))", background:"var(--aa-bg)" },
   // bnav
-  bnav: { display:"flex", background:"var(--aa-bg2)", borderTop:"1px solid var(--aa-border)", padding:"8px 4px", paddingBottom:"calc(12px + env(safe-area-inset-bottom, 0px))", flexShrink:0 },
+  bnav: { display:"flex", background:"var(--aa-bg)", borderTop:"1px solid var(--aa-border)", padding:"6px 0 0", paddingBottom:"calc(10px + env(safe-area-inset-bottom, 0px))", flexShrink:0 },
 };
 
 // ─── TINY UI ATOMS ───────────────────────────────────────────────────────────
@@ -236,15 +240,28 @@ function Pill({ active, onClick, children, color = "#00e5a0", small }) {
   );
 }
 
-function NavBtn({ active, icon, label, onClick }) {
+function NavIcon({ id, active, size = 22 }) {
+  const c  = active ? "var(--aa-text)" : "var(--aa-text3)";
+  const sw = active ? 2.1 : 1.5;
+  const p  = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: c, strokeWidth: sw, strokeLinecap: "round", strokeLinejoin: "round" };
+  if (id === "home") return <svg {...p}><path d="M3 9.5L12 3l9 6.5V21a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9.5z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>;
+  if (id === "earn") return <svg {...p}><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>;
+  if (id === "exp")  return <svg {...p}><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>;
+  if (id === "inv")  return <svg {...p}><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="21" y1="20" x2="3" y2="20"/></svg>;
+  if (id === "port") return <svg {...p}><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>;
+  if (id === "yr")   return <svg {...p}><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>;
+  return null;
+}
+
+function NavBtn({ active, id, label, onClick }) {
   return (
     <button onClick={onClick} style={{
-      flex:1, display:"flex", flexDirection:"column", alignItems:"center", gap:2,
-      padding:"5px 4px", borderRadius:8, border:"none", background:"transparent",
+      flex:1, display:"flex", flexDirection:"column", alignItems:"center", gap:3,
+      padding:"6px 0 4px", border:"none", background:"transparent",
       cursor:"pointer", fontFamily:"'Inter',system-ui,sans-serif",
     }}>
-      <span style={{ fontSize:21, color: active ? "var(--aa-acc-earn)" : "var(--aa-text3)" }}>{icon}</span>
-      <span style={{ fontSize:10, fontWeight:700, color: active ? "var(--aa-acc-earn)" : "var(--aa-text3)", textTransform:"uppercase", letterSpacing:.5 }}>{label}</span>
+      <NavIcon id={id} active={active} />
+      <span style={{ fontSize:9, fontWeight: active ? 700 : 400, color: active ? "var(--aa-text)" : "var(--aa-text3)", letterSpacing:.6, textTransform:"uppercase" }}>{label}</span>
     </button>
   );
 }
@@ -1709,15 +1726,7 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, o
   const [bioAvail, setBioAvail] = useState(false);
 
   useEffect(() => {
-    // Check if this device/browser supports platform biometrics
-    const supported = typeof window !== "undefined" &&
-      window.PublicKeyCredential !== undefined &&
-      typeof window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === "function";
-    if (supported) {
-      window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()
-        .then(ok => setBioAvail(ok))
-        .catch(() => setBioAvail(false));
-    }
+    checkBiometryAvailable().then(ok => setBioAvail(ok));
     Preferences.get({ key: BIO_CRED_KEY }).then(({ value }) => setBioEnabled(!!value));
   }, []);
   const [familyEdit, setFamilyEdit] = useState(false);
@@ -2058,35 +2067,33 @@ const saveSession = async (patch) => {
 };
 const clearSession = async () => { try { await Preferences.remove({ key: SESSION_KEY }); } catch {} };
 
+async function checkBiometryAvailable() {
+  try {
+    const info = await BiometricAuth.checkBiometry();
+    return info.isAvailable;
+  } catch { return false; }
+}
+
 async function registerBiometric(userId) {
-  const challenge = crypto.getRandomValues(new Uint8Array(32));
-  const cred = await navigator.credentials.create({
-    publicKey: {
-      challenge,
-      rp: { name:"ZyncFin", id: location.hostname },
-      user: { id: new TextEncoder().encode(userId), name: userId, displayName: userId },
-      pubKeyCredParams: [{ type:"public-key", alg:-7 }, { type:"public-key", alg:-257 }],
-      authenticatorSelection: { authenticatorAttachment:"platform", userVerification:"required", residentKey:"preferred" },
-      timeout: 60000,
-    }
+  // Native biometric: just verify the user can authenticate, then store the userId as enabled
+  await BiometricAuth.authenticate({
+    reason: "Confirm your identity to enable biometric login",
+    cancelTitle: "Cancel",
+    allowDeviceCredential: false,
   });
-  await Preferences.set({ key: BIO_CRED_KEY, value: JSON.stringify({ credId: Array.from(new Uint8Array(cred.rawId)), userId }) });
+  await Preferences.set({ key: BIO_CRED_KEY, value: JSON.stringify({ userId }) });
 }
 
 async function authenticateBiometric() {
   const { value } = await Preferences.get({ key: BIO_CRED_KEY });
   const stored = value ? JSON.parse(value) : null;
-  if (!stored?.credId) throw new Error("No credential stored");
-  const challenge = crypto.getRandomValues(new Uint8Array(32));
-  await navigator.credentials.get({
-    publicKey: {
-      challenge,
-      allowCredentials: [{ type:"public-key", id: new Uint8Array(stored.credId) }],
-      userVerification: "required",
-      timeout: 60000,
-    }
+  if (!stored?.userId) throw new Error("No biometric registered");
+  await BiometricAuth.authenticate({
+    reason: "Unlock ZyncFin",
+    cancelTitle: "Cancel",
+    allowDeviceCredential: false,
   });
-  return stored.userId; // the email address
+  return stored.userId;
 }
 
 // ─── ROOT APP ─────────────────────────────────────────────────────────────────
@@ -2488,7 +2495,7 @@ export default function App() {
   }
 
   const years = Array.from({ length:6 }, (_,i) => NOW.getFullYear()-3+i);
-  const navItems = [["home","🏠","Home"],["earn","💰","Earn"],["exp","🛒","Spend"],["inv","📈","Invest"],["port","📊","Portfolio"],["yr","📅","Yearly"]];
+  const navItems = [["home","Home"],["earn","Earn"],["exp","Spend"],["inv","Invest"],["port","Portfolio"],["yr","Yearly"]];
   const tabItems = [["home","🏠 Home"],["earn","💰 Income"],["exp","🛒 Expenses"],["inv","📈 Invest"],["port","📊 Portfolio"],["yr","📅 Yearly"],["settings","⚙️"]];
   const swipeTabs = ["home","earn","exp","inv","port"];
   const [swipeStart, setSwipeStart] = useState(null);
@@ -2600,8 +2607,8 @@ export default function App() {
 
       {/* BOTTOM NAV */}
       <div style={S.bnav}>
-        {navItems.map(([t,ic,lb]) => (
-          <NavBtn key={t} active={tab===t} icon={ic} label={lb} onClick={() => setTab(t)} />
+        {navItems.map(([t,lb]) => (
+          <NavBtn key={t} active={tab===t} id={t} label={lb} onClick={() => setTab(t)} />
         ))}
       </div>
 

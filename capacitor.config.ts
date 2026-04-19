@@ -7,6 +7,9 @@ const config: CapacitorConfig = {
   server: {
     androidScheme: 'https',
   },
+  ios: {
+    backgroundColor: '#000000',
+  },
 };
 
 export default config;
