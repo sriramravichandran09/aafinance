@@ -7,7 +7,7 @@ const MONTHS_FULL = ["January","February","March","April","May","June","July","A
 const NOW = new Date();
 const SK = "aaFam6", CK = "aaFamCfg6", CATK = "aaFamCats6", PK = "aaFamPort6", LIMK = "aaFamLims6", FXK = "aaFamFx6", THEME_K = "aaFamTheme";
 const CK_USER = (email) => `aaFamCfg6_${email}`;
-const APP_VERSION = "2026.04.19.0533";
+const APP_VERSION = "2026.04.19.0538";
 
 const THEME_CSS = {
   dark: `:root{
@@ -928,16 +928,15 @@ function HomeTab({ data, cats, yr, mo, years, onSetYr, onSetMo, cadInr, portSum,
     <div>
       {/* Hero — Cash Balance */}
       <div style={{ background:"var(--aa-card)", border:"1px solid var(--aa-border)", borderRadius:18, padding:20, marginBottom:10 }}>
-        <div style={{ display:"flex", gap:1, alignItems:"center", marginBottom:6 }}>
-          <select value={mo} onChange={e=>onSetMo(parseInt(e.target.value))} style={{ background:"transparent", border:"1px solid var(--aa-border2)", borderRadius:6, color:"var(--aa-text2)", fontSize:13, fontWeight:700, letterSpacing:.5, textTransform:"uppercase", outline:"none", cursor:"pointer", fontFamily:"'Inter',system-ui,sans-serif", appearance:"none", WebkitAppearance:"none", MozAppearance:"none", padding:"4px 10px" }}>
+        <div style={{ display:"flex", alignItems:"center", gap:4, marginBottom:6, flexWrap:"wrap" }}>
+          <span style={{ fontSize:12, color:"var(--aa-text3)", fontWeight:500 }}>Cash Balance of</span>
+          <select value={mo} onChange={e=>onSetMo(parseInt(e.target.value))} onTouchStart={e=>e.stopPropagation()} style={{ background:"transparent", border:"1px solid var(--aa-border2)", borderRadius:6, color:"var(--aa-text3)", fontSize:12, fontWeight:500, letterSpacing:.5, textTransform:"uppercase", outline:"none", cursor:"pointer", fontFamily:"'Inter',system-ui,sans-serif", appearance:"none", WebkitAppearance:"none", MozAppearance:"none", padding:"3px 8px" }}>
             {MONTHS_FULL.map((m,i) => <option key={i} value={i} style={{ background:"var(--aa-bg2)", textTransform:"none" }}>{m.slice(0,3).toUpperCase()}</option>)}
           </select>
-          <span style={{ color:"var(--aa-text3)", fontSize:13, opacity:.5, padding:"0 2px" }}>·</span>
-          <select value={yr} onChange={e=>onSetYr(parseInt(e.target.value))} style={{ background:"transparent", border:"1px solid var(--aa-border2)", borderRadius:6, color:"var(--aa-text2)", fontSize:13, fontWeight:700, letterSpacing:.5, outline:"none", cursor:"pointer", fontFamily:"'Inter',system-ui,sans-serif", appearance:"none", WebkitAppearance:"none", MozAppearance:"none", padding:"4px 10px" }}>
+          <select value={yr} onChange={e=>onSetYr(parseInt(e.target.value))} onTouchStart={e=>e.stopPropagation()} style={{ background:"transparent", border:"1px solid var(--aa-border2)", borderRadius:6, color:"var(--aa-text3)", fontSize:12, fontWeight:500, letterSpacing:.5, outline:"none", cursor:"pointer", fontFamily:"'Inter',system-ui,sans-serif", appearance:"none", WebkitAppearance:"none", MozAppearance:"none", padding:"3px 8px" }}>
             {years.map(y => <option key={y} value={y} style={{ background:"var(--aa-bg2)" }}>{y}</option>)}
           </select>
         </div>
-        <div style={{ fontSize:12, color:"var(--aa-text3)", marginBottom:2, fontWeight:500 }}>Cash Balance</div>
         <div style={{ fontSize:36, fontWeight:800, letterSpacing:"-1px", color: cash >= 0 ? "var(--aa-acc-earn)" : "var(--aa-acc-exp)", fontFamily:"'Inter',system-ui,sans-serif" }}>{fS(cash)}</div>
         {showInr && cadInr && <div style={{ fontSize:12, color:"var(--aa-text3)", fontFamily:"monospace", marginTop:2 }}>{fI(cash, cadInr)}</div>}
         {chg !== null && <div style={{ fontSize:12, fontWeight:600, color: parseFloat(chg)>=0?"var(--aa-acc-earn)":"var(--aa-acc-exp)", marginTop:4 }}>{parseFloat(chg)>=0?"↑":"↓"} {Math.abs(chg)}% vs {MONTHS[prevMo]}</div>}
