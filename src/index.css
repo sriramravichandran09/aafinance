@@ -5,11 +5,13 @@
 }
 
 body {
-  background: #07080f;
-  color: #e8eaf6;
-  font-family: system-ui, -apple-system, sans-serif;
+  background: #000000;
+  color: #ffffff;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
   overflow: hidden;
   height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 #root {

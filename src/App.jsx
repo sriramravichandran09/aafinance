@@ -7,35 +7,31 @@ const MONTHS_FULL = ["January","February","March","April","May","June","July","A
 const NOW = new Date();
 const SK = "aaFam6", CK = "aaFamCfg6", CATK = "aaFamCats6", PK = "aaFamPort6", LIMK = "aaFamLims6", FXK = "aaFamFx6", THEME_K = "aaFamTheme";
 const CK_USER = (email) => `aaFamCfg6_${email}`;
-const APP_VERSION = "2026.04.18.2107";
+const APP_VERSION = "2026.04.19.0121";
 
 const THEME_CSS = {
   dark: `:root{
-    --aa-bg:#07080f;--aa-bg2:#101320;--aa-bg3:#0d0f1c;
-    --aa-card:rgba(255,255,255,.09);--aa-card2:rgba(255,255,255,.07);
-    --aa-border:rgba(255,255,255,.12);--aa-border2:rgba(255,255,255,.18);--aa-line:rgba(255,255,255,.08);
-    --aa-text:#e8eaf6;--aa-text2:rgba(232,234,246,.72);--aa-text3:rgba(232,234,246,.52);--aa-text4:rgba(232,234,246,.34);
+    --aa-bg:#000000;--aa-bg2:#141414;--aa-bg3:#0a0a0a;
+    --aa-card:#141414;--aa-card2:#111111;
+    --aa-border:rgba(255,255,255,.10);--aa-border2:rgba(255,255,255,.16);--aa-line:rgba(255,255,255,.08);
+    --aa-text:#ffffff;--aa-text2:rgba(255,255,255,.82);--aa-text3:rgba(255,255,255,.55);--aa-text4:rgba(255,255,255,.32);
     --aa-input:rgba(255,255,255,.08);--aa-input-border:rgba(255,255,255,.14);
-    --aa-hero:linear-gradient(135deg,#102040,#142c1e,#101830);
-    --aa-yr:linear-gradient(135deg,#121830,#161c36,#10152a);
-    --aa-port:linear-gradient(135deg,#121e38,#0f2040);
-    --aa-sheet-row:rgba(255,255,255,.06);
-    --aa-acc-earn:#00e5a0;--aa-acc-exp:#e05568;--aa-acc-inv:#4d9fff;
-    --aa-odk2:rgba(232,234,246,.88);--aa-odk3:rgba(232,234,246,.62);--aa-odk4:rgba(232,234,246,.42);
-    --aa-odk-card:rgba(255,255,255,.1);--aa-odk-border:rgba(255,255,255,.12);}`,
+    --aa-hero:#141414;--aa-yr:#141414;--aa-port:#141414;
+    --aa-sheet-row:rgba(255,255,255,.05);
+    --aa-acc-earn:#00c878;--aa-acc-exp:#e05068;--aa-acc-inv:#3b8bf0;
+    --aa-odk2:#ffffff;--aa-odk3:rgba(255,255,255,.78);--aa-odk4:rgba(255,255,255,.50);
+    --aa-odk-card:rgba(255,255,255,.07);--aa-odk-border:rgba(255,255,255,.10);}`,
   light: `:root{
-    --aa-bg:#f0f2f8;--aa-bg2:#e4e8f4;--aa-bg3:#eaecf5;
-    --aa-card:rgba(255,255,255,.95);--aa-card2:rgba(255,255,255,.8);
-    --aa-border:rgba(0,0,0,.1);--aa-border2:rgba(0,0,0,.16);--aa-line:rgba(0,0,0,.07);
-    --aa-text:#0d1020;--aa-text2:rgba(13,16,32,.68);--aa-text3:rgba(13,16,32,.52);--aa-text4:rgba(13,16,32,.36);
-    --aa-input:rgba(0,0,0,.06);--aa-input-border:rgba(0,0,0,.13);
-    --aa-hero:linear-gradient(135deg,#1a3a68,#165c34,#1a2860);
-    --aa-yr:linear-gradient(135deg,#1e327a,#223582,#1a2468);
-    --aa-port:linear-gradient(135deg,#162e72,#102460);
+    --aa-bg:#ffffff;--aa-bg2:#f5f5f7;--aa-bg3:#fafafa;
+    --aa-card:#f5f5f7;--aa-card2:#f0f0f2;
+    --aa-border:rgba(0,0,0,.10);--aa-border2:rgba(0,0,0,.16);--aa-line:rgba(0,0,0,.07);
+    --aa-text:#000000;--aa-text2:rgba(0,0,0,.70);--aa-text3:rgba(0,0,0,.48);--aa-text4:rgba(0,0,0,.28);
+    --aa-input:rgba(0,0,0,.06);--aa-input-border:rgba(0,0,0,.12);
+    --aa-hero:#f5f5f7;--aa-yr:#f5f5f7;--aa-port:#f5f5f7;
     --aa-sheet-row:rgba(0,0,0,.04);
-    --aa-acc-earn:#008a52;--aa-acc-exp:#c42d40;--aa-acc-inv:#1a5cc8;
-    --aa-odk2:rgba(255,255,255,.96);--aa-odk3:rgba(255,255,255,.80);--aa-odk4:rgba(255,255,255,.60);
-    --aa-odk-card:rgba(255,255,255,.2);--aa-odk-border:rgba(255,255,255,.26);}`
+    --aa-acc-earn:#007a47;--aa-acc-exp:#c42d40;--aa-acc-inv:#1a5cc8;
+    --aa-odk2:#000000;--aa-odk3:rgba(0,0,0,.68);--aa-odk4:rgba(0,0,0,.44);
+    --aa-odk-card:rgba(0,0,0,.05);--aa-odk-border:rgba(0,0,0,.10);}`
 };
 const SESSION_KEY   = "aaFamSess";
 const BIO_CRED_KEY  = "aaFamBioCred";
@@ -105,7 +101,7 @@ const DCATS = {
 };
 
 const ACC = { earn:"var(--aa-acc-earn)", exp:"var(--aa-acc-exp)", inv:"var(--aa-acc-inv)" };
-const IBG = { earn:"rgba(0,229,160,.15)", exp:"rgba(255,95,114,.15)", inv:"rgba(77,159,255,.15)" };
+const IBG = { earn:"rgba(0,200,120,.12)", exp:"rgba(224,80,104,.12)", inv:"rgba(59,139,240,.12)" };
 const CHART_COLORS = ["#00f0b0","#a87eff","#d96070","#ffb84d","#34d9c3","#f472b6","#facc15","#60a5fa"];
 
 // ─── CURRENCY GLOBALS (synced from cfg each render) ──────────────────────────
@@ -209,23 +205,23 @@ function getEffectiveLim(cat, yr, mo, lims) {
 
 // ─── STYLES ──────────────────────────────────────────────────────────────────
 const S = {
-  app: { display:"flex", flexDirection:"column", height:"100vh", background:"var(--aa-bg)", color:"var(--aa-text)", fontFamily:"system-ui,-apple-system,sans-serif", overflow:"hidden", position:"relative" },
+  app: { display:"flex", flexDirection:"column", height:"100vh", background:"var(--aa-bg)", color:"var(--aa-text)", fontFamily:"'Inter',system-ui,-apple-system,sans-serif", overflow:"hidden", position:"relative" },
   // topbar
-  topbar: { display:"flex", alignItems:"center", justifyContent:"space-between", padding:"10px 14px 8px", borderBottom:"1px solid var(--aa-border)", flexShrink:0, background:"var(--aa-bg)" },
-  brand: { display:"flex", alignItems:"center", gap:7 },
-  brandIco: { width:28, height:28, borderRadius:7, background:"rgba(0,229,160,.1)", border:"1px solid rgba(0,229,160,.18)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:14, flexShrink:0 },
-  brandName: { fontSize:14, fontWeight:800, letterSpacing:"-.4px" },
-  topRight: { display:"flex", alignItems:"center", gap:7 },
-  fxChip: { padding:"4px 8px", background:"rgba(255,184,77,.1)", border:"1px solid rgba(255,184,77,.22)", borderRadius:7, fontSize:10, fontWeight:700, color:"#ffb84d", fontFamily:"monospace", cursor:"pointer" },
-  uChip: { display:"flex", alignItems:"center", gap:4, padding:"4px 8px 4px 4px", background:"var(--aa-card)", border:"1px solid var(--aa-border2)", borderRadius:16, cursor:"pointer", fontSize:11, fontWeight:600, color:"var(--aa-text2)" },
-  uAv: { width:20, height:20, borderRadius:"50%", background:"linear-gradient(135deg,#00e5a0,#4d9fff)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:8, fontWeight:700, color:"#000", flexShrink:0 },
+  topbar: { display:"flex", alignItems:"center", justifyContent:"space-between", padding:"12px 18px 10px", borderBottom:"1px solid var(--aa-border)", flexShrink:0, background:"var(--aa-bg)" },
+  brand: { display:"flex", alignItems:"center", gap:8 },
+  brandIco: { width:30, height:30, borderRadius:8, background:"rgba(0,200,120,.12)", border:"1px solid rgba(0,200,120,.20)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:15, flexShrink:0 },
+  brandName: { fontSize:15, fontWeight:800, letterSpacing:"-.6px", fontFamily:"'Inter',system-ui,sans-serif" },
+  topRight: { display:"flex", alignItems:"center", gap:8 },
+  fxChip: { padding:"5px 9px", background:"rgba(255,184,77,.08)", border:"1px solid rgba(255,184,77,.18)", borderRadius:8, fontSize:10, fontWeight:700, color:"#e8a530", fontFamily:"'Inter',monospace", cursor:"pointer", letterSpacing:.2 },
+  uChip: { display:"flex", alignItems:"center", gap:5, padding:"5px 10px 5px 5px", background:"var(--aa-card)", border:"1px solid var(--aa-border2)", borderRadius:20, cursor:"pointer", fontSize:11, fontWeight:600, color:"var(--aa-text2)" },
+  uAv: { width:22, height:22, borderRadius:"50%", background:"linear-gradient(135deg,#00c878,#3b8bf0)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:8, fontWeight:800, color:"#000", flexShrink:0 },
   // timebar
-  timebar: { display:"flex", alignItems:"center", gap:6, padding:"6px 14px", borderBottom:"1px solid var(--aa-border)", flexShrink:0, background:"var(--aa-bg)" },
-  yrSel: { display:"flex", alignItems:"center", gap:4, padding:"5px 9px", background:"var(--aa-bg2)", border:"1px solid var(--aa-border2)", borderRadius:7, fontSize:12, fontWeight:700, flexShrink:0, color:"var(--aa-text)" },
+  timebar: { display:"flex", alignItems:"center", gap:6, padding:"7px 18px", borderBottom:"1px solid var(--aa-border)", flexShrink:0, background:"var(--aa-bg)" },
+  yrSel: { display:"flex", alignItems:"center", gap:4, padding:"5px 10px", background:"var(--aa-bg2)", border:"1px solid var(--aa-border2)", borderRadius:8, fontSize:12, fontWeight:700, flexShrink:0, color:"var(--aa-text)" },
   // content
-  content: { flex:1, overflowY:"auto", overflowX:"hidden", padding:"12px 14px 14px", background:"var(--aa-bg)" },
+  content: { flex:1, overflowY:"auto", overflowX:"hidden", padding:"14px 18px 16px", background:"var(--aa-bg)" },
   // bnav
-  bnav: { display:"flex", background:"var(--aa-bg)", borderTop:"1px solid var(--aa-border)", padding:"6px 4px", paddingBottom:"calc(10px + env(safe-area-inset-bottom, 0px))", flexShrink:0 },
+  bnav: { display:"flex", background:"#f5f5f7", borderTop:"2px solid rgba(255,255,255,.85)", padding:"8px 4px", paddingBottom:"calc(12px + env(safe-area-inset-bottom, 0px))", flexShrink:0 },
 };
 
 // ─── TINY UI ATOMS ───────────────────────────────────────────────────────────
@@ -248,10 +244,10 @@ function NavBtn({ active, icon, label, onClick }) {
     <button onClick={onClick} style={{
       flex:1, display:"flex", flexDirection:"column", alignItems:"center", gap:2,
       padding:"5px 4px", borderRadius:8, border:"none", background:"transparent",
-      cursor:"pointer", fontFamily:"inherit",
+      cursor:"pointer", fontFamily:"'Inter',system-ui,sans-serif",
     }}>
-      <span style={{ fontSize:18, color: active ? "#00e5a0" : "var(--aa-text3)" }}>{icon}</span>
-      <span style={{ fontSize:9, fontWeight:600, color: active ? "#00e5a0" : "var(--aa-text3)", textTransform:"uppercase", letterSpacing:.3 }}>{label}</span>
+      <span style={{ fontSize:21, color: active ? "var(--aa-acc-earn)" : "rgba(0,0,0,.40)" }}>{icon}</span>
+      <span style={{ fontSize:10, fontWeight:700, color: active ? "var(--aa-acc-earn)" : "rgba(0,0,0,.40)", textTransform:"uppercase", letterSpacing:.5 }}>{label}</span>
     </button>
   );
 }
@@ -261,7 +257,7 @@ function TabBtn({ active, onClick, children }) {
     <button onClick={onClick} style={{
       padding:"8px 13px", fontSize:11, fontWeight:600,
       color: active ? "var(--aa-text)" : "var(--aa-text2)",
-      cursor:"pointer", borderBottom: active ? "2px solid #00e5a0" : "2px solid transparent",
+      cursor:"pointer", borderBottom: active ? "2px solid var(--aa-acc-earn)" : "2px solid transparent",
       borderTop:"none", borderLeft:"none", borderRight:"none",
       background:"none", whiteSpace:"nowrap", flexShrink:0,
       fontFamily:"inherit", transition:"all .15s",
@@ -271,14 +267,14 @@ function TabBtn({ active, onClick, children }) {
 
 function Card({ children, style={} }) {
   return (
-    <div style={{ background:"var(--aa-card)", border:"1px solid rgba(255,255,255,.06)", borderRadius:14, padding:"12px 14px", marginBottom:10, ...style }}>
+    <div style={{ background:"var(--aa-card)", border:"1px solid var(--aa-border)", borderRadius:16, padding:"14px 16px", marginBottom:10, ...style }}>
       {children}
     </div>
   );
 }
 
 function SLabel({ children }) {
-  return <div style={{ fontSize:9, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color:"var(--aa-text3)", paddingBottom:6, paddingTop:10, display:"flex", alignItems:"center", gap:8 }}>
+  return <div style={{ fontSize:10, fontWeight:700, letterSpacing:1.4, textTransform:"uppercase", color:"var(--aa-text3)", paddingBottom:7, paddingTop:12, display:"flex", alignItems:"center", gap:8 }}>
     {children}
     <div style={{ flex:1, height:1, background:"var(--aa-line)" }} />
   </div>;
@@ -289,6 +285,38 @@ function Toast({ msg }) {
   return (
     <div style={{ position:"absolute", bottom:72, left:"50%", transform:"translateX(-50%)", background:"var(--aa-bg2)", border:"1px solid var(--aa-border2)", borderRadius:10, padding:"8px 16px", fontSize:12, fontWeight:600, whiteSpace:"nowrap", zIndex:100, pointerEvents:"none", color:"var(--aa-text)" }}>
       {msg}
+    </div>
+  );
+}
+
+// ─── FIRST-TIME TIPS ─────────────────────────────────────────────────────────
+const TIP_KEY = (sec) => `aaFamTip_${sec}`;
+const TIPS = {
+  home: { title:"Welcome to FINIO", body:"Your monthly financial dashboard. See income, expenses, and investments at a glance. Swipe left or right to navigate between sections." },
+  earn: { title:"Track your income", body:"Enter earnings for each source. Tap a category to update the amount. Use + to add new income types — salary, freelance, or any other source." },
+  exp:  { title:"Track your spending", body:"Record monthly expenses by category. You can type math like 500+200 and FINIO calculates the total. Tap + to add custom expense categories." },
+  inv:  { title:"Track investments", body:"Log contributions to RRSP, TFSA, FHSA, stocks, and savings. Categories with a yearly limit show your contribution progress automatically." },
+  port: { title:"Your portfolio", body:"Add stock holdings with a ticker symbol to fetch live market prices. See total portfolio value and profit/loss at a glance." },
+  yr:   { title:"Annual overview", body:"See all 12 months side by side. Tap any month row to jump to that month's detail. Summary cards show your annual income, spending, and net savings." },
+};
+
+function TipCard({ sec }) {
+  const [dismissed, setDismissed] = useState(() => !!ls.get(TIP_KEY(sec)));
+  if (dismissed) return null;
+  const tip = TIPS[sec];
+  if (!tip) return null;
+  return (
+    <div style={{ background:"rgba(0,200,120,.06)", border:"1px solid rgba(0,200,120,.16)", borderRadius:14, padding:"14px 16px", marginBottom:14, position:"relative" }}>
+      <div style={{ fontSize:11, fontWeight:700, color:"var(--aa-acc-earn)", letterSpacing:.6, marginBottom:5, textTransform:"uppercase" }}>
+        💡 {tip.title}
+      </div>
+      <div style={{ fontSize:12, color:"var(--aa-text2)", lineHeight:1.7, paddingRight:24 }}>
+        {tip.body}
+      </div>
+      <button
+        onClick={() => { ls.set(TIP_KEY(sec), true); setDismissed(true); }}
+        style={{ position:"absolute", top:10, right:10, background:"none", border:"none", cursor:"pointer", color:"var(--aa-text3)", fontSize:15, padding:"2px 6px", fontFamily:"inherit", lineHeight:1 }}
+      >✕</button>
     </div>
   );
 }
@@ -558,152 +586,63 @@ function InsightPopup({ insight, onDismiss }) {
 }
 
 // ─── LOGIN SCREEN ─────────────────────────────────────────────────────────────
-// Per-user password stored in localStorage keyed by email.
-// If no password exists for the email it's treated as first-time → user sets one.
-const PWD_KEY = (email) => `aaFamPwd_${email}`;
-const LAST_EMAIL_KEY = "aaFamLastEmail";
+const LAST_EMAIL_KEY = "aaFamLastUser";
 
 function LoginScreen({ onLogin }) {
-  // step: "email" | "password" | "set-password"
-  const [step,    setStep]    = useState("email");
-  const [email,   setEmail]   = useState("");
-  const [pw,      setPw]      = useState("");
-  const [pw2,     setPw2]     = useState("");
-  const [err,     setErr]     = useState("");
-  const [bioLoading, setBioLoading] = useState(false);
+  const lastUser = localStorage.getItem(LAST_EMAIL_KEY) || "";
+  const [username, setUsername] = useState(lastUser);
+  const [err, setErr] = useState("");
 
-  const storedCred    = JSON.parse(localStorage.getItem(BIO_CRED_KEY) || "null");
-  const lastEmail     = localStorage.getItem(LAST_EMAIL_KEY) || "";
-  const bioAvailable  = !!(storedCred?.credId && lastEmail);
-  const bioName       = (lastEmail ? ls.get(CK_USER(lastEmail))?.displayName : null) || lastEmail.split("@")[0];
-
-  function continueEmail() {
-    const e = email.trim().toLowerCase();
-    if (!e || !e.includes("@")) { setErr("Enter a valid email"); return; }
+  function handleContinue() {
+    const u = username.trim().toLowerCase();
+    if (!u) { setErr("Enter your username"); return; }
     setErr("");
-    const hasPwd = !!localStorage.getItem(PWD_KEY(e));
-    setStep(hasPwd ? "password" : "set-password");
+    localStorage.setItem(LAST_EMAIL_KEY, u);
+    onLogin(u);
   }
-
-  function signIn() {
-    const e = email.trim().toLowerCase();
-    const stored = localStorage.getItem(PWD_KEY(e));
-    if (pw !== stored) { setErr("Incorrect password"); return; }
-    setErr("");
-    localStorage.setItem(LAST_EMAIL_KEY, e);
-    onLogin(e);
-  }
-
-  function setPassword() {
-    if (pw.length < 4) { setErr("Password must be at least 4 characters"); return; }
-    if (pw !== pw2)    { setErr("Passwords don't match"); return; }
-    const e = email.trim().toLowerCase();
-    localStorage.setItem(PWD_KEY(e), pw);
-    setErr("");
-    localStorage.setItem(LAST_EMAIL_KEY, e);
-    onLogin(e);
-  }
-
-  async function biometricSignIn() {
-    setBioLoading(true);
-    try {
-      const userId = await authenticateBiometric();
-      localStorage.setItem(LAST_EMAIL_KEY, userId);
-      onLogin(userId);
-    } catch {
-      setErr("Biometric sign-in failed — enter your password instead");
-    } finally {
-      setBioLoading(false);
-    }
-  }
-
-  const inputStyle = (hasErr) => ({
-    width:"100%", padding:"14px 16px", borderRadius:14,
-    border:`1px solid ${hasErr?"#ff5f72":"var(--aa-border2)"}`,
-    background:"var(--aa-input)", color:"var(--aa-text)", fontSize:15,
-    fontFamily:"inherit", outline:"none", marginBottom:10, boxSizing:"border-box",
-  });
 
   return (
-    <div style={{ display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", height:"100vh", padding:"32px 28px", background:"var(--aa-bg)", gap:0, position:"relative", overflow:"hidden" }}>
-      <div style={{ position:"absolute", top:-80, left:"50%", transform:"translateX(-50%)", width:280, height:280, background:"radial-gradient(circle,rgba(0,229,160,.07) 0%,transparent 70%)", pointerEvents:"none" }} />
-      <div style={{ fontSize:52, marginBottom:14 }}>💰</div>
-      <div style={{ fontSize:36, fontWeight:800, letterSpacing:-1, background:"linear-gradient(135deg,#00e5a0,#4d9fff)", WebkitBackgroundClip:"text", WebkitTextFillColor:"transparent" }}>FINIO</div>
-      <div style={{ fontSize:13, color:"var(--aa-text2)", margin:"8px 0 24px", textAlign:"center", lineHeight:1.7 }}>
-        Personal Finance Dashboard<br />Your data stays on your device
+    <div style={{ display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", height:"100vh", padding:"40px 32px", background:"var(--aa-bg)", position:"relative", overflow:"hidden" }}>
+      <div style={{ position:"absolute", top:-100, left:"50%", transform:"translateX(-50%)", width:320, height:320, background:"radial-gradient(circle,rgba(0,200,120,.06) 0%,transparent 70%)", pointerEvents:"none" }} />
+
+      <div style={{ fontSize:48, marginBottom:20 }}>💰</div>
+      <div style={{ fontSize:40, fontWeight:900, letterSpacing:"-1.5px", color:"var(--aa-text)", marginBottom:6, fontFamily:"'Inter',system-ui,sans-serif" }}>FINIO</div>
+      <div style={{ fontSize:13, color:"var(--aa-text3)", margin:"0 0 36px", textAlign:"center", lineHeight:1.7, letterSpacing:.1 }}>
+        Personal finance, your way.<br />All data stays on your device.
       </div>
 
-      {/* Biometric quick sign-in — shown only when credential already registered */}
-      {bioAvailable && step === "email" && (
-        <button
-          onClick={biometricSignIn}
-          disabled={bioLoading}
-          style={{ width:"100%", padding:"14px 0", borderRadius:14, border:"none", cursor:"pointer", fontSize:15, fontWeight:700, color:"#000", background:"linear-gradient(135deg,#00e5a0,#00c87a)", fontFamily:"inherit", marginBottom:12, display:"flex", alignItems:"center", justifyContent:"center", gap:8 }}
-        >
-          {bioLoading ? "Authenticating…" : <><span style={{fontSize:18}}>🔒</span> Sign in as {bioName}</>}
-        </button>
-      )}
+      <input
+        type="text"
+        placeholder="Your username"
+        value={username}
+        onChange={e => { setUsername(e.target.value); setErr(""); }}
+        onKeyDown={e => { if (e.key === "Enter") handleContinue(); }}
+        autoFocus
+        style={{
+          width:"100%", padding:"15px 18px", borderRadius:14,
+          border:`1px solid ${err ? "#e05068" : "var(--aa-border2)"}`,
+          background:"var(--aa-input)", color:"var(--aa-text)", fontSize:15,
+          fontFamily:"'Inter',system-ui,sans-serif", outline:"none", marginBottom:10,
+          boxSizing:"border-box", fontWeight:500, letterSpacing:.1,
+        }}
+      />
+      {err && <div style={{ color:"#e05068", fontSize:12, marginBottom:8, alignSelf:"flex-start", fontWeight:500 }}>{err}</div>}
 
-      {/* email — always visible in step "email" */}
-      {step === "email" && (
-        <>
-          {/* hidden username for iOS Keychain pairing */}
-          <input type="email" name="username" autoComplete="username email" placeholder="Email address"
-            value={email} onChange={e => { setEmail(e.target.value); setErr(""); }}
-            onKeyDown={e => { if (e.key === "Enter") continueEmail(); }}
-            style={inputStyle(!!err)}
-          />
-          {err && <div style={{ color:"#ff5f72", fontSize:12, marginBottom:8, alignSelf:"flex-start" }}>{err}</div>}
-          <button onClick={continueEmail} style={{ width:"100%", padding:"14px 0", borderRadius:14, border:"none", cursor:"pointer", fontSize:15, fontWeight:700, color:"#000", background:"linear-gradient(135deg,#00e5a0,#00c87a)", fontFamily:"inherit", marginTop: err ? 0 : 4 }}>
-            Continue →
-          </button>
-        </>
-      )}
+      <button
+        onClick={handleContinue}
+        style={{
+          width:"100%", padding:"15px 0", borderRadius:14, border:"none", cursor:"pointer",
+          fontSize:15, fontWeight:700, color:"#000",
+          background:"linear-gradient(135deg,#00c878,#00b06a)",
+          fontFamily:"'Inter',system-ui,sans-serif", letterSpacing:.1,
+        }}
+      >
+        Continue →
+      </button>
 
-      {/* password — returning user */}
-      {step === "password" && (
-        <>
-          <div style={{ fontSize:13, color:"var(--aa-text3)", marginBottom:10, alignSelf:"flex-start" }}>{email}</div>
-          <input type="text" name="username" autoComplete="username" value={email} readOnly
-            style={{ position:"absolute", opacity:0, pointerEvents:"none", width:1, height:1 }} />
-          <input type="password" name="password" autoComplete="current-password" placeholder="Your password"
-            value={pw} onChange={e => { setPw(e.target.value); setErr(""); }}
-            onKeyDown={e => { if (e.key === "Enter") signIn(); }}
-            style={inputStyle(!!err)} autoFocus
-          />
-          {err && <div style={{ color:"#ff5f72", fontSize:12, marginBottom:8, alignSelf:"flex-start" }}>{err}</div>}
-          <button onClick={signIn} style={{ width:"100%", padding:"14px 0", borderRadius:14, border:"none", cursor:"pointer", fontSize:15, fontWeight:700, color:"#000", background:"linear-gradient(135deg,#00e5a0,#00c87a)", fontFamily:"inherit" }}>
-            Sign In
-          </button>
-          <button onClick={() => { setStep("email"); setPw(""); setErr(""); }} style={{ marginTop:10, background:"none", border:"none", color:"var(--aa-text4)", fontSize:12, cursor:"pointer", fontFamily:"inherit" }}>← Back</button>
-        </>
-      )}
-
-      {/* set-password — first time */}
-      {step === "set-password" && (
-        <>
-          <div style={{ fontSize:14, fontWeight:700, color:"var(--aa-text)", alignSelf:"flex-start", marginBottom:4 }}>Create your app password</div>
-          <div style={{ fontSize:12, color:"var(--aa-text3)", marginBottom:12, alignSelf:"flex-start" }}>This is a local PIN to protect the app on this device. You only set this once.</div>
-          <input type="text" name="username" autoComplete="username" value={email} readOnly
-            style={{ position:"absolute", opacity:0, pointerEvents:"none", width:1, height:1 }} />
-          <input type="password" name="new-password" autoComplete="new-password" placeholder="New password (min 4 chars)"
-            value={pw} onChange={e => { setPw(e.target.value); setErr(""); }}
-            onKeyDown={e => { if (e.key === "Enter") setPassword(); }}
-            style={inputStyle(false)} autoFocus
-          />
-          <input type="password" name="confirm-password" autoComplete="new-password" placeholder="Confirm password"
-            value={pw2} onChange={e => { setPw2(e.target.value); setErr(""); }}
-            onKeyDown={e => { if (e.key === "Enter") setPassword(); }}
-            style={inputStyle(!!err)}
-          />
-          {err && <div style={{ color:"#ff5f72", fontSize:12, marginBottom:8, alignSelf:"flex-start" }}>{err}</div>}
-          <button onClick={setPassword} style={{ width:"100%", padding:"14px 0", borderRadius:14, border:"none", cursor:"pointer", fontSize:15, fontWeight:700, color:"#000", background:"linear-gradient(135deg,#00e5a0,#00c87a)", fontFamily:"inherit" }}>
-            Set Password &amp; Sign In
-          </button>
-          <button onClick={() => { setStep("email"); setPw(""); setPw2(""); setErr(""); }} style={{ marginTop:10, background:"none", border:"none", color:"var(--aa-text4)", fontSize:12, cursor:"pointer", fontFamily:"inherit" }}>← Back</button>
-        </>
-      )}
-
+      <div style={{ fontSize:11, color:"var(--aa-text4)", marginTop:28, textAlign:"center", lineHeight:1.8 }}>
+        No account needed · No password required<br />Your data never leaves this device
+      </div>
     </div>
   );
 }
@@ -728,7 +667,7 @@ function OnboardingScreen({ user, onComplete, onSkip }) {
   const iBtn = (active, onClick, label) => (
     <button onClick={onClick} style={{
       flex:1, padding:"12px 0", borderRadius:12, border:`2px solid ${active?"var(--aa-acc-earn)":"var(--aa-border)"}`,
-      background: active ? "rgba(0,229,160,.12)" : "var(--aa-card)",
+      background: active ? "rgba(0,200,120,.10)" : "var(--aa-card)",
       color: active ? "var(--aa-acc-earn)" : "var(--aa-text2)",
       fontSize:14, fontWeight:600, cursor:"pointer", fontFamily:"inherit", transition:"all .15s"
     }}>{label}</button>
@@ -770,7 +709,7 @@ function OnboardingScreen({ user, onComplete, onSkip }) {
           />
           <div style={{ marginTop:"auto", display:"flex", gap:10, paddingTop:20 }}>
             <button onClick={onSkip} style={{ flex:1, padding:"13px 0", borderRadius:14, border:"1px solid var(--aa-border)", background:"transparent", color:"var(--aa-text3)", fontSize:14, cursor:"pointer", fontFamily:"inherit" }}>Skip setup</button>
-            <button onClick={() => setStep(1)} style={{ flex:2, padding:"13px 0", borderRadius:14, border:"none", background:"linear-gradient(135deg,#00e5a0,#00c87a)", color:"#000", fontSize:14, fontWeight:700, cursor:"pointer", fontFamily:"inherit" }}>
+            <button onClick={() => setStep(1)} style={{ flex:2, padding:"13px 0", borderRadius:14, border:"none", background:"var(--aa-acc-earn)", color:"#000", fontSize:14, fontWeight:700, cursor:"pointer", fontFamily:"inherit" }}>
               Continue →
             </button>
           </div>
@@ -809,7 +748,7 @@ function OnboardingScreen({ user, onComplete, onSkip }) {
             {COUNTRIES.map(c => (
               <button key={c} onClick={() => setCountry(c)} style={{
                 padding:"8px 16px", borderRadius:10, border:`1.5px solid ${country===c?"var(--aa-acc-inv)":"var(--aa-border)"}`,
-                background: country===c ? "rgba(77,159,255,.12)" : "var(--aa-card)",
+                background: country===c ? "rgba(59,139,240,.10)" : "var(--aa-card)",
                 color: country===c ? "var(--aa-acc-inv)" : "var(--aa-text2)",
                 fontSize:13, fontWeight: country===c ? 700 : 400, cursor:"pointer", fontFamily:"inherit"
               }}>{c}</button>
@@ -818,7 +757,7 @@ function OnboardingScreen({ user, onComplete, onSkip }) {
 
           <div style={{ marginTop:"auto", display:"flex", gap:10, paddingTop:20 }}>
             <button onClick={() => setStep(0)} style={{ flex:1, padding:"13px 0", borderRadius:14, border:"1px solid var(--aa-border)", background:"transparent", color:"var(--aa-text3)", fontSize:14, cursor:"pointer", fontFamily:"inherit" }}>← Back</button>
-            <button onClick={goToTemplate} style={{ flex:2, padding:"13px 0", borderRadius:14, border:"none", background:"linear-gradient(135deg,#00e5a0,#00c87a)", color:"#000", fontSize:14, fontWeight:700, cursor:"pointer", fontFamily:"inherit" }}>
+            <button onClick={goToTemplate} style={{ flex:2, padding:"13px 0", borderRadius:14, border:"none", background:"var(--aa-acc-earn)", color:"#000", fontSize:14, fontWeight:700, cursor:"pointer", fontFamily:"inherit" }}>
               See my template →
             </button>
           </div>
@@ -831,7 +770,7 @@ function OnboardingScreen({ user, onComplete, onSkip }) {
           <div style={{ fontSize:22, fontWeight:800, color:"var(--aa-text)", marginBottom:4 }}>Your starter template</div>
           <div style={{ fontSize:13, color:"var(--aa-text2)", marginBottom:20 }}>Based on {country} · {married?"Married":"Single"}. You can edit categories any time.</div>
 
-          {[["💰 Earn", template.earn, "#00e5a0"], ["🛒 Spend", template.exp, "#e05568"], ["📈 Invest", template.inv, "#4d9fff"]].map(([label, items, color]) => (
+          {[["💰 Earn", template.earn, "var(--aa-acc-earn)"], ["🛒 Spend", template.exp, "var(--aa-acc-exp)"], ["📈 Invest", template.inv, "var(--aa-acc-inv)"]].map(([label, items, color]) => (
             <div key={label} style={{ marginBottom:16 }}>
               <div style={{ fontSize:12, fontWeight:700, color, marginBottom:6, textTransform:"uppercase", letterSpacing:.5 }}>{label}</div>
               <div style={{ background:"var(--aa-card)", borderRadius:12, padding:"6px 0", border:"1px solid var(--aa-border)" }}>
@@ -848,7 +787,7 @@ function OnboardingScreen({ user, onComplete, onSkip }) {
 
           <div style={{ display:"flex", gap:10, paddingTop:8 }}>
             <button onClick={() => setStep(1)} style={{ flex:1, padding:"13px 0", borderRadius:14, border:"1px solid var(--aa-border)", background:"transparent", color:"var(--aa-text3)", fontSize:14, cursor:"pointer", fontFamily:"inherit" }}>← Back</button>
-            <button onClick={() => onComplete(name, template)} style={{ flex:2, padding:"13px 0", borderRadius:14, border:"none", background:"linear-gradient(135deg,#00e5a0,#00c87a)", color:"#000", fontSize:14, fontWeight:700, cursor:"pointer", fontFamily:"inherit" }}>
+            <button onClick={() => onComplete(name, template)} style={{ flex:2, padding:"13px 0", borderRadius:14, border:"none", background:"var(--aa-acc-earn)", color:"#000", fontSize:14, fontWeight:700, cursor:"pointer", fontFamily:"inherit" }}>
               Start tracking 🚀
             </button>
           </div>
@@ -859,100 +798,33 @@ function OnboardingScreen({ user, onComplete, onSkip }) {
 }
 
 // ─── LOCK SCREEN ─────────────────────────────────────────────────────────────
-// Primary flow: tap "Unlock" → focuses password field from a user-gesture click
-// → iOS Keychain detects user interaction → Face ID / Touch ID fires automatically.
-// Programmatic autoFocus on mount does NOT trigger Face ID (iOS security policy).
-// True on iPhone/iPad Safari and installed PWAs; false on desktop browsers
-const IS_IOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-
 function LockScreen({ user, displayName, onUnlock, onLogout }) {
-  const [pw, setPw]   = useState("");
-  const [err, setErr] = useState("");
-  const inputRef      = useRef(null);
-
-  const name       = displayName || user.split("@")[0];
-  const initials   = name.slice(0, 2).toUpperCase();
-  // Derive a stable accent from the email string (cycles through two palettes)
-  const isGreen    = user.charCodeAt(0) % 2 === 0;
-  const avatarGrad = isGreen ? "linear-gradient(135deg,#00e5a0,#00c87a)" : "linear-gradient(135deg,#4d9fff,#3b82f6)";
-  const glowColor  = isGreen ? "rgba(0,229,160,.28)" : "rgba(77,159,255,.28)";
-  const btnColor   = isGreen ? "linear-gradient(135deg,#00e5a0,#00c87a)" : "linear-gradient(135deg,#4d9fff,#3b82f6)";
-
-  function triggerUnlock() {
-    inputRef.current?.focus();
-  }
-
-  // Per-user password; falls back to the legacy default for existing accounts
-  const correctPwd = localStorage.getItem(PWD_KEY(user)) || "aar@1234";
-
-  function handleChange(e) {
-    const v = e.target.value;
-    setPw(v);
-    setErr("");
-    if (v === correctPwd) { onUnlock(); }
-  }
-
-  function tryPassword() {
-    if (pw !== correctPwd) { setErr("Incorrect password"); return; }
-    onUnlock();
-  }
+  const name     = displayName || user;
+  const initials = name.slice(0, 2).toUpperCase();
+  const isGreen  = user.charCodeAt(0) % 2 === 0;
+  const avatarGrad = isGreen ? "linear-gradient(135deg,#00c878,#00a864)" : "linear-gradient(135deg,#3b8bf0,#2563eb)";
+  const glowColor  = isGreen ? "rgba(0,200,120,.22)" : "rgba(59,139,240,.22)";
+  const btnColor   = isGreen ? "linear-gradient(135deg,#00c878,#00a864)" : "linear-gradient(135deg,#3b8bf0,#2563eb)";
 
   return (
-    <div style={{ display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", height:"100vh", background:"var(--aa-bg)", padding:"32px 28px", position:"relative", overflow:"hidden" }}>
-      <div style={{ position:"absolute", top:-60, left:"50%", transform:"translateX(-50%)", width:300, height:300, background:"radial-gradient(circle,rgba(77,159,255,.06) 0%,transparent 65%)", pointerEvents:"none" }} />
+    <div style={{ display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", height:"100vh", background:"var(--aa-bg)", padding:"40px 32px", position:"relative", overflow:"hidden" }}>
+      <div style={{ position:"absolute", top:-80, left:"50%", transform:"translateX(-50%)", width:320, height:320, background:"radial-gradient(circle,rgba(0,200,120,.05) 0%,transparent 65%)", pointerEvents:"none" }} />
 
-      <div style={{ width:76, height:76, borderRadius:"50%", background:avatarGrad, display:"flex", alignItems:"center", justifyContent:"center", fontSize:28, fontWeight:800, color:"#000", marginBottom:14, boxShadow:`0 4px 28px ${glowColor}` }}>
+      <div style={{ width:80, height:80, borderRadius:"50%", background:avatarGrad, display:"flex", alignItems:"center", justifyContent:"center", fontSize:30, fontWeight:800, color:"#000", marginBottom:16, boxShadow:`0 4px 32px ${glowColor}` }}>
         {initials}
       </div>
-      <div style={{ fontSize:22, fontWeight:800, letterSpacing:-.5, marginBottom:3 }}>{name}</div>
-      <div style={{ fontSize:12, color:"var(--aa-text3)", marginBottom:36 }}>FINIO · Locked</div>
+      <div style={{ fontSize:24, fontWeight:800, letterSpacing:"-.6px", marginBottom:4, fontFamily:"'Inter',system-ui,sans-serif" }}>{name}</div>
+      <div style={{ fontSize:12, color:"var(--aa-text3)", marginBottom:44, letterSpacing:.2 }}>FINIO · Locked</div>
 
-      {/* Hidden username — tells iOS Keychain which account to offer */}
-      <input type="text" name="username" autoComplete="username" value={user} readOnly
-        style={{ position:"absolute", opacity:0, pointerEvents:"none", width:1, height:1 }} />
+      <button
+        onClick={onUnlock}
+        style={{ width:"100%", padding:"16px 0", borderRadius:14, border:"none", cursor:"pointer", fontSize:15, fontWeight:700, color:"#000", background:btnColor, fontFamily:"'Inter',system-ui,sans-serif", display:"flex", alignItems:"center", justifyContent:"center", gap:8 }}
+      >
+        <span style={{ fontSize:18 }}>🔓</span> Tap to Unlock
+      </button>
 
-      {IS_IOS ? (
-        <>
-          {/* iOS: password field hidden — Face ID/Keychain fills it invisibly */}
-          <input
-            ref={inputRef}
-            type="password"
-            name="password"
-            autoComplete="current-password"
-            value={pw}
-            onChange={handleChange}
-            style={{ position:"absolute", opacity:0, pointerEvents:"none", width:1, height:1 }}
-          />
-          <button onClick={triggerUnlock} style={{ width:"100%", padding:"16px 0", borderRadius:16, border:"none", cursor:"pointer", fontSize:16, fontWeight:700, color:"#000", background:btnColor, fontFamily:"inherit", display:"flex", alignItems:"center", justifyContent:"center", gap:8 }}>
-            <span style={{ fontSize:20 }}>🔒</span> Unlock with Face ID / Touch ID
-          </button>
-        </>
-      ) : (
-        <>
-          {/* Desktop / non-iOS: visible password field for testing */}
-          <input
-            ref={inputRef}
-            type="password"
-            name="password"
-            autoComplete="current-password"
-            placeholder="Password"
-            value={pw}
-            onChange={handleChange}
-            onKeyDown={e => e.key === "Enter" && tryPassword()}
-            style={{ width:"100%", padding:"14px 16px", borderRadius:14, marginBottom:8,
-              border:`1px solid ${err ? "#ff5f72" : "var(--aa-border2)"}`,
-              background:"var(--aa-input)", color:"var(--aa-text)", fontSize:15,
-              fontFamily:"inherit", outline:"none", boxSizing:"border-box" }}
-          />
-          {err && <div style={{ color:"#ff5f72", fontSize:12, marginBottom:8, alignSelf:"flex-start" }}>{err}</div>}
-          <button onClick={tryPassword} style={{ width:"100%", padding:"14px 0", borderRadius:14, border:"none", cursor:"pointer", fontSize:15, fontWeight:700, color:"#000", background:btnColor, fontFamily:"inherit" }}>
-            Unlock
-          </button>
-        </>
-      )}
-
-      <button onClick={onLogout} style={{ marginTop:20, background:"none", border:"none", color:"var(--aa-text4)", fontSize:12, cursor:"pointer", fontFamily:"inherit" }}>
-        Sign out completely
+      <button onClick={onLogout} style={{ marginTop:24, background:"none", border:"none", color:"var(--aa-text4)", fontSize:12, cursor:"pointer", fontFamily:"'Inter',system-ui,sans-serif", letterSpacing:.1 }}>
+        Switch user
       </button>
     </div>
   );
@@ -997,77 +869,75 @@ function HomeTab({ data, cats, yr, mo, cadInr, portSum, showInr, onGoTab }) {
 
   return (
     <div>
-      {/* Hero */}
-      <div style={{ background:"var(--aa-hero)", border:"1px solid rgba(0,229,160,.1)", borderRadius:18, padding:18, marginBottom:12, position:"relative", overflow:"hidden" }}>
-        <div style={{ position:"absolute", top:-30, right:-30, width:120, height:120, background:"radial-gradient(circle,rgba(0,229,160,.08) 0%,transparent 70%)", pointerEvents:"none" }} />
-        <div style={{ fontSize:10, fontWeight:700, letterSpacing:1.5, textTransform:"uppercase", color:"var(--aa-odk3)", marginBottom:3 }}>Cash Balance — {MONTHS_FULL[mo]} {yr}</div>
-        <div style={{ fontSize:32, fontWeight:800, fontFamily:"monospace", letterSpacing:-1, color: cash >= 0 ? "#00e5a0" : "#ff5f72" }}>{fS(cash)}</div>
-        {showInr && cadInr && <div style={{ fontSize:11, color:"var(--aa-odk2)", fontFamily:"monospace", marginTop:2 }}>{fI(cash, cadInr)}</div>}
-        {chg !== null && <div style={{ fontSize:11, fontFamily:"monospace", color: parseFloat(chg)>=0?"#00e5a0":"#ff5f72", marginTop:3 }}>{parseFloat(chg)>=0?"↑":"↓"} {Math.abs(chg)}% vs {MONTHS[prevMo]}</div>}
-        <div style={{ display:"flex", gap:8, marginTop:14 }}>
-          {[["Income", earn, "#00e5a0", null], ["Expense", exp, "#e05568", ep+"%"], ["Invested", inv, "#4d9fff", ip+"%"]].map(([l,v,c,p]) => (
-            <div key={l} style={{ flex:1, background:"var(--aa-odk-card)", borderRadius:10, padding:"9px 10px", border:"1px solid var(--aa-odk-border)" }}>
-              <div style={{ fontSize:9, fontWeight:700, letterSpacing:.7, textTransform:"uppercase", color:"var(--aa-odk3)", marginBottom:2 }}>{l}</div>
-              <div style={{ fontSize:13, fontWeight:700, fontFamily:"monospace", color:c }}>{fS(v)}</div>
-              {p && <div style={{ fontSize:9, fontWeight:700, fontFamily:"monospace", color:c, opacity:.75 }}>{p}</div>}
-              {showInr && cadInr && <div style={{ fontSize:9, color:"var(--aa-odk4)", fontFamily:"monospace" }}>{fI(v, cadInr)}</div>}
-            </div>
-          ))}
-        </div>
+      {/* Hero — Cash Balance */}
+      <div style={{ background:"var(--aa-card)", border:"1px solid var(--aa-border)", borderRadius:18, padding:20, marginBottom:10 }}>
+        <div style={{ fontSize:10, fontWeight:700, letterSpacing:1.4, textTransform:"uppercase", color:"var(--aa-text3)", marginBottom:6 }}>{MONTHS_FULL[mo]} {yr}</div>
+        <div style={{ fontSize:12, color:"var(--aa-text3)", marginBottom:2, fontWeight:500 }}>Cash Balance</div>
+        <div style={{ fontSize:36, fontWeight:800, letterSpacing:"-1px", color: cash >= 0 ? "var(--aa-acc-earn)" : "var(--aa-acc-exp)", fontFamily:"'Inter',system-ui,sans-serif" }}>{fS(cash)}</div>
+        {showInr && cadInr && <div style={{ fontSize:12, color:"var(--aa-text3)", fontFamily:"monospace", marginTop:2 }}>{fI(cash, cadInr)}</div>}
+        {chg !== null && <div style={{ fontSize:12, fontWeight:600, color: parseFloat(chg)>=0?"var(--aa-acc-earn)":"var(--aa-acc-exp)", marginTop:4 }}>{parseFloat(chg)>=0?"↑":"↓"} {Math.abs(chg)}% vs {MONTHS[prevMo]}</div>}
+
+        {/* Progress bar — flat, no gradient */}
         {earn > 0 && (
-          <div style={{ marginTop:12 }}>
-            <div style={{ height:6, borderRadius:3, overflow:"hidden", display:"flex", gap:1, marginBottom:6 }}>
-              <div style={{ flex:1, background:"linear-gradient(90deg,#00e090,#00c47a)", borderRadius:"3px 0 0 3px" }} />
-              <div style={{ width:`${ep}%`, background:"linear-gradient(90deg,#e84060,#c02840)", minWidth:exp>0?3:0 }} />
-              <div style={{ width:`${ip}%`, background:"linear-gradient(90deg,#c084fc,#3d8bff)", borderRadius:"0 3px 3px 0", minWidth:inv>0?3:0 }} />
-            </div>
-            <div style={{ display:"flex", gap:10 }}>
-              {[["Income", sp, "#00e090"], ["Exp", ep, "#e84060"], ["Inv", ip, "#c084fc"]].map(([l,p,c]) => (
-                <div key={l} style={{ display:"flex", alignItems:"center", gap:3, fontSize:9, color:"var(--aa-odk3)" }}>
-                  <div style={{ width:6, height:6, borderRadius:1, background:c, flexShrink:0 }} />{l} {p}%
-                </div>
-              ))}
+          <div style={{ margin:"16px 0 12px" }}>
+            <div style={{ height:4, borderRadius:4, overflow:"hidden", display:"flex", gap:1, background:"var(--aa-bg2)" }}>
+              <div style={{ flex:1, background:"var(--aa-acc-earn)", borderRadius:"4px 0 0 4px" }} />
+              <div style={{ width:`${ep}%`, background:"var(--aa-acc-exp)", minWidth:exp>0?3:0 }} />
+              <div style={{ width:`${ip}%`, background:"var(--aa-acc-inv)", borderRadius:"0 4px 4px 0", minWidth:inv>0?3:0 }} />
             </div>
           </div>
         )}
+
+        <div style={{ display:"flex", gap:8 }}>
+          {[["Income", earn, "var(--aa-acc-earn)", null], ["Expense", exp, "var(--aa-acc-exp)", ep+"%"], ["Invested", inv, "var(--aa-acc-inv)", ip+"%"]].map(([l,v,c,p]) => (
+            <div key={l} style={{ flex:1, background:"var(--aa-bg2)", borderRadius:12, padding:"10px 11px", border:"1px solid var(--aa-border)" }}>
+              <div style={{ fontSize:9, fontWeight:700, letterSpacing:.8, textTransform:"uppercase", color:"var(--aa-text3)", marginBottom:4 }}>{l}</div>
+              <div style={{ fontSize:14, fontWeight:700, color:c, fontFamily:"'Inter',system-ui,sans-serif" }}>{fS(v)}</div>
+              {p && <div style={{ fontSize:10, fontWeight:600, color:"var(--aa-text3)", marginTop:1 }}>{p}</div>}
+              {showInr && cadInr && <div style={{ fontSize:9, color:"var(--aa-text4)", fontFamily:"monospace", marginTop:1 }}>{fI(v, cadInr)}</div>}
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Portfolio card */}
-      <div style={{ background:"var(--aa-port)", border:"1px solid rgba(77,159,255,.16)", borderRadius:16, padding:15, marginBottom:12, display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+      <div style={{ background:"var(--aa-card)", border:"1px solid var(--aa-border)", borderRadius:16, padding:16, marginBottom:10, display:"flex", justifyContent:"space-between", alignItems:"center" }}>
         <div>
-          <div style={{ fontSize:9, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color:"rgba(77,159,255,.9)", marginBottom:2 }}>Portfolio Market Value</div>
-          <div style={{ fontSize:20, fontWeight:800, fontFamily:"monospace", color:"#4d9fff" }}>{fS(mv)}</div>
-          {showInr && cadInr && <div style={{ fontSize:10, color:"var(--aa-odk2)", fontFamily:"monospace" }}>{fI(mv, cadInr)}</div>}
+          <div style={{ fontSize:10, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color:"var(--aa-text3)", marginBottom:4 }}>Portfolio</div>
+          <div style={{ fontSize:22, fontWeight:800, color:"var(--aa-text)", fontFamily:"'Inter',system-ui,sans-serif" }}>{fS(mv)}</div>
+          {showInr && cadInr && <div style={{ fontSize:10, color:"var(--aa-text3)", fontFamily:"monospace", marginTop:1 }}>{fI(mv, cadInr)}</div>}
         </div>
         <div onClick={() => onGoTab("port")} style={{ textAlign:"right", cursor:"pointer", padding:"4px 0 4px 12px" }}>
-          <div style={{ fontSize:22, fontWeight:800, fontFamily:"monospace", color: profit>=0?"#00e5a0":"#ff5f72" }}>{profit>=0?"+":""}{pct.toFixed(1)}%</div>
-          <div style={{ fontSize:11, fontFamily:"monospace", color: profit>=0?"#00e5a0":"#ff5f72" }}>{profit>=0?"+":""}{fS(profit)}</div>
-          <div style={{ fontSize:9, color:"var(--aa-odk3)", marginTop:2 }}>Overall P&amp;L · tap for detail</div>
+          <div style={{ fontSize:24, fontWeight:800, color: profit>=0?"var(--aa-acc-earn)":"var(--aa-acc-exp)", fontFamily:"'Inter',system-ui,sans-serif" }}>{profit>=0?"+":""}{pct.toFixed(1)}%</div>
+          <div style={{ fontSize:12, fontWeight:600, color: profit>=0?"var(--aa-acc-earn)":"var(--aa-acc-exp)", marginTop:1 }}>{profit>=0?"+":""}{fS(profit)}</div>
+          <div style={{ fontSize:10, color:"var(--aa-text3)", marginTop:3 }}>P&amp;L · tap for detail</div>
         </div>
       </div>
 
       {/* Yearly Summary */}
-      <div style={{ background:"var(--aa-yr)", border:"1px solid rgba(77,159,255,.13)", borderRadius:18, padding:18, marginBottom:12, position:"relative", overflow:"hidden" }}>
-        <div style={{ position:"absolute", top:-30, right:-30, width:120, height:120, background:"radial-gradient(circle,rgba(77,159,255,.07) 0%,transparent 70%)", pointerEvents:"none" }} />
-        <div style={{ fontSize:10, fontWeight:700, letterSpacing:1.5, textTransform:"uppercase", color:"var(--aa-odk3)", marginBottom:3 }}>Year Summary — {yr}</div>
-        <div style={{ fontSize:32, fontWeight:800, fontFamily:"monospace", letterSpacing:-1, color: ySav >= 0 ? "#00e5a0" : "#ff5f72" }}>{fS(ySav)}</div>
-        <div style={{ fontSize:11, fontFamily:"monospace", color: ySav >= 0 ? "rgba(0,229,160,.82)" : "rgba(224,85,104,.82)", marginTop:2 }}>
+      <div style={{ background:"var(--aa-card)", border:"1px solid var(--aa-border)", borderRadius:18, padding:20, marginBottom:10 }}>
+        <div style={{ fontSize:10, fontWeight:700, letterSpacing:1.4, textTransform:"uppercase", color:"var(--aa-text3)", marginBottom:6 }}>Year to Date · {yr}</div>
+        <div style={{ fontSize:12, color:"var(--aa-text3)", marginBottom:2, fontWeight:500 }}>Net Savings</div>
+        <div style={{ fontSize:36, fontWeight:800, letterSpacing:"-1px", color: ySav >= 0 ? "var(--aa-acc-earn)" : "var(--aa-acc-exp)", fontFamily:"'Inter',system-ui,sans-serif" }}>{fS(ySav)}</div>
+        <div style={{ fontSize:12, color:"var(--aa-text3)", marginTop:2, fontWeight:500 }}>
           {ySav >= 0 ? "Saved" : "Deficit"} · {ySp}% of income
         </div>
-        {showInr && cadInr && <div style={{ fontSize:11, color:"var(--aa-odk3)", fontFamily:"monospace", marginTop:1 }}>{fI(ySav, cadInr)}</div>}
+        {showInr && cadInr && <div style={{ fontSize:11, color:"var(--aa-text4)", fontFamily:"monospace", marginTop:1 }}>{fI(ySav, cadInr)}</div>}
+
         {yEarn > 0 && (
-          <div style={{ height:6, borderRadius:3, overflow:"hidden", display:"flex", gap:2, margin:"12px 0" }}>
-            <div style={{ flex:1, background:"linear-gradient(90deg,#00f0b0,#00b8e0)", borderRadius:"3px 0 0 3px" }} />
-            <div style={{ width:`${yEp}%`, background:"linear-gradient(90deg,#d96070,#a82848)", minWidth: yExp>0?3:0 }} />
-            <div style={{ width:`${yIp}%`, background:"linear-gradient(90deg,#c084fc,#3d8bff)", borderRadius:"0 3px 3px 0", minWidth: yInv>0?3:0 }} />
+          <div style={{ height:4, borderRadius:4, overflow:"hidden", display:"flex", gap:1, background:"var(--aa-bg2)", margin:"14px 0 12px" }}>
+            <div style={{ flex:1, background:"var(--aa-acc-earn)", borderRadius:"4px 0 0 4px" }} />
+            <div style={{ width:`${yEp}%`, background:"var(--aa-acc-exp)", minWidth: yExp>0?3:0 }} />
+            <div style={{ width:`${yIp}%`, background:"var(--aa-acc-inv)", borderRadius:"0 4px 4px 0", minWidth: yInv>0?3:0 }} />
           </div>
         )}
+
         <div style={{ display:"flex", gap:8 }}>
-          {[["Income", yEarn, "#00f0b0", null], ["Expense", yExp, "#d96070", yEp+"%"], ["Invest", yInv, "#c084fc", yIp+"%"]].map(([l,v,c,p]) => (
-            <div key={l} style={{ flex:1, background:"var(--aa-odk-card)", borderRadius:10, padding:"9px 10px", border:"1px solid var(--aa-odk-border)" }}>
-              <div style={{ fontSize:9, fontWeight:700, letterSpacing:.7, textTransform:"uppercase", color:"var(--aa-odk3)", marginBottom:2 }}>{l}</div>
-              <div style={{ fontSize:13, fontWeight:700, fontFamily:"monospace", color:c }}>{fS(v)}</div>
-              {p && <div style={{ fontSize:9, fontWeight:700, fontFamily:"monospace", color:c, opacity:.7 }}>{p}</div>}
+          {[["Income", yEarn, "var(--aa-acc-earn)", null], ["Expense", yExp, "var(--aa-acc-exp)", yEp+"%"], ["Invest", yInv, "var(--aa-acc-inv)", yIp+"%"]].map(([l,v,c,p]) => (
+            <div key={l} style={{ flex:1, background:"var(--aa-bg2)", borderRadius:12, padding:"10px 11px", border:"1px solid var(--aa-border)" }}>
+              <div style={{ fontSize:9, fontWeight:700, letterSpacing:.8, textTransform:"uppercase", color:"var(--aa-text3)", marginBottom:4 }}>{l}</div>
+              <div style={{ fontSize:14, fontWeight:700, color:c, fontFamily:"'Inter',system-ui,sans-serif" }}>{fS(v)}</div>
+              {p && <div style={{ fontSize:10, fontWeight:600, color:"var(--aa-text3)", marginTop:1 }}>{p}</div>}
             </div>
           ))}
         </div>
@@ -1076,26 +946,21 @@ function HomeTab({ data, cats, yr, mo, cadInr, portSum, showInr, onGoTab }) {
       {/* Trend chart */}
       <SLabel>6-Month Trend</SLabel>
       <Card>
-        <div style={{ display:"flex", gap:10, flexWrap:"wrap", marginBottom:10 }}>
-          {[["Income","#00f0b0"],["Expenses","#d96070"],["Invested","#a87eff"]].map(([l,c]) => (
-            <div key={l} style={{ display:"flex", alignItems:"center", gap:4, fontSize:10, color:"var(--aa-text2)" }}>
-              <div style={{ width:9, height:9, borderRadius:2, background:c }} />{l}
+        <div style={{ display:"flex", gap:12, flexWrap:"wrap", marginBottom:12 }}>
+          {[["Income","var(--aa-acc-earn)"],["Expenses","var(--aa-acc-exp)"],["Invested","var(--aa-acc-inv)"]].map(([l,c]) => (
+            <div key={l} style={{ display:"flex", alignItems:"center", gap:5, fontSize:11, color:"var(--aa-text2)", fontWeight:500 }}>
+              <div style={{ width:8, height:8, borderRadius:2, background:c, flexShrink:0 }} />{l}
             </div>
           ))}
         </div>
         <ResponsiveContainer width="100%" height={170}>
           <BarChart data={trendData} barSize={13} barCategoryGap="22%">
-            <defs>
-              <linearGradient id="hInc" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#00f0b0" stopOpacity={1}/><stop offset="100%" stopColor="#00b8e0" stopOpacity={0.8}/></linearGradient>
-              <linearGradient id="hExp" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#d96070" stopOpacity={0.85}/><stop offset="100%" stopColor="#a02040" stopOpacity={0.6}/></linearGradient>
-              <linearGradient id="hInv" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#c084fc" stopOpacity={1}/><stop offset="100%" stopColor="#3d8bff" stopOpacity={0.8}/></linearGradient>
-            </defs>
-            <XAxis dataKey="name" tick={{ fill:"var(--aa-text3)", fontSize:10 }} axisLine={false} tickLine={false} />
-            <YAxis tick={{ fill:"var(--aa-text3)", fontSize:9 }} axisLine={false} tickLine={false} tickFormatter={v => fS(v)} width={48} />
-            <Tooltip contentStyle={{ background:"var(--aa-bg2)", border:"1px solid var(--aa-border2)", borderRadius:8, fontSize:12 }} formatter={v => fC(v)} cursor={{ fill:"rgba(255,255,255,.04)" }} />
-            <Bar dataKey="Income"   fill="url(#hInc)" radius={[5,5,0,0]} />
-            <Bar dataKey="Expense"  fill="url(#hExp)" radius={[5,5,0,0]} />
-            <Bar dataKey="Invested" fill="url(#hInv)" radius={[5,5,0,0]} />
+            <XAxis dataKey="name" tick={{ fill:"var(--aa-text3)", fontSize:10, fontFamily:"Inter,system-ui,sans-serif" }} axisLine={false} tickLine={false} />
+            <YAxis tick={{ fill:"var(--aa-text3)", fontSize:9, fontFamily:"Inter,system-ui,sans-serif" }} axisLine={false} tickLine={false} tickFormatter={v => fS(v)} width={44} />
+            <Tooltip contentStyle={{ background:"var(--aa-bg2)", border:"1px solid var(--aa-border2)", borderRadius:10, fontSize:12, fontFamily:"Inter,system-ui,sans-serif" }} formatter={v => fC(v)} cursor={{ fill:"rgba(255,255,255,.04)" }} />
+            <Bar dataKey="Income"   fill="var(--aa-acc-earn)" radius={[4,4,0,0]} />
+            <Bar dataKey="Expense"  fill="var(--aa-acc-exp)"  radius={[4,4,0,0]} />
+            <Bar dataKey="Invested" fill="var(--aa-acc-inv)"  radius={[4,4,0,0]} />
           </BarChart>
         </ResponsiveContainer>
       </Card>
@@ -1179,7 +1044,7 @@ function SectionTab({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, onAdd
 
       <SLabel>
         {secCats.length} Categories
-        <button onClick={() => editMode ? exitEditMode() : enterEditMode()} style={{ background:"none", border:"none", color: editMode ? "#00e5a0" : "var(--aa-text3)", cursor:"pointer", fontSize:10, fontWeight:700, padding:"0 2px", fontFamily:"inherit", letterSpacing:.5 }}>
+        <button onClick={() => editMode ? exitEditMode() : enterEditMode()} style={{ background:"none", border:"none", color: editMode ? "var(--aa-acc-earn)" : "var(--aa-text3)", cursor:"pointer", fontSize:10, fontWeight:700, padding:"0 2px", fontFamily:"inherit", letterSpacing:.5 }}>
           {editMode ? "✓ Done" : "✏️ Edit"}
         </button>
       </SLabel>
@@ -1198,7 +1063,7 @@ function SectionTab({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, onAdd
         const rrspStartYr  = effectiveLim ? rrspYearRange(yr, mo).startYr : null;
         const lTypeLabel   = limType(cat.k);
         const rrspLabel    = rrspStartYr ? `${lTypeLabel} ${rrspStartYr}–${String(rrspStartYr + 1).slice(-2)}` : "";
-        const balColor     = effectiveLim ? (rrspBalance < effectiveLim * 0.15 ? "#ff5f72" : rrspBalance < effectiveLim * 0.4 ? "#ffb84d" : "var(--aa-text3)") : "";
+        const balColor     = effectiveLim ? (rrspBalance < effectiveLim * 0.15 ? "var(--aa-acc-exp)" : rrspBalance < effectiveLim * 0.4 ? "#e8a530" : "var(--aa-text3)") : "";
 
         return (
           <div key={cat.k} style={{ background:"var(--aa-card)", border:"1px solid rgba(255,255,255,.06)", borderRadius:12, marginBottom:7, overflow:"hidden" }}>
@@ -1208,7 +1073,7 @@ function SectionTab({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, onAdd
                   value={editFields[cat.k]?.i ?? cat.i}
                   onClick={e => e.stopPropagation()}
                   onChange={e => setEditFields(prev => ({ ...prev, [cat.k]: { ...prev[cat.k], i: e.target.value } }))}
-                  style={{ width:32, height:28, borderRadius:7, background:"var(--aa-input)", border:"1px solid rgba(0,229,160,.35)", textAlign:"center", fontSize:16, outline:"none", flexShrink:0, fontFamily:"inherit" }}
+                  style={{ width:32, height:28, borderRadius:7, background:"var(--aa-input)", border:"1px solid var(--aa-acc-earn)", textAlign:"center", fontSize:16, outline:"none", flexShrink:0, fontFamily:"inherit" }}
                 />
               ) : (
                 <div onClick={() => togCat(cat.k)} style={{ width:28, height:28, borderRadius:7, background:IBG[sec], display:"flex", alignItems:"center", justifyContent:"center", fontSize:13, flexShrink:0, cursor:"pointer" }}>{cat.i}</div>
@@ -1220,7 +1085,7 @@ function SectionTab({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, onAdd
                     onClick={e => e.stopPropagation()}
                     onChange={e => setEditFields(prev => ({ ...prev, [cat.k]: { ...prev[cat.k], n: e.target.value } }))}
                     onKeyDown={e => e.key === "Enter" && exitEditMode()}
-                    style={{ fontSize:12, fontWeight:600, background:"var(--aa-input)", border:"1px solid rgba(0,229,160,.35)", borderRadius:6, color:"var(--aa-text)", padding:"2px 7px", outline:"none", width:"100%", fontFamily:"inherit" }}
+                    style={{ fontSize:12, fontWeight:600, background:"var(--aa-input)", border:"1px solid var(--aa-acc-earn)", borderRadius:6, color:"var(--aa-text)", padding:"2px 7px", outline:"none", width:"100%", fontFamily:"inherit" }}
                   />
                 ) : (
                   <div style={{ fontSize:12, fontWeight:600, whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis", maxWidth:150 }}>{cat.n}</div>
@@ -1233,7 +1098,7 @@ function SectionTab({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, onAdd
               </div>
               {editMode ? (
                 <button onClick={() => { if (confirm(`Delete "${cat.n}"?`)) onDeleteCat(sec, cat.k); }}
-                  style={{ background:"rgba(255,95,114,.15)", border:"1px solid rgba(255,95,114,.3)", borderRadius:7, padding:"5px 9px", color:"#ff5f72", fontSize:11, fontWeight:700, cursor:"pointer", fontFamily:"inherit", flexShrink:0 }}>
+                  style={{ background:"rgba(224,80,104,.12)", border:"1px solid rgba(224,80,104,.25)", borderRadius:7, padding:"5px 9px", color:"var(--aa-acc-exp)", fontSize:11, fontWeight:700, cursor:"pointer", fontFamily:"inherit", flexShrink:0 }}>
                   ✕
                 </button>
               ) : (
@@ -1253,10 +1118,10 @@ function SectionTab({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, onAdd
                   <div style={{ marginBottom:8 }}>
                     <div style={{ display:"flex", justifyContent:"space-between", fontSize:9, color:"var(--aa-text3)", marginBottom:3, fontFamily:"monospace" }}>
                       <span>{rrspLabel} · Mar {rrspStartYr} – Feb {rrspStartYr + 1}</span>
-                      <span style={{ color: rrspPct > 85 ? "#ff5f72" : "" }}>{fC(rrspTotal)} / {fC(effectiveLim)}</span>
+                      <span style={{ color: rrspPct > 85 ? "var(--aa-acc-exp)" : "var(--aa-text3)" }}>{fC(rrspTotal)} / {fC(effectiveLim)}</span>
                     </div>
-                    <div style={{ height:5, background:"var(--aa-input)", borderRadius:3, overflow:"hidden" }}>
-                      <div style={{ height:"100%", width:`${Math.min(rrspPct,100)}%`, background: rrspPct > 85 ? "linear-gradient(90deg,#ffb84d,#ff5f72)" : "linear-gradient(90deg,#4d9fff,#9b7ff4)", borderRadius:3 }} />
+                    <div style={{ height:4, background:"var(--aa-bg2)", borderRadius:3, overflow:"hidden" }}>
+                      <div style={{ height:"100%", width:`${Math.min(rrspPct,100)}%`, background: rrspPct > 85 ? "var(--aa-acc-exp)" : "var(--aa-acc-inv)", borderRadius:3 }} />
                     </div>
                     {/* Annual limit editor */}
                     <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginTop:6 }}>
@@ -1287,7 +1152,7 @@ function SectionTab({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, onAdd
                       ) : (
                         <>
                           <span style={{ fontSize:9, color:"var(--aa-text4)", fontFamily:"monospace" }}>{lTypeLabel} {rrspStartYr} limit: {fC(effectiveLim)}</span>
-                          <button onClick={() => setEditingLim(cat.k)} style={{ background:"none", border:"none", color:"rgba(77,159,255,.45)", cursor:"pointer", fontSize:11, padding:"0 2px", lineHeight:1 }} title="Edit annual limit">✏️</button>
+                          <button onClick={() => setEditingLim(cat.k)} style={{ background:"none", border:"none", color:"var(--aa-text3)", cursor:"pointer", fontSize:11, padding:"0 2px", lineHeight:1 }} title="Edit annual limit">✏️</button>
                         </>
                       )}
                     </div>
@@ -1323,37 +1188,31 @@ function YearlyTab({ data, cats, yr, cadInr, showInr, onSelectMonth, lims }) {
     <div>
       <SLabel>Annual Summary {yr}</SLabel>
       <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8, marginBottom:12 }}>
-        {[["Income",yE,"#00e5a0","💚"],["Expenses",yX,"#ff5f72","🔴"],["Investments",yI,"#4d9fff","🔵"],["Net Balance",yB,yB>=0?"#00e5a0":"#ff5f72","🏦"]].map(([l,v,c,ic]) => (
+        {[["Income",yE,"var(--aa-acc-earn)"],["Expenses",yX,"var(--aa-acc-exp)"],["Investments",yI,"var(--aa-acc-inv)"],["Net Balance",yB,yB>=0?"var(--aa-acc-earn)":"var(--aa-acc-exp)"]].map(([l,v,c]) => (
           <Card key={l} style={{ padding:"12px 13px" }}>
-            <div style={{ fontSize:16, marginBottom:3 }}>{ic}</div>
-            <div style={{ fontSize:9, fontWeight:700, letterSpacing:.8, textTransform:"uppercase", color:"var(--aa-text3)" }}>{l}</div>
-            <div style={{ fontSize:15, fontWeight:800, fontFamily:"monospace", color:c, marginTop:2 }}>{fC(v)}</div>
-            {showInr && cadInr && <div style={{ fontSize:9, fontFamily:"monospace", color:"var(--aa-text3)" }}>{fI(v,cadInr)}</div>}
+            <div style={{ fontSize:9, fontWeight:700, letterSpacing:.8, textTransform:"uppercase", color:"var(--aa-text3)", marginBottom:4 }}>{l}</div>
+            <div style={{ fontSize:15, fontWeight:800, color:c, fontFamily:"'Inter',system-ui,sans-serif" }}>{fC(v)}</div>
+            {showInr && cadInr && <div style={{ fontSize:9, fontFamily:"monospace", color:"var(--aa-text3)", marginTop:2 }}>{fI(v,cadInr)}</div>}
           </Card>
         ))}
       </div>
 
       <Card>
-        <div style={{ display:"flex", gap:10, flexWrap:"wrap", marginBottom:10 }}>
-          {[["Income","#00f0b0"],["Expenses","#d96070"],["Invested","#a87eff"]].map(([l,c]) => (
-            <div key={l} style={{ display:"flex", alignItems:"center", gap:4, fontSize:10, color:"var(--aa-text2)" }}>
-              <div style={{ width:9, height:9, borderRadius:2, background:c }} />{l}
+        <div style={{ display:"flex", gap:12, flexWrap:"wrap", marginBottom:12 }}>
+          {[["Income","var(--aa-acc-earn)"],["Expenses","var(--aa-acc-exp)"],["Invested","var(--aa-acc-inv)"]].map(([l,c]) => (
+            <div key={l} style={{ display:"flex", alignItems:"center", gap:5, fontSize:11, color:"var(--aa-text2)", fontWeight:500 }}>
+              <div style={{ width:8, height:8, borderRadius:2, background:c, flexShrink:0 }} />{l}
             </div>
           ))}
         </div>
         <ResponsiveContainer width="100%" height={190}>
           <BarChart data={chartData} barSize={11} barCategoryGap="18%">
-            <defs>
-              <linearGradient id="yInc" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#00f0b0" stopOpacity={1}/><stop offset="100%" stopColor="#00b8e0" stopOpacity={0.8}/></linearGradient>
-              <linearGradient id="yExp" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#d96070" stopOpacity={0.85}/><stop offset="100%" stopColor="#a02040" stopOpacity={0.6}/></linearGradient>
-              <linearGradient id="yInv" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#c084fc" stopOpacity={1}/><stop offset="100%" stopColor="#3d8bff" stopOpacity={0.8}/></linearGradient>
-            </defs>
-            <XAxis dataKey="name" tick={{ fill:"var(--aa-text3)", fontSize:9 }} axisLine={false} tickLine={false} />
-            <YAxis tick={{ fill:"var(--aa-text3)", fontSize:9 }} axisLine={false} tickLine={false} tickFormatter={v => fS(v)} width={46} />
-            <Tooltip contentStyle={{ background:"var(--aa-bg2)", border:"1px solid var(--aa-border2)", borderRadius:8, fontSize:12 }} formatter={v => fC(v)} cursor={{ fill:"rgba(255,255,255,.04)" }} />
-            <Bar dataKey="Income"   fill="url(#yInc)" radius={[4,4,0,0]} />
-            <Bar dataKey="Expense"  fill="url(#yExp)" radius={[4,4,0,0]} />
-            <Bar dataKey="Invested" fill="url(#yInv)" radius={[4,4,0,0]} />
+            <XAxis dataKey="name" tick={{ fill:"var(--aa-text3)", fontSize:9, fontFamily:"Inter,system-ui,sans-serif" }} axisLine={false} tickLine={false} />
+            <YAxis tick={{ fill:"var(--aa-text3)", fontSize:9, fontFamily:"Inter,system-ui,sans-serif" }} axisLine={false} tickLine={false} tickFormatter={v => fS(v)} width={46} />
+            <Tooltip contentStyle={{ background:"var(--aa-bg2)", border:"1px solid var(--aa-border2)", borderRadius:10, fontSize:12, fontFamily:"Inter,system-ui,sans-serif" }} formatter={v => fC(v)} cursor={{ fill:"rgba(255,255,255,.04)" }} />
+            <Bar dataKey="Income"   fill="var(--aa-acc-earn)" radius={[4,4,0,0]} />
+            <Bar dataKey="Expense"  fill="var(--aa-acc-exp)"  radius={[4,4,0,0]} />
+            <Bar dataKey="Invested" fill="var(--aa-acc-inv)"  radius={[4,4,0,0]} />
           </BarChart>
         </ResponsiveContainer>
       </Card>
@@ -1377,10 +1236,10 @@ function YearlyTab({ data, cats, yr, cadInr, showInr, onSelectMonth, lims }) {
               >
                 <div style={{ fontSize:11, fontWeight:700, color:"var(--aa-text2)" }}>{mo}</div>
                 {[
-                  [has?fS(e):"—", has?"#00e5a0":"var(--aa-text4)"],
-                  [has?fS(x):"—", has?"#ff5f72":"var(--aa-text4)"],
-                  [has?fS(i):"—", has?"#4d9fff":"var(--aa-text4)"],
-                  [has?fS(b):"—", has?(b>=0?"#00e5a0":"#ff5f72"):"var(--aa-text4)"],
+                  [has?fS(e):"—", has?"var(--aa-acc-earn)":"var(--aa-text4)"],
+                  [has?fS(x):"—", has?"var(--aa-acc-exp)":"var(--aa-text4)"],
+                  [has?fS(i):"—", has?"var(--aa-acc-inv)":"var(--aa-text4)"],
+                  [has?fS(b):"—", has?(b>=0?"var(--aa-acc-earn)":"var(--aa-acc-exp)"):"var(--aa-text4)"],
                 ].map(([v,c],j) => (
                   <div key={j} style={{ fontSize:11, fontWeight: j===3?800:600, fontFamily:"monospace", textAlign:"right", color:c, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{v}</div>
                 ))}
@@ -1398,10 +1257,10 @@ function YearlyTab({ data, cats, yr, cadInr, showInr, onSelectMonth, lims }) {
         <div style={{ display:"grid", gridTemplateColumns:"40px repeat(4,1fr)", padding:"9px 11px", background:"var(--aa-card2)", borderTop:"1px solid rgba(255,255,255,.08)" }}>
           <div style={{ fontSize:11, fontWeight:700, color:"var(--aa-text2)" }}>Total</div>
           {[
-            [fS(yE),"#00e5a0"],
-            [fS(yX),"#ff5f72"],
-            [fS(yI),"#4d9fff"],
-            [fS(yB),yB>=0?"#00e5a0":"#ff5f72"],
+            [fS(yE),"var(--aa-acc-earn)"],
+            [fS(yX),"var(--aa-acc-exp)"],
+            [fS(yI),"var(--aa-acc-inv)"],
+            [fS(yB),yB>=0?"var(--aa-acc-earn)":"var(--aa-acc-exp)"],
           ].map(([v,c],j) => (
             <div key={j} style={{ fontSize:11, fontWeight:800, fontFamily:"monospace", textAlign:"right", color:c, whiteSpace:"nowrap" }}>{v}</div>
           ))}
@@ -1423,15 +1282,15 @@ function YearlyTab({ data, cats, yr, cadInr, showInr, onSelectMonth, lims }) {
           <div key={cat.k} style={{ background:"var(--aa-card)", border:"1px solid rgba(255,255,255,.06)", borderRadius:12, padding:"11px 13px", marginBottom:8 }}>
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:3 }}>
               <div style={{ fontSize:12, fontWeight:600 }}>{cat.i} {cat.n}</div>
-              <div style={{ fontSize:11, fontFamily:"monospace", color: warn?"#ff5f72":"var(--aa-text2)" }}>{fC(yt)} / {fC(effLim)}</div>
+              <div style={{ fontSize:11, fontFamily:"monospace", color: warn?"var(--aa-acc-exp)":"var(--aa-text2)" }}>{fC(yt)} / {fC(effLim)}</div>
             </div>
             <div style={{ fontSize:9, color:"var(--aa-text3)", marginBottom:4, fontFamily:"monospace" }}>
               {lt} {yr}–{endYr} · Mar {yr} – Feb {yr+1}
             </div>
-            <div style={{ height:5, background:"var(--aa-input)", borderRadius:3, overflow:"hidden" }}>
-              <div style={{ height:"100%", width:`${pU}%`, background: warn?"linear-gradient(90deg,#ffb84d,#ff5f72)":"linear-gradient(90deg,#4d9fff,#9b7ff4)", borderRadius:3 }} />
+            <div style={{ height:5, background:"var(--aa-bg2)", borderRadius:3, overflow:"hidden" }}>
+              <div style={{ height:"100%", width:`${pU}%`, background: warn?"var(--aa-acc-exp)":"var(--aa-acc-inv)", borderRadius:3 }} />
             </div>
-            <div style={{ fontSize:9, color: warn?"#ff5f72":"var(--aa-text3)", marginTop:3 }}>Remaining: {fC(effLim-yt)}</div>
+            <div style={{ fontSize:9, color: warn?"var(--aa-acc-exp)":"var(--aa-text3)", marginTop:3 }}>Remaining: {fC(effLim-yt)}</div>
           </div>
         );
       })}
@@ -1469,8 +1328,8 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort, livePrices, o
       <div style={{ textAlign:"center", padding:"40px 20px", color:"var(--aa-text2)" }}>
         <div style={{ fontSize:40, marginBottom:12 }}>📈</div>
         <div style={{ fontSize:15, fontWeight:700, marginBottom:8, color:"var(--aa-text)" }}>No portfolio data yet</div>
-        <div style={{ fontSize:12, lineHeight:1.7, marginBottom:20 }}>Add holdings manually or populate your <code style={{ fontFamily:"monospace", color:"#4d9fff" }}>portfolio_data</code> sheet</div>
-        <button onClick={() => setShowAdd(true)} style={{ background:"rgba(0,229,160,.14)", border:"1px solid rgba(0,229,160,.28)", borderRadius:12, padding:"11px 20px", color:"#00e5a0", fontSize:13, fontWeight:700, cursor:"pointer", fontFamily:"inherit" }}>+ Add Holding</button>
+        <div style={{ fontSize:12, lineHeight:1.7, marginBottom:20, color:"var(--aa-text2)" }}>Add holdings manually or populate your <code style={{ fontFamily:"monospace", color:"var(--aa-acc-inv)" }}>portfolio_data</code> sheet</div>
+        <button onClick={() => setShowAdd(true)} style={{ background:"var(--aa-bg2)", border:"1px solid var(--aa-border2)", borderRadius:12, padding:"11px 20px", color:"var(--aa-acc-earn)", fontSize:13, fontWeight:700, cursor:"pointer", fontFamily:"inherit" }}>+ Add Holding</button>
       </div>
     );
   }
@@ -1478,15 +1337,15 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort, livePrices, o
   return (
     <div>
       {/* Summary */}
-      <div style={{ background:"var(--aa-port)", border:"1px solid rgba(77,159,255,.16)", borderRadius:18, padding:17, marginBottom:12 }}>
-        <div style={{ fontSize:9, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color:"rgba(77,159,255,.6)", marginBottom:3 }}>Total Portfolio</div>
-        <div style={{ fontSize:26, fontWeight:800, fontFamily:"monospace", color:"#4d9fff" }}>{fC(mv)}</div>
-        {showInr && cadInr && <div style={{ fontSize:11, color:"var(--aa-text2)", fontFamily:"monospace" }}>{fI(mv,cadInr)}</div>}
-        <div style={{ display:"flex", gap:16, marginTop:12 }}>
-          {[["Total P&L", fC(profit), profit>=0?"#00e5a0":"#ff5f72"], ["Return", (profit>=0?"+":"")+pct.toFixed(2)+"%", profit>=0?"#00e5a0":"#ff5f72"]].map(([l,v,c]) => (
+      <div style={{ background:"var(--aa-card)", border:"1px solid var(--aa-border)", borderRadius:18, padding:18, marginBottom:12 }}>
+        <div style={{ fontSize:10, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color:"var(--aa-text3)", marginBottom:6 }}>Total Portfolio</div>
+        <div style={{ fontSize:28, fontWeight:800, color:"var(--aa-text)", fontFamily:"'Inter',system-ui,sans-serif" }}>{fC(mv)}</div>
+        {showInr && cadInr && <div style={{ fontSize:11, color:"var(--aa-text3)", fontFamily:"monospace", marginTop:1 }}>{fI(mv,cadInr)}</div>}
+        <div style={{ display:"flex", gap:20, marginTop:14 }}>
+          {[["Total P&L", fC(profit), profit>=0?"var(--aa-acc-earn)":"var(--aa-acc-exp)"], ["Return", (profit>=0?"+":"")+pct.toFixed(2)+"%", profit>=0?"var(--aa-acc-earn)":"var(--aa-acc-exp)"]].map(([l,v,c]) => (
             <div key={l}>
-              <div style={{ fontSize:9, fontWeight:700, textTransform:"uppercase", color:"var(--aa-text3)" }}>{l}</div>
-              <div style={{ fontSize:17, fontWeight:800, fontFamily:"monospace", color:c }}>{v}</div>
+              <div style={{ fontSize:10, fontWeight:700, textTransform:"uppercase", color:"var(--aa-text3)", marginBottom:3 }}>{l}</div>
+              <div style={{ fontSize:18, fontWeight:800, color:c, fontFamily:"'Inter',system-ui,sans-serif" }}>{v}</div>
             </div>
           ))}
         </div>
@@ -1497,7 +1356,7 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort, livePrices, o
         {port.some(p=>p.ticker) && (
           <div style={{ display:"flex", flexDirection:"column", alignItems:"flex-end", gap:2 }}>
             {liveFetchTs && <div style={{ fontSize:8, color:"var(--aa-text4)" }}>Updated {new Date(liveFetchTs).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</div>}
-            <button onClick={() => !liveLoading && onFetchLive && onFetchLive()} style={{ background: liveLoading?"var(--aa-card2)":"rgba(0,229,160,.1)", border:"1px solid rgba(0,229,160,.2)", borderRadius:8, padding:"4px 10px", color: liveLoading?"var(--aa-text3)":"#00e5a0", fontSize:10, fontWeight:700, cursor: liveLoading?"not-allowed":"pointer", fontFamily:"inherit" }}>
+            <button onClick={() => !liveLoading && onFetchLive && onFetchLive()} style={{ background:"var(--aa-bg2)", border:"1px solid var(--aa-border2)", borderRadius:8, padding:"4px 10px", color: liveLoading?"var(--aa-text3)":"var(--aa-acc-earn)", fontSize:10, fontWeight:700, cursor: liveLoading?"not-allowed":"pointer", fontFamily:"inherit" }}>
               {liveLoading ? "Fetching…" : "↻ Refresh"}
             </button>
           </div>
@@ -1520,7 +1379,7 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort, livePrices, o
                 <div>
                   <div style={{ display:"flex", alignItems:"center", gap:5 }}>
                     <div style={{ fontSize:12, fontWeight:600, whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis" }}>{p.name}</div>
-                    {p.ticker && livePrices[getYahooSymbol(p)] && <div style={{ fontSize:8, fontWeight:800, color:"#00e5a0", background:"rgba(0,229,160,.12)", borderRadius:4, padding:"1px 4px", letterSpacing:.5, flexShrink:0 }}>LIVE</div>}
+                    {p.ticker && livePrices[getYahooSymbol(p)] && <div style={{ fontSize:8, fontWeight:800, color:"var(--aa-acc-earn)", background:"rgba(0,200,120,.10)", borderRadius:4, padding:"1px 4px", letterSpacing:.5, flexShrink:0 }}>LIVE</div>}
                   </div>
                   <div style={{ fontSize:10, color:"var(--aa-text3)", marginTop:1 }}>{p.ticker ? `${p.ticker}${p.market?" ("+p.market+")":""} · ${p.pos} units` : `${p.cur} · ${p.pos} units`}</div>
                 </div>
@@ -1534,7 +1393,7 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort, livePrices, o
                   })()}</div>
                   {showInr && cadInr && mv2 > 0 && <div style={{ fontSize:9, fontFamily:"monospace", color:"var(--aa-text3)" }}>{fI(mv2,cadInr)}</div>}
                 </div>
-                <div style={{ textAlign:"right", fontSize:12, fontWeight:800, fontFamily:"monospace", color: pct2>=0?"#00e5a0":"#ff5f72" }}>{(() => {
+                <div style={{ textAlign:"right", fontSize:12, fontWeight:800, fontFamily:"monospace", color: pct2>=0?"var(--aa-acc-earn)":"var(--aa-acc-exp)" }}>{(() => {
                   const sym=getYahooSymbol(p); const lp=sym?livePrices[sym]:null;
                   if (!p.pos || !p.avg) return "—";
                   if (lp) { const ep2=(lp-p.avg)/p.avg*100; return (ep2>=0?"+":"")+ep2.toFixed(1)+"%"; }
@@ -1543,7 +1402,7 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort, livePrices, o
                 })()}</div>
               </div>
               <div style={{ marginTop:6, height:3, background:"var(--aa-input)", borderRadius:2, overflow:"hidden" }}>
-                <div style={{ height:"100%", width:`${bw}%`, background: pct2>=0?"#00e5a0":"#ff5f72", borderRadius:2, opacity:.7 }} />
+                <div style={{ height:"100%", width:`${bw}%`, background: pct2>=0?"var(--aa-acc-earn)":"var(--aa-acc-exp)", borderRadius:2 }} />
               </div>
             </div>
           );
@@ -1556,15 +1415,15 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort, livePrices, o
 
       {/* Add form */}
       {showAdd && (
-        <Card style={{ border:"1px solid rgba(0,229,160,.2)" }}>
-          <div style={{ fontSize:13, fontWeight:700, marginBottom:12, color:"#00e5a0" }}>Add Holding</div>
+        <Card style={{ border:"1px solid var(--aa-border2)" }}>
+          <div style={{ fontSize:13, fontWeight:700, marginBottom:12, color:"var(--aa-text)" }}>Add Holding</div>
           {[["name","Name (e.g. KILO Capital)","text"],["cur","Currency: CAD / USD / INR","text"],["market","Exchange: TSE / NYSE / NSE (optional)","text"],["ticker","Ticker symbol (e.g. KILO) — for live price","text"],["pos","Units / Shares","number"],["avg","Avg buy price","number"],["price","Current / buy price (required if no ticker)","number"]].map(([k,ph,type]) => (
             <input key={k} type={type} placeholder={ph} value={form[k]} onChange={e=>setForm(f=>({...f,[k]:e.target.value}))}
               style={{ width:"100%", padding:"9px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:9, color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none", marginBottom:8 }}
             />
           ))}
           <div style={{ display:"flex", gap:8 }}>
-            <button onClick={addHolding} style={{ flex:1, padding:11, borderRadius:10, border:"none", cursor:"pointer", fontSize:13, fontWeight:700, color:"#000", background:"#00e5a0", fontFamily:"inherit" }}>Add</button>
+            <button onClick={addHolding} style={{ flex:1, padding:11, borderRadius:10, border:"none", cursor:"pointer", fontSize:13, fontWeight:700, color:"#000", background:"var(--aa-acc-earn)", fontFamily:"inherit" }}>Add</button>
             <button onClick={() => setShowAdd(false)} style={{ flex:1, padding:11, borderRadius:10, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:13, fontWeight:700, color:"var(--aa-text2)", background:"var(--aa-card2)", fontFamily:"inherit" }}>Cancel</button>
           </div>
         </Card>
@@ -1592,13 +1451,13 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort, livePrices, o
               <div style={{ width:34, height:4, background:"var(--aa-border2)", borderRadius:2, margin:"0 auto 14px" }} />
               {editForm ? (
                 <>
-                  <div style={{ fontSize:13, fontWeight:700, color:"#00e5a0", marginBottom:12 }}>Edit Holding</div>
+                  <div style={{ fontSize:13, fontWeight:700, color:"var(--aa-text)", marginBottom:12 }}>Edit Holding</div>
                   {[["name","Name","text"],["cur","Currency (CAD/USD/INR)","text"],["market","Exchange (TSE/NYSE/NSE)","text"],["ticker","Ticker symbol","text"],["pos","Units / Shares","number"],["avg","Avg buy price","number"],["price","Current price","number"]].map(([k,ph,type]) => (
                     <input key={k} type={type} placeholder={ph} value={editForm[k]} onChange={e=>setEditForm(f=>({...f,[k]:e.target.value}))}
                       style={{ width:"100%", padding:"9px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:9, color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none", marginBottom:8, boxSizing:"border-box" }} />
                   ))}
                   <div style={{ display:"flex", gap:8, marginTop:4 }}>
-                    <button onClick={saveEdit} style={{ flex:1, padding:12, borderRadius:10, border:"none", cursor:"pointer", fontSize:13, fontWeight:700, color:"#000", background:"#00e5a0", fontFamily:"inherit" }}>Save</button>
+                    <button onClick={saveEdit} style={{ flex:1, padding:12, borderRadius:10, border:"none", cursor:"pointer", fontSize:13, fontWeight:700, color:"#000", background:"var(--aa-acc-earn)", fontFamily:"inherit" }}>Save</button>
                     <button onClick={() => setEditForm(null)} style={{ flex:1, padding:12, borderRadius:10, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:13, fontWeight:700, color:"var(--aa-text2)", background:"var(--aa-card2)", fontFamily:"inherit" }}>Cancel</button>
                   </div>
                 </>
@@ -1617,9 +1476,9 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort, livePrices, o
                         const cur=(p.cur||"CAD").toUpperCase(); const rate=cur==="INR"?(cadInr?1/cadInr:0.016):cur==="USD"?1.36:1;
                         const effMV=lp?p.pos*lp*rate:(p.mvCAD||0); const buy=p.buyCAD||0; const effPl=effMV-buy;
                         const effPct=buy>0?effPl/buy*100:(p.pct||0);
-                        const priceRow=lp?["Live Price",lp.toFixed(2)+" "+cur,"#00e5a0"]:p.ticker&&!p.price?["Market Price",liveLoading?"Fetching…":"Not fetched — tap Refresh","var(--aa-text3)"]:["Buy Price",(p.price||0).toFixed(2)+" "+cur,"#4d9fff"];
+                        const priceRow=lp?["Live Price",lp.toFixed(2)+" "+cur,"var(--aa-acc-earn)"]:p.ticker&&!p.price?["Market Price",liveLoading?"Fetching…":"Not fetched — tap Refresh","var(--aa-text3)"]:["Buy Price",(p.price||0).toFixed(2)+" "+cur,"var(--aa-acc-inv)"];
                         const noData = !lp && !p.price;
-                        return [priceRow,["Market Value",noData?"—":fC(effMV),"#4d9fff"],["P&L",noData?"—":fC(effPl),(effPl||0)>=0?"#00e5a0":"#ff5f72"],["Return",noData?"—":(effPct>=0?"+":"")+effPct.toFixed(2)+"%",effPct>=0?"#00e5a0":"#ff5f72"]].map(([l,v,c]) => (
+                        return [priceRow,["Market Value",noData?"—":fC(effMV),"var(--aa-acc-inv)"],["P&L",noData?"—":fC(effPl),(effPl||0)>=0?"var(--aa-acc-earn)":"var(--aa-acc-exp)"],["Return",noData?"—":(effPct>=0?"+":"")+effPct.toFixed(2)+"%",effPct>=0?"var(--aa-acc-earn)":"var(--aa-acc-exp)"]].map(([l,v,c]) => (
                       <div key={l} style={{ background:"var(--aa-bg2)", borderRadius:8, padding:"10px 12px" }}>
                         <div style={{ fontSize:9, fontWeight:700, textTransform:"uppercase", color:"var(--aa-text3)", marginBottom:2 }}>{l}</div>
                         <div style={{ fontSize:14, fontWeight:800, fontFamily:"monospace", color:c }}>{v}</div>
@@ -1628,7 +1487,7 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort, livePrices, o
                   </div>
                   <button onClick={closeDetail} style={{ width:"100%", padding:13, borderRadius:12, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:14, fontWeight:700, color:"var(--aa-text2)", background:"var(--aa-card2)", fontFamily:"inherit" }}>Close</button>
                   <button onClick={() => { const np=[...port]; np.splice(detail,1); onSetPort(np); closeDetail(); }}
-                    style={{ width:"100%", padding:12, borderRadius:12, border:"1px solid rgba(255,95,114,.25)", cursor:"pointer", fontSize:13, fontWeight:700, color:"#ff5f72", background:"rgba(255,95,114,.1)", fontFamily:"inherit", marginTop:8 }}>
+                    style={{ width:"100%", padding:12, borderRadius:12, border:"1px solid rgba(224,80,104,.22)", cursor:"pointer", fontSize:13, fontWeight:700, color:"var(--aa-acc-exp)", background:"rgba(224,80,104,.08)", fontFamily:"inherit", marginTop:8 }}>
                     Remove Holding
                   </button>
                 </>
@@ -1657,24 +1516,57 @@ function Dot({ color }) {
 
 function Toggle({ on, onClick }) {
   return (
-    <button onClick={onClick} style={{ width:42, height:24, background: on?"#00e5a0":"var(--aa-border2)", borderRadius:12, position:"relative", cursor:"pointer", border:"none", transition:"background .3s", flexShrink:0 }}>
+    <button onClick={onClick} style={{ width:42, height:24, background: on?"var(--aa-acc-earn)":"var(--aa-border2)", borderRadius:12, position:"relative", cursor:"pointer", border:"none", transition:"background .3s", flexShrink:0 }}>
       <div style={{ position:"absolute", width:18, height:18, borderRadius:"50%", background:"#fff", top:3, left: on?21:3, transition:"left .3s", boxShadow:"0 1px 4px rgba(0,0,0,.3)" }} />
     </button>
   );
 }
 
+const COUNTRY_CURRENCIES = { Canada:"CAD", India:"INR", USA:"USD", UK:"GBP", Australia:"AUD", Singapore:"SGD", UAE:"AED", Other:null };
+
 function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet, sheetLoading, onLogout, onClear, user, theme, onToggleTheme, onFetchFX }) {
   const [editCfg, setEditCfg] = useState(false);
   const [form, setForm] = useState({ sid:cfg?.sid||"", ak:cfg?.ak||"", sa:cfg?.sa||"" });
-  const [curForm, setCurForm] = useState({ baseCur: cfg?.baseCur||"CAD", convCur: cfg?.convCur||"INR" });
   const [familyEdit, setFamilyEdit] = useState(false);
   const [familyName, setFamilyName] = useState(cfg?.familyName || "My Family");
   const [nameEdit, setNameEdit] = useState(false);
-  const defaultName = user.split("@")[0];
+  const defaultName = user;
   const [displayName, setDisplayName] = useState(cfg?.displayName || defaultName);
   const base = cfg?.baseCur || "CAD";
   const conv = cfg?.convCur || "INR";
   const shownName = cfg?.displayName || defaultName;
+
+  // Currency settings state
+  const [selectedCountry, setSelectedCountry] = useState(() => {
+    const cur = cfg?.baseCur || "CAD";
+    return Object.keys(COUNTRY_CURRENCIES).find(c => COUNTRY_CURRENCIES[c] === cur) || "Canada";
+  });
+  const [otherCur, setOtherCur] = useState(cfg?.baseCur || "USD");
+  const [convInput, setConvInput] = useState(cfg?.convCur || "INR");
+
+  function applyCountry(country) {
+    setSelectedCountry(country);
+    const newBase = COUNTRY_CURRENCIES[country] || otherCur || "USD";
+    if (COUNTRY_CURRENCIES[country]) {
+      const updated = { ...cfg, baseCur: newBase };
+      onSaveCfg(updated);
+      setTimeout(() => onFetchFX(true), 100);
+    }
+  }
+
+  function applyConvCur() {
+    const c = convInput.trim().toUpperCase() || "INR";
+    setConvInput(c);
+    onSaveCfg({ ...cfg, convCur: c });
+    setTimeout(() => onFetchFX(true), 100);
+  }
+
+  function applyOtherBase() {
+    const c = otherCur.trim().toUpperCase() || "USD";
+    setOtherCur(c);
+    onSaveCfg({ ...cfg, baseCur: c });
+    setTimeout(() => onFetchFX(true), 100);
+  }
 
   function InlineEdit({ label, value, setValue, onSave, onCancel, placeholder, hint }) {
     return (
@@ -1688,7 +1580,7 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet
               style={{ flex:1, padding:"9px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:9, color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none" }}
               autoFocus
             />
-            <button onClick={onSave} style={{ padding:"9px 14px", borderRadius:9, border:"none", cursor:"pointer", fontSize:12, fontWeight:700, color:"#000", background:"#00e5a0", fontFamily:"inherit" }}>Save</button>
+            <button onClick={onSave} style={{ padding:"9px 14px", borderRadius:9, border:"none", cursor:"pointer", fontSize:12, fontWeight:700, color:"#000", background:"var(--aa-acc-earn)", fontFamily:"inherit" }}>Save</button>
             <button onClick={onCancel} style={{ padding:"9px 12px", borderRadius:9, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:12, color:"var(--aa-text3)", background:"transparent", fontFamily:"inherit" }}>✕</button>
           </div>
         ) : (
@@ -1707,14 +1599,14 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet
     <div>
       <SLabel>Account</SLabel>
       <Card style={{ display:"flex", alignItems:"center", gap:12, marginBottom:8 }}>
-        <div style={{ width:46, height:46, borderRadius:"50%", background: "linear-gradient(135deg,#00e5a0,#4d9fff)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:18, fontWeight:700, color:"#000", flexShrink:0 }}>
+        <div style={{ width:46, height:46, borderRadius:"50%", background: "linear-gradient(135deg,#00c878,#3b8bf0)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:18, fontWeight:800, color:"#000", flexShrink:0 }}>
           {shownName.slice(0,2).toUpperCase()}
         </div>
         <div style={{ flex:1 }}>
           <div style={{ fontSize:14, fontWeight:700 }}>{shownName}</div>
-          <div style={{ fontSize:11, color:"var(--aa-text3)", marginTop:2 }}>{user}</div>
+          <div style={{ fontSize:11, color:"var(--aa-text3)", marginTop:2 }}>@{user}</div>
         </div>
-        <button onClick={onLogout} style={{ background:"rgba(255,95,114,.1)", border:"1px solid rgba(255,95,114,.25)", borderRadius:8, padding:"7px 12px", color:"#ff5f72", fontSize:12, fontWeight:600, cursor:"pointer", fontFamily:"inherit" }}>Sign out</button>
+        <button onClick={onLogout} style={{ background:"rgba(224,80,104,.08)", border:"1px solid rgba(224,80,104,.22)", borderRadius:8, padding:"7px 12px", color:"#e05068", fontSize:12, fontWeight:600, cursor:"pointer", fontFamily:"inherit" }}>Sign out</button>
       </Card>
 
       {/* Display name */}
@@ -1729,7 +1621,7 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet
               autoFocus
             />
             <button onClick={() => { onSaveCfg({ ...cfg, displayName: displayName.trim() || defaultName }); setNameEdit(false); }}
-              style={{ padding:"9px 14px", borderRadius:9, border:"none", cursor:"pointer", fontSize:12, fontWeight:700, color:"#000", background:"#00e5a0", fontFamily:"inherit" }}>Save</button>
+              style={{ padding:"9px 14px", borderRadius:9, border:"none", cursor:"pointer", fontSize:12, fontWeight:700, color:"#000", background:"var(--aa-acc-earn)", fontFamily:"inherit" }}>Save</button>
             <button onClick={() => { setDisplayName(cfg?.displayName || defaultName); setNameEdit(false); }}
               style={{ padding:"9px 12px", borderRadius:9, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:12, color:"var(--aa-text3)", background:"transparent", fontFamily:"inherit" }}>✕</button>
           </div>
@@ -1755,7 +1647,7 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet
               autoFocus
             />
             <button onClick={() => { onSaveCfg({ ...cfg, familyName: familyName.trim() || "My Family" }); setFamilyEdit(false); }}
-              style={{ padding:"9px 14px", borderRadius:9, border:"none", cursor:"pointer", fontSize:12, fontWeight:700, color:"#000", background:"#00e5a0", fontFamily:"inherit" }}>Save</button>
+              style={{ padding:"9px 14px", borderRadius:9, border:"none", cursor:"pointer", fontSize:12, fontWeight:700, color:"#000", background:"var(--aa-acc-earn)", fontFamily:"inherit" }}>Save</button>
             <button onClick={() => { setFamilyName(cfg?.familyName || "My Family"); setFamilyEdit(false); }}
               style={{ padding:"9px 12px", borderRadius:9, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:12, color:"var(--aa-text3)", background:"transparent", fontFamily:"inherit" }}>✕</button>
           </div>
@@ -1794,15 +1686,15 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet
       {(cfg?.sheetSyncEnabled !== false) && (
         <>
           <Card style={{ padding:"4px 14px", marginBottom:8 }}>
-            <SettingRow label="Connection" sub={cfg?.sid?"Connected to your sheet":"Not configured"} right={<Dot color={cfg?.sid?"#00e5a0":"#ff5f72"} />} />
-            <SettingRow label="Write access" sub={cfg?.sa?"Service account key set":"No service account key"} right={<Dot color={cfg?.sa?"#00e5a0":"#ffb84d"} />} />
+            <SettingRow label="Connection" sub={cfg?.sid?"Connected to your sheet":"Not configured"} right={<Dot color={cfg?.sid?"var(--aa-acc-earn)":"var(--aa-acc-exp)"} />} />
+            <SettingRow label="Write access" sub={cfg?.sa?"Service account key set":"No service account key"} right={<Dot color={cfg?.sa?"var(--aa-acc-earn)":"#e8a530"} />} />
             {cfg?.sid && <SettingRow label="Sheet ID" sub={<span style={{ fontFamily:"monospace", fontSize:10, wordBreak:"break-all" }}>{cfg.sid}</span>} right={null} />}
           </Card>
           <button onClick={() => setEditCfg(!editCfg)} style={{ width:"100%", padding:11, borderRadius:12, border:"1px solid rgba(255,255,255,.08)", background:"var(--aa-card)", color:"var(--aa-text2)", fontSize:13, fontWeight:600, cursor:"pointer", fontFamily:"inherit", marginBottom:8 }}>
             {editCfg ? "Close Config" : (cfg?.sid ? "Edit Sheets Configuration" : "Set Up Google Sheets")}
           </button>
           {editCfg && (
-            <Card style={{ border:"1px solid rgba(0,229,160,.2)", marginBottom:8 }}>
+            <Card style={{ border:"1px solid var(--aa-border2)", marginBottom:8 }}>
               {[["sid","Spreadsheet ID"],["ak","API Key (AIzaSy...)"]].map(([k,ph]) => (
                 <input key={k} placeholder={ph} value={form[k]} onChange={e=>setForm(f=>({...f,[k]:e.target.value}))}
                   style={{ width:"100%", padding:"10px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:9, color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none", marginBottom:8 }}
@@ -1812,11 +1704,11 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet
                 rows={4}
                 style={{ width:"100%", padding:"10px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:9, color:"var(--aa-text)", fontFamily:"monospace", fontSize:11, outline:"none", marginBottom:8, resize:"vertical", boxSizing:"border-box" }}
               />
-              <button onClick={() => { onSaveCfg({ ...cfg, ...form, sheetSyncEnabled: true }); setEditCfg(false); }} style={{ width:"100%", padding:12, borderRadius:11, border:"none", cursor:"pointer", fontSize:13, fontWeight:700, color:"#000", background:"#00e5a0", fontFamily:"inherit" }}>Save &amp; Enable Sync</button>
+              <button onClick={() => { onSaveCfg({ ...cfg, ...form, sheetSyncEnabled: true }); setEditCfg(false); }} style={{ width:"100%", padding:12, borderRadius:11, border:"none", cursor:"pointer", fontSize:13, fontWeight:700, color:"#000", background:"var(--aa-acc-earn)", fontFamily:"inherit" }}>Save &amp; Enable Sync</button>
             </Card>
           )}
           {cfg?.sid && (
-            <button onClick={onSyncSheet} disabled={sheetLoading} style={{ width:"100%", padding:11, borderRadius:12, border:"1px solid rgba(0,229,160,.2)", background:"rgba(0,229,160,.07)", color: sheetLoading ? "var(--aa-text4)" : "#00e5a0", fontSize:13, fontWeight:600, cursor: sheetLoading ? "default" : "pointer", fontFamily:"inherit", marginBottom:8 }}>
+            <button onClick={onSyncSheet} disabled={sheetLoading} style={{ width:"100%", padding:11, borderRadius:12, border:"1px solid var(--aa-border2)", background:"var(--aa-bg2)", color: sheetLoading ? "var(--aa-text4)" : "var(--aa-acc-earn)", fontSize:13, fontWeight:600, cursor: sheetLoading ? "default" : "pointer", fontFamily:"inherit", marginBottom:8 }}>
               {sheetLoading ? "Loading from Sheet…" : "↓ Pull latest from Sheet"}
             </button>
           )}
@@ -1824,49 +1716,78 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet
       )}
 
       <SLabel>Currency</SLabel>
-      <Card style={{ padding:"12px 14px", marginBottom:8 }}>
-        <div style={{ display:"flex", gap:8, marginBottom:10 }}>
-          <div style={{ flex:1 }}>
-            <div style={{ fontSize:10, fontWeight:700, color:"var(--aa-text3)", marginBottom:4, letterSpacing:.5 }}>BASE CURRENCY</div>
-            <input
-              value={curForm.baseCur}
-              onChange={e => setCurForm(f => ({ ...f, baseCur: e.target.value.toUpperCase() }))}
-              placeholder="CAD"
-              maxLength={4}
-              style={{ width:"100%", padding:"9px 10px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:9, color:"var(--aa-text)", fontFamily:"monospace", fontSize:14, fontWeight:700, outline:"none", boxSizing:"border-box", textAlign:"center", letterSpacing:1 }}
-            />
-          </div>
-          <div style={{ flex:1 }}>
-            <div style={{ fontSize:10, fontWeight:700, color:"var(--aa-text3)", marginBottom:4, letterSpacing:.5 }}>CONVERT TO</div>
-            <input
-              value={curForm.convCur}
-              onChange={e => setCurForm(f => ({ ...f, convCur: e.target.value.toUpperCase() }))}
-              placeholder="INR"
-              maxLength={4}
-              style={{ width:"100%", padding:"9px 10px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:9, color:"#4d9fff", fontFamily:"monospace", fontSize:14, fontWeight:700, outline:"none", boxSizing:"border-box", textAlign:"center", letterSpacing:1 }}
-            />
-          </div>
-          <button
-            onClick={() => {
-              const updated = { ...cfg, baseCur: curForm.baseCur||"CAD", convCur: curForm.convCur||"INR" };
-              onSaveCfg(updated);
-              setTimeout(() => onFetchFX(true), 100);
-            }}
-            style={{ alignSelf:"flex-end", padding:"9px 13px", borderRadius:9, border:"none", cursor:"pointer", fontSize:12, fontWeight:700, color:"#000", background:"linear-gradient(135deg,#00e5a0,#00c4ea)", fontFamily:"inherit", flexShrink:0 }}>
-            Apply
-          </button>
+      {/* Base currency — country selector */}
+      <Card style={{ marginBottom:8 }}>
+        <div style={{ fontSize:11, fontWeight:700, color:"var(--aa-text3)", letterSpacing:.5, marginBottom:10 }}>YOUR COUNTRY</div>
+        <div style={{ display:"flex", flexWrap:"wrap", gap:6, marginBottom:12 }}>
+          {Object.keys(COUNTRY_CURRENCIES).map(c => (
+            <button key={c} onClick={() => applyCountry(c)}
+              style={{
+                padding:"7px 12px", borderRadius:10,
+                border:`1px solid ${selectedCountry===c ? "var(--aa-acc-earn)" : "var(--aa-border2)"}`,
+                background: selectedCountry===c ? "rgba(0,200,120,.12)" : "var(--aa-input)",
+                color: selectedCountry===c ? "var(--aa-acc-earn)" : "var(--aa-text2)",
+                fontSize:12, fontWeight:600, cursor:"pointer", fontFamily:"inherit",
+                transition:"all .15s",
+              }}>
+              {c}
+            </button>
+          ))}
         </div>
-        {cadInr && cadInr !== 1 && (
-          <div style={{ fontSize:11, color:"var(--aa-text3)", fontFamily:"monospace" }}>
-            1 {base} = <span style={{ color:"#4d9fff", fontWeight:700 }}>{cadInr.toFixed(4)}</span> {conv}
+        {/* Base currency badge */}
+        <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between" }}>
+          <div>
+            <div style={{ fontSize:11, color:"var(--aa-text3)", marginBottom:2 }}>Base currency</div>
+            {selectedCountry === "Other" ? (
+              <div style={{ display:"flex", gap:8, alignItems:"center" }}>
+                <input value={otherCur} onChange={e => setOtherCur(e.target.value.toUpperCase())} maxLength={4} placeholder="USD"
+                  style={{ width:70, padding:"6px 10px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:8, color:"var(--aa-text)", fontFamily:"monospace", fontSize:14, fontWeight:700, outline:"none", textAlign:"center", letterSpacing:1 }}
+                />
+                <button onClick={applyOtherBase}
+                  style={{ padding:"7px 12px", borderRadius:8, border:"none", cursor:"pointer", fontSize:12, fontWeight:700, color:"#000", background:"var(--aa-acc-earn)", fontFamily:"inherit" }}>
+                  Apply
+                </button>
+              </div>
+            ) : (
+              <div style={{ fontSize:22, fontWeight:800, letterSpacing:".5px", color:"var(--aa-text)", fontFamily:"monospace" }}>
+                {COUNTRY_CURRENCIES[selectedCountry]}
+              </div>
+            )}
+          </div>
+        </div>
+      </Card>
+
+      {/* Show conversion toggle */}
+      <Card style={{ padding:"4px 16px", marginBottom:8 }}>
+        <SettingRow
+          label="Show currency conversion"
+          sub={showInr && cadInr && cadInr !== 1 ? `1 ${base} = ${cadInr.toFixed(2)} ${conv}` : "See amounts in a second currency"}
+          right={<Toggle on={showInr} onClick={onToggleInr} />}
+        />
+        {showInr && (
+          <div style={{ paddingTop:10, borderTop:"1px solid var(--aa-line)" }}>
+            <div style={{ fontSize:11, color:"var(--aa-text3)", marginBottom:6 }}>Convert to</div>
+            <div style={{ display:"flex", gap:8 }}>
+              <input value={convInput} onChange={e => setConvInput(e.target.value.toUpperCase())} maxLength={4} placeholder="INR"
+                style={{ flex:1, padding:"9px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:9, color:"var(--aa-acc-inv)", fontFamily:"monospace", fontSize:14, fontWeight:700, outline:"none", textAlign:"center", letterSpacing:1 }}
+              />
+              <button onClick={applyConvCur}
+                style={{ padding:"9px 16px", borderRadius:9, border:"none", cursor:"pointer", fontSize:12, fontWeight:700, color:"#000", background:"var(--aa-acc-earn)", fontFamily:"inherit" }}>
+                Apply
+              </button>
+            </div>
+            {cadInr && cadInr !== 1 && (
+              <div style={{ fontSize:11, color:"var(--aa-text3)", fontFamily:"monospace", marginTop:6 }}>
+                1 {base} = <span style={{ color:"var(--aa-acc-inv)", fontWeight:700 }}>{cadInr.toFixed(4)}</span> {conv}
+              </div>
+            )}
           </div>
         )}
       </Card>
 
       <SLabel>Display</SLabel>
       <Card style={{ padding:"4px 14px" }}>
-        <SettingRow label={`Show ${conv} conversion`} sub={cadInr && cadInr !== 1 ? `1 ${base} = ${cadInr.toFixed(2)} ${conv}` : "Fetching rate…"} right={<Toggle on={showInr} onClick={onToggleInr} />} />
-        <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:"11px 0", borderTop:"1px solid var(--aa-line)" }}>
+        <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:"11px 0" }}>
           <div>
             <div style={{ fontSize:13, fontWeight:600 }}>Theme</div>
             <div style={{ fontSize:11, color:"var(--aa-text3)", marginTop:1 }}>{theme === 'system' ? 'Follows device setting' : theme === 'dark' ? 'Always dark' : 'Always light'}</div>
@@ -1874,7 +1795,7 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet
           <div style={{ display:"flex", gap:4 }}>
             {[['system','Auto'],['light','Light'],['dark','Dark']].map(([t,label]) => (
               <button key={t} onClick={() => onToggleTheme(t)}
-                style={{ padding:"6px 11px", borderRadius:8, border:`1px solid ${theme===t ? "var(--aa-acc-inv)" : "var(--aa-border2)"}`, background: theme===t ? "rgba(77,159,255,.15)" : "transparent", color: theme===t ? "#4d9fff" : "var(--aa-text3)", fontSize:11, fontWeight:700, cursor:"pointer", fontFamily:"inherit", transition:"all .15s" }}>
+                style={{ padding:"6px 11px", borderRadius:8, border:`1px solid ${theme===t ? "var(--aa-acc-inv)" : "var(--aa-border2)"}`, background: theme===t ? "rgba(59,139,240,.12)" : "transparent", color: theme===t ? "var(--aa-acc-inv)" : "var(--aa-text3)", fontSize:11, fontWeight:700, cursor:"pointer", fontFamily:"inherit", transition:"all .15s" }}>
                 {label}
               </button>
             ))}
@@ -1885,14 +1806,14 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onSyncSheet
       <SLabel>Data</SLabel>
       <Card style={{ padding:"4px 14px" }}>
         <SettingRow label="Clear all local data" sub="Cannot be undone" right={
-          <button onClick={onClear} style={{ background:"rgba(255,95,114,.1)", border:"1px solid rgba(255,95,114,.25)", borderRadius:8, padding:"6px 12px", color:"#ff5f72", fontSize:12, fontWeight:600, cursor:"pointer", fontFamily:"inherit" }}>Clear</button>
+          <button onClick={onClear} style={{ background:"rgba(224,80,104,.08)", border:"1px solid rgba(224,80,104,.22)", borderRadius:8, padding:"6px 12px", color:"var(--aa-acc-exp)", fontSize:12, fontWeight:600, cursor:"pointer", fontFamily:"inherit" }}>Clear</button>
         } />
       </Card>
 
       {cfg?.sid && cfg?.sheetSyncEnabled !== false && (
         <>
           <SLabel>Share with a partner</SLabel>
-          <Card style={{ border:"1px solid rgba(77,159,255,.18)", background:"rgba(77,159,255,.07)" }}>
+          <Card style={{ border:"1px solid var(--aa-border2)" }}>
             <div style={{ fontSize:12, color:"var(--aa-text2)", lineHeight:1.8 }}>
               ✅ Sheets connected!<br />
               <strong style={{ color:"var(--aa-text)" }}>For your partner:</strong><br />
@@ -1941,7 +1862,7 @@ function AddCatModal({ sec, onAdd, onClose }) {
   function Checkbox({ checked, onToggle, label }) {
     return (
       <button onClick={onToggle} style={{ display:"flex", alignItems:"center", gap:8, background:"none", border:"none", cursor:"pointer", padding:"4px 0", fontFamily:"inherit" }}>
-        <div style={{ width:18, height:18, borderRadius:5, border:`2px solid ${checked ? "#4d9fff" : "var(--aa-border2)"}`, background: checked ? "#4d9fff" : "transparent", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, transition:"all .15s" }}>
+        <div style={{ width:18, height:18, borderRadius:5, border:`2px solid ${checked ? "var(--aa-acc-inv)" : "var(--aa-border2)"}`, background: checked ? "var(--aa-acc-inv)" : "transparent", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, transition:"all .15s" }}>
           {checked && <span style={{ color:"#000", fontSize:11, fontWeight:800, lineHeight:1 }}>✓</span>}
         </div>
         <span style={{ fontSize:13, fontWeight:600, color: checked ? "var(--aa-text)" : "var(--aa-text2)" }}>{label}</span>
@@ -1970,7 +1891,7 @@ function AddCatModal({ sec, onAdd, onClose }) {
               <Checkbox checked={hasLim} onToggle={() => { setHasLim(v => !v); setForm(f => ({ ...f, lim:"" })); }} label="Set yearly contribution limit" />
               {hasLim && (
                 <div style={{ marginTop:8 }}>
-                  <div style={{ display:"flex", alignItems:"center", background:"var(--aa-input)", border:"1px solid #4d9fff55", borderRadius:11, overflow:"hidden" }}>
+                  <div style={{ display:"flex", alignItems:"center", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:11, overflow:"hidden" }}>
                     <span style={{ padding:"10px 10px 10px 14px", fontSize:14, fontWeight:700, color:"var(--aa-text2)" }}>$</span>
                     <input
                       type="number" inputMode="numeric" min="0" placeholder="e.g. 7000"
@@ -2001,7 +1922,7 @@ function AddCatModal({ sec, onAdd, onClose }) {
                   </div>
                   <div style={{ display:"flex", alignItems:"center", gap:6, padding:"8px 12px", background:"var(--aa-odk-card)", border:"1px solid var(--aa-odk-border)", borderRadius:9 }}>
                     <span style={{ fontSize:11, color:"var(--aa-text3)" }}>Period:</span>
-                    <span style={{ fontSize:12, fontWeight:700, fontFamily:"monospace", color:"#4d9fff" }}>
+                    <span style={{ fontSize:12, fontWeight:700, fontFamily:"monospace", color:"var(--aa-acc-inv)" }}>
                       {MONTHS[startMo]} {startYr} → {MONTHS[endMo]} {endYr}
                     </span>
                   </div>
@@ -2012,7 +1933,7 @@ function AddCatModal({ sec, onAdd, onClose }) {
         )}
 
         <button onClick={handleAdd}
-          style={{ width:"100%", padding:13, borderRadius:12, border:"none", cursor:"pointer", fontSize:14, fontWeight:700, color:"#000", background:"linear-gradient(135deg,#00e5a0,#00c4ea)", fontFamily:"inherit", marginTop:4 }}>
+          style={{ width:"100%", padding:13, borderRadius:12, border:"none", cursor:"pointer", fontSize:14, fontWeight:700, color:"#000", background:"var(--aa-acc-earn)", fontFamily:"inherit", marginTop:4 }}>
           Add Category
         </button>
         <button onClick={onClose} style={{ width:"100%", padding:12, borderRadius:12, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:13, fontWeight:700, color:"var(--aa-text2)", background:"var(--aa-card2)", fontFamily:"inherit", marginTop:8 }}>Cancel</button>
@@ -2244,7 +2165,9 @@ function getYahooSymbol(p) {
 }
 
 const LIVE_PX_KEY = "aaFamLivePx";
-const LIVE_FETCH_HOURS = [9.583, 13, 16]; // 09:35, 13:00, 16:00 as decimal hours
+// Weekday: 09:35, 13:00, 16:00 — Weekend: 09:35 only (markets closed)
+const LIVE_FETCH_HOURS_WEEKDAY = [9.583, 13, 16];
+const LIVE_FETCH_HOURS_WEEKEND = [9.583];
 
 async function fetchYahooPrice(symbol) {
   const timeout = ms => new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms));
@@ -2639,25 +2562,14 @@ export default function App() {
     }
     localStorage.setItem(LAST_EMAIL_KEY, email);
     setScreen("app");
-    if (!localStorage.getItem(BIO_CRED_KEY) && window.PublicKeyCredential) {
-      PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()
-        .then(ok => { if (ok) registerBiometric(email).catch(() => {}); })
-        .catch(() => {});
-    }
   }
 
   function handleOnboardComplete(name, template) {
-    // New user: start with sheet sync disabled; they can enable it in Settings later
     setCfg(prev => ({ ...prev, displayName: name.trim() || prev?.displayName, sheetSyncEnabled: false, sid:"", ak:"", sa:"" }));
     setCats({ earn: template.earn, exp: template.exp, inv: template.inv });
     ls.set(`aaFamOnb_${user}`, true);
     localStorage.setItem(LAST_EMAIL_KEY, user);
     setScreen("app");
-    if (!localStorage.getItem(BIO_CRED_KEY) && window.PublicKeyCredential) {
-      PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()
-        .then(ok => { if (ok) registerBiometric(user).catch(() => {}); })
-        .catch(() => {});
-    }
   }
 
   function handleUnlock() {
@@ -2671,6 +2583,13 @@ export default function App() {
     setScreen("login");
   }
 
+  function toCAD(amount, cur, cadInr) {
+    const c = (cur||"CAD").toUpperCase();
+    if (c === "INR") return cadInr ? amount / cadInr : amount * 0.016;
+    if (c === "USD") return amount * 1.36;
+    return amount;
+  }
+
   const portSum = useCallback(() => {
     let mv=0, buy=0;
     port.forEach(p => {
@@ -2679,8 +2598,12 @@ export default function App() {
       const effPrice = liveP || p.price;
       const effMV = p.pos * effPrice;
       const cur = (p.cur||"CAD").toUpperCase();
-      const rate = cur==="INR"?(cadInr?1/cadInr:0.016):cur==="USD"?1.36:1;
-      mv += (p.ticker ? effMV * rate : (p.mvCAD||0));
+      if (p.ticker) {
+        mv += toCAD(effMV, cur, cadInr);
+      } else {
+        // non-ticker manual entries: always convert using current rate
+        mv += toCAD(effMV, cur, cadInr);
+      }
       buy += (p.buyCAD||0);
     });
     return { mv, profit:mv-buy, pct: buy>0?((mv-buy)/buy)*100:0 };
@@ -2715,19 +2638,33 @@ export default function App() {
     if (failed.length) showToast(`No price for: ${failed.map(t=>{const p2=tickered.find(x=>x.ticker===t); return getYahooSymbol(p2)||t;}).join(", ")} — verify symbol`);
   }
 
-  // Fetch prices whenever the portfolio tab is opened
+  // Fetch prices when portfolio tab is opened, but only if stale
   useEffect(() => {
-    if (tab === "port" && port.some(p => p.ticker)) fetchLivePrices();
+    if (tab !== "port" || !port.some(p => p.ticker)) return;
+    const now = new Date();
+    const day = now.getDay();
+    const isWeekend = day === 0 || day === 6;
+    if (isWeekend) {
+      // On weekends: fetch only if we haven't fetched today
+      const lastDate = liveFetchTs ? new Date(liveFetchTs).toDateString() : null;
+      if (lastDate !== now.toDateString()) fetchLivePrices();
+    } else {
+      // On weekdays: fetch if data is more than 1 hour old
+      if (!liveFetchTs || (now - liveFetchTs) > 60 * 60 * 1000) fetchLivePrices();
+    }
   }, [tab]); // eslint-disable-line
 
-  // Schedule live price fetches at 09:35, 13:00, 16:00 local time
+  // Schedule live price fetches: weekdays 09:35/13:00/16:00, weekends 09:35 only
   useEffect(() => {
     const hasTickers = port.some(p => p.ticker);
     if (!hasTickers) return;
     function scheduleNext() {
       const now = new Date();
+      const day = now.getDay();
+      const isWeekend = day === 0 || day === 6;
+      const hours = isWeekend ? LIVE_FETCH_HOURS_WEEKEND : LIVE_FETCH_HOURS_WEEKDAY;
       const nowMin = now.getHours()*60 + now.getMinutes();
-      const targets = LIVE_FETCH_HOURS.map(h => Math.round(h * 60));
+      const targets = hours.map(h => Math.round(h * 60));
       let best = null;
       for (const tMin of targets) {
         const diff = (tMin - nowMin) * 60000 - now.getSeconds()*1000;
@@ -2805,9 +2742,9 @@ export default function App() {
   }
 
   const years = Array.from({ length:6 }, (_,i) => NOW.getFullYear()-3+i);
-  const navItems = [["home","🏠","Home"],["earn","💰","Earn"],["exp","🛒","Spend"],["inv","📈","Invest"],["yr","📅","Yearly"]];
-  const tabItems = [["home","🏠 Home"],["earn","💰 Income"],["exp","🛒 Expenses"],["inv","📈 Invest"],["yr","📅 Yearly"],["port","📊 Portfolio"],["settings","⚙️"]];
-  const swipeTabs = ["home","earn","exp","inv","yr"];
+  const navItems = [["home","🏠","Home"],["earn","💰","Earn"],["exp","🛒","Spend"],["inv","📈","Invest"],["port","📊","Portfolio"]];
+  const tabItems = [["home","🏠 Home"],["earn","💰 Income"],["exp","🛒 Expenses"],["inv","📈 Invest"],["port","📊 Portfolio"],["yr","📅 Yearly"],["settings","⚙️"]];
+  const swipeTabs = ["home","earn","exp","inv","port"];
   const [swipeStart, setSwipeStart] = useState(null);
   const [ptrDist, setPtrDist] = useState(0);
   const ptrRef = useRef({ startY: 0, atTop: false });
@@ -2875,19 +2812,22 @@ export default function App() {
 
       {/* TIMEBAR */}
       <div style={S.timebar}>
-        <div style={S.yrSel}>📅
-          <select value={yr} onChange={e=>setYr(parseInt(e.target.value))} style={{ background:"transparent", border:"none", color:"var(--aa-text)", fontSize:12, fontWeight:700, outline:"none", cursor:"pointer", fontFamily:"inherit" }}>
+        <div style={S.yrSel}>
+          <select value={yr} onChange={e=>setYr(parseInt(e.target.value))} style={{ background:"transparent", border:"none", color:"var(--aa-text)", fontSize:12, fontWeight:700, outline:"none", cursor:"pointer", fontFamily:"'Inter',system-ui,sans-serif" }}>
             {years.map(y => <option key={y} value={y} style={{ background:"var(--aa-bg2)" }}>{y}</option>)}
           </select>
         </div>
         <div style={S.yrSel}>
-          <select value={mo} onChange={e=>setMo(parseInt(e.target.value))} style={{ background:"transparent", border:"none", color:"var(--aa-acc-earn)", fontSize:12, fontWeight:700, outline:"none", cursor:"pointer", fontFamily:"inherit" }}>
+          <select value={mo} onChange={e=>setMo(parseInt(e.target.value))} style={{ background:"transparent", border:"none", color:"var(--aa-acc-earn)", fontSize:12, fontWeight:700, outline:"none", cursor:"pointer", fontFamily:"'Inter',system-ui,sans-serif" }}>
             {MONTHS.map((m,i) => <option key={i} value={i} style={{ background:"var(--aa-bg2)", color:"var(--aa-text)" }}>{m}</option>)}
           </select>
         </div>
         <div style={{ flex:1 }} />
-        <button onClick={() => setTab("port")} style={{ display:"flex", alignItems:"center", gap:4, padding:"5px 10px", background: tab==="port" ? "rgba(77,159,255,.18)" : "var(--aa-bg2)", border:`1px solid ${tab==="port" ? "rgba(77,159,255,.4)" : "var(--aa-border2)"}`, borderRadius:7, fontSize:11, fontWeight:700, color: tab==="port" ? "#4d9fff" : "var(--aa-text2)", cursor:"pointer", fontFamily:"inherit", flexShrink:0 }}>
-          📊 Portfolio
+        <button onClick={() => setTab("yr")} style={{ display:"flex", alignItems:"center", gap:4, padding:"5px 10px", background: tab==="yr" ? "rgba(0,200,120,.12)" : "var(--aa-bg2)", border:`1px solid ${tab==="yr" ? "rgba(0,200,120,.35)" : "var(--aa-border2)"}`, borderRadius:8, fontSize:11, fontWeight:700, color: tab==="yr" ? "var(--aa-acc-earn)" : "var(--aa-text2)", cursor:"pointer", fontFamily:"'Inter',system-ui,sans-serif", flexShrink:0 }}>
+          📅 Yearly
+        </button>
+        <button onClick={() => setTab("settings")} style={{ display:"flex", alignItems:"center", gap:4, padding:"5px 9px", background: tab==="settings" ? "rgba(59,139,240,.12)" : "var(--aa-bg2)", border:`1px solid ${tab==="settings" ? "rgba(59,139,240,.35)" : "var(--aa-border2)"}`, borderRadius:8, fontSize:11, fontWeight:700, color: tab==="settings" ? "var(--aa-acc-inv)" : "var(--aa-text2)", cursor:"pointer", fontFamily:"'Inter',system-ui,sans-serif", flexShrink:0 }}>
+          ⚙️
         </button>
       </div>
 
@@ -2901,9 +2841,9 @@ export default function App() {
 
       {/* CONTENT */}
       <div style={S.content} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
-        {tab === "home"     && <HomeTab data={data} cats={cats} yr={yr} mo={mo} cadInr={cadInr} portSum={portSum} showInr={showInr} onGoTab={setTab} />}
+        {tab === "home"     && <><TipCard sec="home" /><HomeTab data={data} cats={cats} yr={yr} mo={mo} cadInr={cadInr} portSum={portSum} showInr={showInr} onGoTab={setTab} /></>}
         {(tab==="earn"||tab==="exp"||tab==="inv") && (
-          <SectionTab sec={tab} data={data} cats={cats} yr={yr} mo={mo} cadInr={cadInr} showInr={showInr}
+          <><TipCard sec={tab} /><SectionTab sec={tab} data={data} cats={cats} yr={yr} mo={mo} cadInr={cadInr} showInr={showInr}
             onSetData={handleSetData}
             onAddCat={setAddCatSec}
             onRenameCat={handleRenameCat}
@@ -2912,10 +2852,10 @@ export default function App() {
             lims={lims}
             onSetLim={handleSetLim}
             toast={showToast}
-          />
+          /></>
         )}
-        {tab === "yr"       && <YearlyTab data={data} cats={cats} yr={yr} cadInr={cadInr} showInr={showInr} lims={lims} onSelectMonth={m => { setMo(m); setTab("home"); }} />}
-        {tab === "port"     && <PortfolioTab port={port} portSum={portSum} cadInr={cadInr} showInr={showInr} onSetPort={handleSetPort} livePrices={livePrices} onFetchLive={fetchLivePrices} liveLoading={liveLoading} liveFetchTs={liveFetchTs} />}
+        {tab === "yr"       && <><TipCard sec="yr" /><YearlyTab data={data} cats={cats} yr={yr} cadInr={cadInr} showInr={showInr} lims={lims} onSelectMonth={m => { setMo(m); setTab("home"); }} /></>}
+        {tab === "port"     && <><TipCard sec="port" /><PortfolioTab port={port} portSum={portSum} cadInr={cadInr} showInr={showInr} onSetPort={handleSetPort} livePrices={livePrices} onFetchLive={fetchLivePrices} liveLoading={liveLoading} liveFetchTs={liveFetchTs} /></>}
         {tab === "settings" && <SettingsTab cfg={cfg} cadInr={cadInr} showInr={showInr}
           onToggleInr={() => setShowInr(v => !v)}
           onSaveCfg={f => { setCfg(f); showToast("Config saved ✓"); }}
