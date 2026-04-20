@@ -16,7 +16,7 @@ const CATK_USER = (email) => `aaFamCats6_${email}`;
 const PK_USER   = (email) => `aaFamPort6_${email}`;
 const LIMK_USER = (email) => `aaFamLims6_${email}`;
 const CK_USER   = (email) => `aaFamCfg6_${email}`;
-const APP_VERSION = "2026.04.19.1654";
+const APP_VERSION = "2026.04.20.0407";
 
 const THEME_CSS = {
   dark: `:root{
@@ -164,7 +164,20 @@ const ls = {
 
 const fC = (n) => { try { return new Intl.NumberFormat(curLocale(_baseCur), { style:"currency", currency:_baseCur||"CAD", maximumFractionDigits:0 }).format(n||0); } catch { return String(n||0); } };
 const fI = (n, rate) => { if (!rate) return ""; try { return new Intl.NumberFormat(curLocale(_convCur), { style:"currency", currency:_convCur||"INR", maximumFractionDigits:0 }).format((n||0)*rate); } catch { return ""; } };
-const fS = (n) => { const a=Math.abs(n||0), sym=curSymbol(_baseCur); if(a>=100000) return (n<0?"-":"")+sym+(a/1000).toFixed(0)+"k"; if(a>=1000) return (n<0?"-":"")+sym+(a/1000).toFixed(1)+"k"; return fC(n); };
+const fS = (n) => {
+  const a = Math.abs(n||0), sym = curSymbol(_baseCur), neg = n < 0 ? "-" : "";
+  const trim = (x) => x.replace(/\.0$/, "");
+  if (_baseCur === "INR") {
+    if (a >= 10000000) return neg + sym + trim((a/10000000).toFixed(1)) + "Cr";
+    if (a >= 100000)   return neg + sym + trim((a/100000).toFixed(1)) + "L";
+    if (a >= 1000)     return neg + sym + trim((a/1000).toFixed(1)) + "k";
+  } else {
+    if (a >= 1000000) return neg + sym + trim((a/1000000).toFixed(1)) + "M";
+    if (a >= 100000)  return neg + sym + (a/1000).toFixed(0) + "k";
+    if (a >= 1000)    return neg + sym + trim((a/1000).toFixed(1)) + "k";
+  }
+  return fC(n);
+};
 
 function calcExpr(expr) {
   if (!expr && expr !== 0) return { ok:true, v:0 };
@@ -290,6 +303,7 @@ function NavIcon({ id, active, size = 22 }) {
   if (id === "inv")  return <svg {...p}><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="21" y1="20" x2="3" y2="20"/></svg>;
   if (id === "port") return <svg {...p}><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>;
   if (id === "yr")   return <svg {...p}><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>;
+  if (id === "ai")   return <svg {...p}><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/><line x1="9" y1="12" x2="9" y2="12"/><line x1="12" y1="12" x2="12" y2="12"/><line x1="15" y1="12" x2="15" y2="12"/></svg>;
   return null;
 }
 
@@ -674,12 +688,13 @@ function InsightPopup({ insight, onDismiss }) {
 // ─── UPDATE POPUP ─────────────────────────────────────────────────────────────
 const UPDATE_SEEN_KEY = "aaFamUpdateSeen";
 const WHATS_NEW = [
-  "Template setup: pick only the categories you need during onboarding",
-  "Portfolio: smart refresh — weekdays 3×, weekends 1×, and on new stock added",
-  "Portfolio: INR holdings now correctly converted to base currency in total P&L",
-  "Country setup: portfolio defaults (currency & exchange) set from your country",
-  "Bottom bar: refreshed design with cleaner sizing and contrast",
-  "Yearly view: export all entries to CSV",
+  "ZyncBot: floating AI assistant — tap the Z button from any screen",
+  "ZyncBot: change vs add — 'change rent to 2360' replaces; 'add rent 360' accumulates; ambiguous entries ask you first",
+  "ZyncBot: personalized to your name and spouse name set during onboarding",
+  "ZyncBot: fuzzy matching — typos like 'hydro bil' or 'saru salry' still work",
+  "ZyncBot: delete entries — 'clear rent' or 'undo car emi' zeroes out the value",
+  "Month nav: tap ‹ › in section header to switch months inline without leaving the tab",
+  "Yearly view: restored to bottom nav",
 ];
 
 function UpdatePopup({ onDismiss }) {
@@ -761,7 +776,7 @@ function LoginScreen({ onLogin }) {
   });
 
   return (
-    <div style={{ display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", height:"100vh", padding:"40px 32px", background:"var(--aa-bg)", position:"relative", overflow:"hidden" }}>
+    <div style={{ display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", minHeight:"100vh", padding:"40px 32px", background:"var(--aa-bg)", position:"relative" }}>
       <div style={{ position:"absolute", top:-100, left:"50%", transform:"translateX(-50%)", width:360, height:360, background:"radial-gradient(circle,rgba(0,200,120,.06) 0%,transparent 70%)", pointerEvents:"none" }} />
 
       {/* Brand mark */}
@@ -781,20 +796,13 @@ function LoginScreen({ onLogin }) {
         autoCapitalize="none" autoCorrect="off" autoComplete="username"
         style={iStyle(false)} />
 
-      <div style={{ position:"relative", width:"100%", marginBottom:10 }}>
-        <input type="text" placeholder="Password"
-          value={password}
-          onChange={e => { setPassword(e.target.value); setErr(""); }}
-          onKeyDown={e => { if (e.key === "Enter") handleContinue(); }}
-          autoCapitalize="none" autoCorrect="off" autoComplete="current-password"
-          className={showPwd ? "" : "aa-pwd-mask"}
-          style={{ ...iStyle(!!err), marginBottom:0, paddingRight:52 }}
-        />
-        <button onClick={() => setShowPwd(v => !v)}
-          style={{ position:"absolute", right:14, top:"50%", transform:"translateY(-50%)", background:"none", border:"none", cursor:"pointer", color:"var(--aa-text3)", fontSize:12, fontWeight:600, fontFamily:"inherit" }}>
-          {showPwd ? "HIDE" : "SHOW"}
-        </button>
-      </div>
+      <input type="text" placeholder="Password"
+        value={password}
+        onChange={e => { setPassword(e.target.value); setErr(""); }}
+        onKeyDown={e => { if (e.key === "Enter") handleContinue(); }}
+        autoCapitalize="none" autoCorrect="off" autoComplete="off"
+        style={iStyle(!!err)}
+      />
 
       {err && <div style={{ color:"#e05068", fontSize:12, marginBottom:8, alignSelf:"flex-start", fontWeight:500 }}>{err}</div>}
 
@@ -849,7 +857,7 @@ function OnboardingScreen({ user, onComplete, onSkip }) {
       exp:  template.exp.filter(c => selected[c.k]),
       inv:  template.inv.filter(c => selected[c.k]),
     };
-    onComplete(name, filtered, country);
+    onComplete(name, filtered, country, married ? spouseName.trim() : "");
   }
 
   const iBtn = (active, onClick, label) => (
@@ -862,7 +870,7 @@ function OnboardingScreen({ user, onComplete, onSkip }) {
   );
 
   return (
-    <div style={{ display:"flex", flexDirection:"column", height:"100vh", background:"var(--aa-bg)", padding:"0 0 env(safe-area-inset-bottom)", overflow:"hidden" }}>
+    <div style={{ display:"flex", flexDirection:"column", height:"100vh", background:"var(--aa-bg)", paddingTop:"env(safe-area-inset-top)", paddingBottom:"env(safe-area-inset-bottom)", overflow:"hidden" }}>
       {/* progress dots */}
       <div style={{ display:"flex", justifyContent:"center", gap:6, padding:"20px 0 4px" }}>
         {[0,1,2].map(i => (
@@ -1069,17 +1077,12 @@ function LockScreen({ user, displayName, onUnlock, onLogout }) {
         </>
       ) : (
         <div style={{ width:"100%" }}>
-          <div style={{ position:"relative" }}>
+          <div>
             <input type="text" placeholder="Password" value={pwd}
               onChange={e => { setPwd(e.target.value); setPwdErr(""); }}
               onKeyDown={e => e.key === "Enter" && handlePwdUnlock()}
-              autoCapitalize="none" autoCorrect="off" autoComplete="current-password"
-              className={showPwdChar ? "" : "aa-pwd-mask"}
-              style={{ ...iStyle, paddingRight:60 }} />
-            <button onClick={() => setShowPwdChar(v => !v)}
-              style={{ position:"absolute", right:14, top:"50%", transform:"translateY(-50%)", background:"none", border:"none", cursor:"pointer", color:"var(--aa-text3)", fontSize:11, fontWeight:700, fontFamily:"inherit", marginTop:-4 }}>
-              {showPwdChar ? "HIDE" : "SHOW"}
-            </button>
+              autoCapitalize="none" autoCorrect="off" autoComplete="off"
+              style={{ ...iStyle }} />
           </div>
           {pwdErr && <div style={{ color:"#e05068", fontSize:12, marginBottom:8, fontWeight:500 }}>{pwdErr}</div>}
           <button onClick={handlePwdUnlock} disabled={pwdLoading}
@@ -1247,11 +1250,13 @@ function HomeTab({ data, cats, yr, mo, years, onSetYr, onSetMo, cadInr, portSum,
 }
 
 // ─── SECTION TAB (Earn / Exp / Inv) ──────────────────────────────────────────
-function SectionTab({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, onAddCat, onRenameCat, onEditCat, onDeleteCat, onReorderCat, lims, onSetLim, toast }) {
+function SectionTab({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, onAddCat, onRenameCat, onEditCat, onDeleteCat, onReorderCat, lims, onSetLim, toast, onSetYr, onSetMo, spouseName }) {
+  const rn = (name) => resolveN(name, spouseName);
   const [open, setOpen] = useState(new Set());
   const [editMode, setEditMode] = useState(false);
   const [editFields, setEditFields] = useState({});   // { [k]: { n, i } }
   const [editingLim, setEditingLim] = useState(null);
+  const [dismissedLimWarns, setDismissedLimWarns] = useState(new Set());
 
   function enterEditMode() {
     const fields = {};
@@ -1298,12 +1303,29 @@ function SectionTab({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, onAdd
 
   const labels = { earn:"Earnings & Income", exp:"Expenses", inv:"Investments & Savings" };
 
+  function prevMonth() {
+    if (mo === 0) { onSetYr(yr - 1); onSetMo(11); }
+    else onSetMo(mo - 1);
+  }
+  function nextMonth() {
+    const now = new Date();
+    if (yr > now.getFullYear() || (yr === now.getFullYear() && mo >= now.getMonth())) return;
+    if (mo === 11) { onSetYr(yr + 1); onSetMo(0); }
+    else onSetMo(mo + 1);
+  }
+  const isCurrentMonth = yr === new Date().getFullYear() && mo === new Date().getMonth();
+
   return (
     <div>
       {/* Section total */}
       <div style={{ background:"var(--aa-bg2)", border:"1px solid rgba(255,255,255,.08)", borderRadius:14, padding:"13px 15px", marginBottom:12 }}>
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:6 }}>
-          <div style={{ fontSize:11, fontWeight:600, color:"var(--aa-text2)" }}>{labels[sec]} — {MONTHS[mo]} {yr}</div>
+          <div style={{ display:"flex", alignItems:"center", gap:4, fontSize:11, fontWeight:600, color:"var(--aa-text2)" }}>
+            {labels[sec]} <span style={{ opacity:.4 }}>—</span>
+            <button onClick={prevMonth} style={{ background:"none", border:"none", padding:"0 2px", cursor:"pointer", color:"var(--aa-text2)", fontSize:13, lineHeight:1, fontFamily:"inherit" }}>‹</button>
+            <span style={{ fontWeight:700, color:"var(--aa-text)" }}>{MONTHS[mo]} {yr}</span>
+            <button onClick={nextMonth} style={{ background:"none", border:"none", padding:"0 2px", cursor:"pointer", color: isCurrentMonth ? "var(--aa-text4)" : "var(--aa-text2)", fontSize:13, lineHeight:1, fontFamily:"inherit" }}>›</button>
+          </div>
           <div>
             <div style={{ fontSize:15, fontWeight:800, fontFamily:"monospace", color:acc, textAlign:"right" }}>{fC(total)}</div>
             {showInr && cadInr && <div style={{ fontSize:10, fontFamily:"monospace", color:"var(--aa-text3)", textAlign:"right" }}>{fI(total, cadInr)}</div>}
@@ -1367,7 +1389,7 @@ function SectionTab({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, onAdd
                     style={{ fontSize:12, fontWeight:600, background:"var(--aa-input)", border:"1px solid var(--aa-acc-earn)", borderRadius:6, color:"var(--aa-text)", padding:"2px 7px", outline:"none", width:"100%", fontFamily:"inherit" }}
                   />
                 ) : (
-                  <div style={{ fontSize:12, fontWeight:600, whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis", maxWidth:150 }}>{cat.n}</div>
+                  <div style={{ fontSize:12, fontWeight:600, whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis", maxWidth:150 }}>{rn(cat.n)}</div>
                 )}
                 {effectiveLim && !editMode && (
                   <div style={{ fontSize:9, color:balColor, fontFamily:"monospace" }}>
@@ -1393,6 +1415,9 @@ function SectionTab({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, onAdd
                   <div onClick={() => togCat(cat.k)} style={{ textAlign:"right", flexShrink:0, cursor:"pointer" }}>
                     <div style={{ fontSize:13, fontWeight:700, fontFamily:"monospace", color: val > 0 ? acc : "var(--aa-text3)" }}>{val > 0 ? fC(val) : "—"}</div>
                     {val > 0 && showInr && cadInr && <div style={{ fontSize:9, fontFamily:"monospace", color:"var(--aa-text3)" }}>{fI(val, cadInr)}</div>}
+                    {effectiveLim && rrspPct > 100 && !dismissedLimWarns.has(cat.k) && (
+                      <div style={{ fontSize:9, fontWeight:700, color:"var(--aa-acc-exp)", fontFamily:"monospace", marginTop:1 }}>⚠ Over limit</div>
+                    )}
                   </div>
                   <span onClick={() => togCat(cat.k)} style={{ fontSize:9, color:"var(--aa-text3)", transform: isOpen?"rotate(180deg)":"rotate(0deg)", transition:"transform .2s", marginLeft:3, cursor:"pointer" }}>▼</span>
                 </>
@@ -1408,8 +1433,19 @@ function SectionTab({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, onAdd
                       <span style={{ color: rrspPct > 85 ? "var(--aa-acc-exp)" : "var(--aa-text3)" }}>{fC(rrspTotal)} / {fC(effectiveLim)}</span>
                     </div>
                     <div style={{ height:4, background:"var(--aa-bg2)", borderRadius:3, overflow:"hidden" }}>
-                      <div style={{ height:"100%", width:`${Math.min(rrspPct,100)}%`, background: rrspPct > 85 ? "var(--aa-acc-exp)" : "var(--aa-acc-inv)", borderRadius:3 }} />
+                      <div style={{ height:"100%", width:`${Math.min(rrspPct,100)}%`, background: rrspPct > 100 ? "var(--aa-acc-exp)" : rrspPct > 85 ? "#e8a530" : "var(--aa-acc-inv)", borderRadius:3 }} />
                     </div>
+                    {rrspPct > 100 && !dismissedLimWarns.has(cat.k) && (
+                      <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", background:"rgba(224,80,104,.13)", border:"1px solid rgba(224,80,104,.35)", borderRadius:8, padding:"6px 10px", marginTop:6 }}>
+                        <div style={{ fontSize:11, color:"var(--aa-acc-exp)", fontWeight:600 }}>
+                          ⚠️ Over limit by <strong>{fC(rrspTotal - effectiveLim)}</strong> — Annual cap: {fC(effectiveLim)}
+                        </div>
+                        <button
+                          onClick={() => setDismissedLimWarns(prev => new Set([...prev, cat.k]))}
+                          style={{ background:"none", border:"none", color:"var(--aa-acc-exp)", cursor:"pointer", fontSize:14, lineHeight:1, padding:"0 2px", marginLeft:8, opacity:.7 }}
+                        >✕</button>
+                      </div>
+                    )}
                     {/* Annual limit editor */}
                     <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginTop:6 }}>
                       {editingLim === cat.k ? (
@@ -1662,6 +1698,23 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort, livePrices, o
   const [detail, setDetail] = useState(null);
   const [editForm, setEditForm] = useState(null);
 
+  function closeDetail() { setDetail(null); setEditForm(null); }
+  function startEdit(p) { setEditForm({ name:p.name, cur:p.cur, market:p.market||'', ticker:p.ticker||'', pos:String(p.pos), avg:String(p.avg), price:String(p.price) }); }
+  function saveEdit() {
+    const p = port[detail];
+    if (!p || !editForm) return;
+    const pos=parseFloat(editForm.pos)||0, avg=parseFloat(editForm.avg)||0, price=parseFloat(editForm.price)||0;
+    if (!editForm.name || !pos) return;
+    const cur=(editForm.cur||"CAD").toUpperCase();
+    const ticker=(editForm.ticker||'').toUpperCase().trim();
+    const market=(editForm.market||'').toUpperCase().trim();
+    const mv2=pos*price, buy=pos*avg, pl=mv2-buy;
+    const rate=cur==="INR"?(cadInr?1/cadInr:0.016):cur==="USD"?1.36:1;
+    const updated=[...port]; updated[detail]={ name:editForm.name, cur, ticker, market, pos, avg, price, mvCAD:mv2*rate, buyCAD:buy*rate, profit:pl*rate, pct:buy>0?(pl/buy)*100:0 };
+    onSetPort(updated);
+    closeDetail();
+  }
+
   const { mv, profit, pct } = portSum;
   const maxMV = port.length ? Math.max(...port.map(p=>p.mvCAD||0)) : 1;
 
@@ -1789,19 +1842,6 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort, livePrices, o
       {/* Detail modal */}
       {detail !== null && port[detail] && (() => {
         const p = port[detail];
-        function closeDetail() { setDetail(null); setEditForm(null); }
-        function startEdit() { setEditForm({ name:p.name, cur:p.cur, market:p.market||'', ticker:p.ticker||'', pos:String(p.pos), avg:String(p.avg), price:String(p.price) }); }
-        function saveEdit() {
-          const pos=parseFloat(editForm.pos)||0, avg=parseFloat(editForm.avg)||0, price=parseFloat(editForm.price)||0;
-          if (!editForm.name || !pos) return;
-          const cur=(editForm.cur||"CAD").toUpperCase();
-          const ticker=(editForm.ticker||'').toUpperCase().trim();
-          const market=(editForm.market||'').toUpperCase().trim();
-          const mv2=pos*price, buy=pos*avg, pl=mv2-buy;
-          const rate=cur==="INR"?(cadInr?1/cadInr:0.016):cur==="USD"?1.36:1;
-          const updated=[...port]; updated[detail]={ name:editForm.name, cur, ticker, market, pos, avg, price, mvCAD:mv2*rate, buyCAD:buy*rate, profit:pl*rate, pct:buy>0?(pl/buy)*100:0 };
-          onSetPort(updated); setEditForm(null);
-        }
         return (
           <div onClick={closeDetail} style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.78)", zIndex:60, display:"flex", alignItems:"flex-end", justifyContent:"center" }}>
             <div onClick={e=>e.stopPropagation()} style={{ background:"var(--aa-bg3)", borderRadius:"20px 20px 0 0", padding:"18px 20px", paddingBottom:"calc(32px + env(safe-area-inset-bottom, 0px))", width:"100%", border:"1px solid rgba(255,255,255,.08)", borderBottom:"none", maxHeight:"85vh", overflowY:"auto" }}>
@@ -1825,7 +1865,7 @@ function PortfolioTab({ port, portSum, cadInr, showInr, onSetPort, livePrices, o
                       <div style={{ fontSize:16, fontWeight:800 }}>{p.name}</div>
                       <div style={{ fontSize:12, color:"var(--aa-text2)", marginTop:2 }}>{p.cur}{p.ticker?` · ${p.ticker}${p.market?" ("+p.market+")":""}`:""} · {p.pos} units @ avg {p.avg}</div>
                     </div>
-                    <button onClick={startEdit} style={{ background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:8, padding:"5px 10px", color:"var(--aa-text)", fontSize:12, cursor:"pointer", fontFamily:"inherit", flexShrink:0 }}>✏️ Edit</button>
+                    <button onClick={() => startEdit(p)} style={{ background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:8, padding:"5px 10px", color:"var(--aa-text)", fontSize:12, cursor:"pointer", fontFamily:"inherit", flexShrink:0 }}>✏️ Edit</button>
                   </div>
                   <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:8, margin:"14px 0" }}>
                     {(() => {
@@ -1899,6 +1939,10 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, o
   const [newPwd,         setNewPwd]         = useState("");
   const [cnfPwd,         setCnfPwd]         = useState("");
   const [pwdChangeErr,   setPwdChangeErr]   = useState("");
+  const [editPersonal,   setEditPersonal]   = useState(false);
+  const [pDob,           setPDob]           = useState(cfg?.dob || "");
+  const [pSpouse,        setPSpouse]        = useState(cfg?.spouseName || "");
+  const [pMarried,       setPMarried]       = useState(!!(cfg?.spouseName));
 
   useEffect(() => {
     checkBiometryAvailable().then(ok => setBioAvail(ok));
@@ -2021,8 +2065,55 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, o
             )}
             <div style={{ fontSize:11, color:"var(--aa-text3)", marginTop:2 }}>{user}</div>
           </div>
-          <button onClick={onLogout} style={{ background:"rgba(224,80,104,.08)", border:"1px solid rgba(224,80,104,.22)", borderRadius:8, padding:"7px 12px", color:"#e05068", fontSize:12, fontWeight:600, cursor:"pointer", fontFamily:"inherit", flexShrink:0 }}>Sign out</button>
         </div>
+      </Card>
+
+      <SLabel>Personal Info</SLabel>
+      <Card style={{ marginBottom:8 }}>
+        {!editPersonal ? (
+          <div>
+            {[
+              ["Name", cfg?.displayName || user],
+              ["Date of Birth", cfg?.dob || "Not set"],
+              ["Username / Email", user],
+              ["Status", (cfg?.spouseName) ? "Married" : "Single"],
+              ...(cfg?.spouseName ? [["Spouse Name", cfg.spouseName]] : []),
+            ].map(([label, val]) => (
+              <div key={label} style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"6px 0", borderBottom:"1px solid var(--aa-line)" }}>
+                <div style={{ fontSize:12, color:"var(--aa-text3)", fontWeight:500 }}>{label}</div>
+                <div style={{ fontSize:13, fontWeight:600, color:"var(--aa-text)" }}>{val}</div>
+              </div>
+            ))}
+            <button onClick={() => { setPDob(cfg?.dob||""); setPSpouse(cfg?.spouseName||""); setPMarried(!!(cfg?.spouseName)); setEditPersonal(true); }}
+              style={{ marginTop:10, width:"100%", padding:"9px 0", borderRadius:10, border:"1px solid var(--aa-border2)", background:"transparent", color:"var(--aa-text2)", fontSize:13, fontWeight:600, cursor:"pointer", fontFamily:"inherit" }}>
+              Edit
+            </button>
+          </div>
+        ) : (
+          <div>
+            <div style={{ fontSize:11, fontWeight:700, color:"var(--aa-text3)", marginBottom:10 }}>EDIT PERSONAL INFO</div>
+            <div style={{ fontSize:11, color:"var(--aa-text4)", marginBottom:4 }}>DATE OF BIRTH</div>
+            <input type="date" value={pDob} onChange={e => setPDob(e.target.value)}
+              style={{ width:"100%", padding:"9px 12px", borderRadius:9, border:"1px solid var(--aa-border2)", background:"var(--aa-input)", color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none", marginBottom:10, boxSizing:"border-box" }} />
+            <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:10 }}>
+              <div style={{ fontSize:12, color:"var(--aa-text2)", fontWeight:500 }}>Married</div>
+              <Toggle on={pMarried} onClick={() => { setPMarried(m => !m); if(pMarried) setPSpouse(""); }} />
+            </div>
+            {pMarried && (
+              <>
+                <div style={{ fontSize:11, color:"var(--aa-text4)", marginBottom:4 }}>SPOUSE NAME</div>
+                <input value={pSpouse} onChange={e => setPSpouse(e.target.value)} placeholder="Spouse name"
+                  style={{ width:"100%", padding:"9px 12px", borderRadius:9, border:"1px solid var(--aa-border2)", background:"var(--aa-input)", color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none", marginBottom:10, boxSizing:"border-box" }} />
+              </>
+            )}
+            <div style={{ display:"flex", gap:8 }}>
+              <button onClick={() => { onSaveCfg({ ...cfg, dob: pDob, spouseName: pMarried ? pSpouse.trim() : "" }); setEditPersonal(false); showToast("Saved ✓"); }}
+                style={{ flex:1, padding:"9px 0", borderRadius:10, border:"none", background:"var(--aa-acc-earn)", color:"#000", fontSize:13, fontWeight:700, cursor:"pointer", fontFamily:"inherit" }}>Save</button>
+              <button onClick={() => setEditPersonal(false)}
+                style={{ padding:"9px 14px", borderRadius:10, border:"1px solid var(--aa-border2)", background:"transparent", color:"var(--aa-text3)", fontSize:13, cursor:"pointer", fontFamily:"inherit" }}>Cancel</button>
+            </div>
+          </div>
+        )}
       </Card>
 
       <SLabel>Currency</SLabel>
@@ -2144,10 +2235,9 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, o
               [newPwd, setNewPwd, "New password"],
               [cnfPwd, setCnfPwd, "Confirm new password"],
             ].map(([val, setter, ph]) => (
-              <input key={ph} type="text" placeholder={ph} value={val}
+              <input key={ph} type="password" placeholder={ph} value={val}
                 onChange={e => { setter(e.target.value); setPwdChangeErr(""); }}
                 autoCapitalize="none" autoCorrect="off" autoComplete="off"
-                className="aa-pwd-mask"
                 style={{ width:"100%", padding:"13px 16px", borderRadius:12, border:"1px solid var(--aa-border2)", background:"var(--aa-input)", color:"var(--aa-text)", fontSize:16, fontFamily:"inherit", outline:"none", marginBottom:10, boxSizing:"border-box" }}
               />
             ))}
@@ -2164,6 +2254,13 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, o
       <Card style={{ padding:"4px 14px" }}>
         <SettingRow label="Clear all local data" sub="Cannot be undone" right={
           <button onClick={onClear} style={{ background:"rgba(224,80,104,.08)", border:"1px solid rgba(224,80,104,.22)", borderRadius:8, padding:"6px 12px", color:"var(--aa-acc-exp)", fontSize:12, fontWeight:600, cursor:"pointer", fontFamily:"inherit" }}>Clear</button>
+        } />
+      </Card>
+
+      <SLabel>Account</SLabel>
+      <Card style={{ padding:"4px 14px", marginBottom:8 }}>
+        <SettingRow label="Sign Out" sub={`Signed in as ${user}`} right={
+          <button onClick={onLogout} style={{ background:"rgba(224,80,104,.08)", border:"1px solid rgba(224,80,104,.22)", borderRadius:8, padding:"6px 14px", color:"#e05068", fontSize:12, fontWeight:600, cursor:"pointer", fontFamily:"inherit" }}>Sign out</button>
         } />
       </Card>
 
@@ -2326,6 +2423,1177 @@ async function authenticateBiometric() {
   return stored.userId;
 }
 
+// ─── ZYNCBOT CHAT AI ─────────────────────────────────────────────────────────
+const CHAT_GREETINGS = [
+  "Hey! Welcome back. Want to log something or check how you're doing? 💪",
+  "Hi! Ready to crunch some numbers? Tell me what to track 📊",
+  "Hello! ZyncBot here. Add an entry or ask about your finances — I'm all yours 🎯",
+  "Hey there! Let's keep your finances on track. What's up? 👋",
+  "Good to see you! Log an expense, income, or investment — or just ask me anything 😄",
+];
+const CHAT_QUOTES = [
+  "💡 Fun fact: 'Budget' comes from the French 'bougette' — little bag. Your little bag says hi.",
+  "😄 A budget is just a mathematical confirmation of your suspicions.",
+  "🎯 Finance rule #1: Don't spend money you don't have. Rule #2: See rule #1.",
+  "💸 Money doesn't grow on trees — but expenses sure do!",
+  "🤑 Rich people stay rich by living like they're broke. Broke people stay broke by living like they're rich.",
+  "📊 The best time to invest was 20 years ago. The second best time? Right after reading this.",
+  "💰 Your wallet called. It said it misses you. Please stop spending.",
+  "🎪 Compound interest: the eighth wonder of the world — unless your credit card finds it first.",
+  "🧾 Budgeting is telling your money where to go instead of wondering where it went.",
+  "🏦 The secret to wealth? Spend less than you earn. Revolutionary, I know.",
+];
+function _chatFallbacks(cats, spouseEx) {
+  const expCats  = cats.exp  || [];
+  const earnCats = cats.earn || [];
+  const invCats  = cats.inv  || [];
+  const eName = (c) => c ? c.n.toLowerCase().split(/\s+/).filter(w => w.length > 1).slice(-1)[0] || c.k.split("_")[0] : null;
+  const exp1 = eName(expCats[0]) || "rent";
+  const sal1 = eName(earnCats[0]) || "salary";
+  const inv1 = eName(invCats[0]) || "invest";
+  const spPfx = spouseEx ? spouseEx + " " : "";
+  return [
+    `I didn't quite catch that 🤔 Try: "add ${sal1} 2500", "${exp1} 1500", or "how am I doing?"`,
+    `Not sure what you mean! Try: "add ${exp1} 1500", "show expenses", or "${spPfx}${sal1} 4500" 😄`,
+    `I'm great with numbers but not mind-reading! Try "how am I doing?" or "add ${inv1} 500" 📊`,
+  ];
+}
+
+function _pickRandom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function _shuffleSeeded(arr, seed) {
+  const a = [...arr]; let s = seed;
+  for (let i = a.length - 1; i > 0; i--) {
+    s = (s * 1664525 + 1013904223) & 0xffffffff;
+    const j = Math.abs(s) % (i + 1);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function _levenshtein(a, b) {
+  const m = a.length, n = b.length;
+  if (!m) return n; if (!n) return m;
+  const dp = Array.from({ length: m + 1 }, (_, i) => Array.from({ length: n + 1 }, (__, j) => j === 0 ? i : 0));
+  for (let j = 1; j <= n; j++) dp[0][j] = j;
+  for (let i = 1; i <= m; i++)
+    for (let j = 1; j <= n; j++)
+      dp[i][j] = a[i-1] === b[j-1] ? dp[i-1][j-1] : 1 + Math.min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1]);
+  return dp[m][n];
+}
+
+// Intent keyword normalizer — corrects typos in known intent/finance words before regex matching
+const _INTENT_KEYWORDS = [
+  "balance","expenses","expense","income","savings","saving","investments","investment",
+  "portfolio","salary","spending","summary","overview","budget","remaining","total",
+  "show","check","rent","invest","contribute","deposit","withdraw","profit","return",
+  "annual","monthly","yearly","year","trend","history","limit","room","available","cash",
+  "tfsa","rrsp","fhsa","ppf","lic","mortgage","insurance","interest","previous","current",
+];
+function _normalizeIntent(lower) {
+  return lower.split(/\s+/).map(w => {
+    if (w.length < 4) return w;
+    let best = w, bestScore = 0.84;
+    for (const kw of _INTENT_KEYWORDS) {
+      const s = _fuzzyScore(w, kw);
+      if (s > bestScore) { bestScore = s; best = kw; }
+    }
+    return best;
+  }).join(" ");
+}
+
+function _fuzzyScore(hw, cw) {
+  if (hw === cw) return 1;
+  if (cw.startsWith(hw) || hw.startsWith(cw)) return 0.85;
+  if (cw.includes(hw) || hw.includes(cw)) return 0.75;
+  const maxLen = Math.max(hw.length, cw.length);
+  if (maxLen < 3) return 0;
+  const d = _levenshtein(hw, cw);
+  return Math.max(0, 1 - d / maxLen);
+}
+
+function _scoredCategories(hint, cats) {
+  if (!hint || hint.length < 2) return [];
+  const hintWords = hint.toLowerCase().split(/\s+/).filter(w => w.length > 1);
+  if (!hintWords.length) return [];
+  const results = [];
+  ["earn","exp","inv"].forEach(sec => {
+    (cats[sec] || []).forEach(cat => {
+      const catWords    = cat.n.toLowerCase().split(/[\s\-_\/]+/);
+      const catKeyWords = cat.k.toLowerCase().replace(/_/g," ").split(" ");
+      let score = 0;
+      hintWords.forEach(hw => {
+        const nameFuzz = Math.max(...catWords.map(cw => _fuzzyScore(hw, cw)));
+        if (nameFuzz >= 0.99)      score += 6;
+        else if (nameFuzz >= 0.85) score += 4;
+        else if (nameFuzz >= 0.75) score += 2.5;
+        const keyFuzz = Math.max(...catKeyWords.map(kw => _fuzzyScore(hw, kw)));
+        if (keyFuzz >= 0.85) score += 1.5;
+        else if (keyFuzz >= 0.75) score += 0.8;
+      });
+      if (score >= 2) results.push({ ...cat, sec, _score: score });
+    });
+  });
+  return results.sort((a, b) => b._score - a._score);
+}
+
+function _findCategoryForChat(hint, cats) {
+  const results = _scoredCategories(hint, cats);
+  return results.length ? results[0] : null;
+}
+
+function _extractMonthYear(lower, curYr, curMo) {
+  const mNames = ["january","february","march","april","may","june","july","august","september","october","november","december"];
+  const mShort = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+  if (/\bthis\s+month\b/.test(lower)) return { mo: curMo, yr: curYr };
+  if (/\b(last year|previous year|prior year)\b/.test(lower)) return { mo: 11, yr: curYr - 1 };
+  if (/\b(this year|current year)\b/.test(lower)) return { mo: curMo, yr: curYr };
+  if (/\blast\s+month\b/.test(lower)) {
+    return curMo === 0 ? { mo: 11, yr: curYr - 1 } : { mo: curMo - 1, yr: curYr };
+  }
+  // 4-digit year like 2026
+  const yrMatch = lower.match(/\b(20\d\d)\b/);
+  if (yrMatch) {
+    const parsedYr = parseInt(yrMatch[1]);
+    for (let i = 0; i < 12; i++) {
+      if (lower.includes(mNames[i]) || new RegExp("\\b" + mShort[i] + "\\b").test(lower))
+        return { mo: i, yr: parsedYr };
+    }
+    return { mo: curMo, yr: parsedYr };
+  }
+  for (let i = 0; i < 12; i++) {
+    if (lower.includes(mNames[i]) || new RegExp("\\b" + mShort[i] + "\\b").test(lower))
+      return { mo: i, yr: curYr };
+  }
+  return { mo: curMo, yr: curYr };
+}
+
+// Parse amount strings with k/l/m/cr suffixes and lakh/lac/crore/million words
+function _parseAmt(s) {
+  const m = s.match(/\b(\d[\d,]*(?:\.\d+)?)\s*(k|l|m|cr|lakh|lac|crore|thousand|million)?\b/i);
+  if (!m) return null;
+  const base = parseFloat(m[1].replace(/,/g, ""));
+  const suf = (m[2] || "").toLowerCase();
+  if (suf === "k" || suf === "thousand") return base * 1000;
+  if (suf === "l" || suf === "lakh" || suf === "lac") return base * 100000;
+  if (suf === "m" || suf === "million") return base * 1000000;
+  if (suf === "cr" || suf === "crore") return base * 10000000;
+  return base;
+}
+
+function _parseEntryIntent(lower) {
+  const SUBTRACT_RE = /\b(reduce|minus|subtract|deduct|decrease|less|take off|cut|lower|remove|withdraw|take)\b/;
+  const DELETE_ONLY_RE = /\b(clear|undo|reset|delete|zero)\b/;
+  const hasSubtractVerb = SUBTRACT_RE.test(lower);
+  const hasAmount = /\d/.test(lower);
+
+  // Pure delete (no amount, uses clear/undo/reset/delete/zero or remove-without-amount)
+  const isDelete = (DELETE_ONLY_RE.test(lower) || (hasSubtractVerb && !hasAmount)) &&
+    !/\b(add|log|record|set|update|put)\b/.test(lower);
+
+  const hasAction = /\b(add|set|record|log|enter|update|change|put|save|track|spent|pay|paid|invest|deposited|received|got|transferred|contributed|bought|charged|deducted|maxed|deposit|replace|correct|fix|edit)\b/.test(lower);
+  const hasAssign = /\b(is|was|=)\b/.test(lower);
+  const hasPlus   = /\+\s*\d/.test(lower);
+
+  if (isDelete) {
+    const hint = lower
+      .replace(/\b(clear|undo|reset|delete|remove|zero|reduce|subtract|deduct|decrease|withdraw|take|cut|lower|out|made|a|mistake|wrong|amount|that|the|entry|for|my|our)\b/g," ")
+      .replace(/\s+/g," ").trim();
+    return { amount: 0, categoryHint: hint, isDelete: true };
+  }
+
+  // Subtract intent: "reduce 1000 from rent", "minus 500 saru credit card", "remove 1000 from X"
+  const isSubtract = hasSubtractVerb && hasAmount;
+
+  if (!isSubtract && !hasAction && !hasAssign && !hasPlus) return null;
+  if (!hasAmount) return null;
+  const amountMatch = lower.match(/\b(\d[\d,]*(?:\.\d+)?)\s*(k|l|m|cr|lakh|lac|crore|thousand|million)?\b/i);
+  if (!amountMatch) return null;
+  const _base = parseFloat(amountMatch[1].replace(/,/g,""));
+  const _suf  = (amountMatch[2]||"").toLowerCase();
+  const amount = _suf==="k"||_suf==="thousand" ? _base*1000 :
+                 _suf==="l"||_suf==="lakh"||_suf==="lac" ? _base*100000 :
+                 _suf==="m"||_suf==="million" ? _base*1000000 :
+                 _suf==="cr"||_suf==="crore" ? _base*10000000 : _base;
+  if (!amount || amount <= 0 || amount > 1_000_000_000) return null;
+
+  const STOP = /\b(change|add|set|record|log|enter|update|put|save|track|spent|pay|paid|invest|deposited|received|got|transferred|contributed|bought|charged|deducted|maxed|deposit|replace|correct|fix|edit|override|reduce|minus|subtract|deduct|decrease|less|remove|withdraw|take|cut|lower|lakh|lac|crore|thousand|million|from|off|by|for|this|current|last|month|january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec|is|was|to|into|in|as|a|an|the|and|&|our|my|we|=)\b/g;
+  const hint = lower
+    .replace(STOP," ")
+    .replace(/\b\d[\d,]*(?:\.\d+)?\s*(?:k|l|m|cr|lakh|lac|crore|thousand|million)?\b/gi," ")
+    .replace(/[$₹€£]/g,"")
+    .replace(/\s+/g," ").trim();
+
+  if (isSubtract) return { amount, categoryHint: hint, isDelete: false, isReplace: false, isSubtract: true };
+
+  // Determine if this is a replace (set) or add (accumulate) intent
+  const isReplace =
+    /\b(change|update|set|replace|correct|fix|edit|override)\b/.test(lower) || hasAssign
+      ? true
+      : /\b(add|log|record|got|received|deposited|bought|charged|contributed|maxed|deposit)\b/.test(lower)
+        ? false
+        : null; // ambiguous — caller will decide
+  return { amount, categoryHint: hint, isDelete: false, isReplace };
+}
+
+function resolveN(name, spouseName) {
+  if (!spouseName) return name;
+  return name.replace(/\bSpouse\b/g, spouseName);
+}
+
+function _ageAdvice(cfg, earn) {
+  if (!cfg?.dob) return "";
+  const age = Math.floor((Date.now() - new Date(cfg.dob).getTime()) / (365.25 * 24 * 3600 * 1000));
+  if (!isFinite(age) || age < 18 || age > 90) return "";
+  const milestones = [[30,1],[40,3],[50,6],[60,8],[65,10]];
+  const next = milestones.find(([a]) => a > age);
+  const monthlySalary = earn;
+  const annualSalary = monthlySalary * 12;
+  if (!next || annualSalary <= 0) return `\n\n👤 Age **${age}** — keep saving consistently toward retirement.`;
+  const [targetAge, mult] = next;
+  const target = annualSalary * mult;
+  return `\n\n👤 Age **${age}** — by ${targetAge}, aim to have **${fS(target)}** (${mult}× annual salary of ${fS(annualSalary)}) saved toward retirement.`;
+}
+
+function _chatSummary(data, cats, yr, mo, cfg) {
+  const earn = secSum(data, yr, mo, "earn");
+  const exp  = secSum(data, yr, mo, "exp");
+  const inv  = secSum(data, yr, mo, "inv");
+  const cash = earn - exp - inv;
+  const savRate = earn > 0 ? Math.round(((earn - exp) / earn) * 100) : 0;
+  const invRate = earn > 0 ? Math.round((inv / earn) * 100) : 0;
+  const prevMo = mo === 0 ? 11 : mo - 1;
+  const prevYr = mo === 0 ? yr - 1 : yr;
+  const pEarn  = secSum(data, prevYr, prevMo, "earn");
+  const pExp   = secSum(data, prevYr, prevMo, "exp");
+  const pInv   = secSum(data, prevYr, prevMo, "inv");
+  const trend = (cur, prev) => {
+    if (!prev) return "";
+    const p = Math.round(((cur - prev) / prev) * 100);
+    return p > 0 ? ` ↑${p}%` : p < 0 ? ` ↓${Math.abs(p)}%` : "";
+  };
+  const md = getMD(data, yr, mo);
+  let topExpName = null, topExpVal = 0;
+  (cats.exp || []).forEach(c => {
+    const v = parseFloat(md.exp?.[c.k] || 0);
+    if (v > topExpVal) { topExpVal = v; topExpName = c.n; }
+  });
+  let msg = `📊 **${MONTHS_FULL[mo]} ${yr} Snapshot**\n\n`;
+  msg += `💰 Income:    ${fS(earn)}${trend(earn, pEarn)}\n`;
+  msg += `🛒 Expenses:  ${fS(exp)}${trend(exp, pExp)}\n`;
+  msg += `📈 Invested:  ${fS(inv)}${trend(inv, pInv)}\n`;
+  msg += `💵 Cash left: ${fS(cash)}\n`;
+  if (earn > 0) {
+    msg += `\n🎯 Savings rate: **${savRate}%**`;
+    if (savRate >= 30)     msg += " — excellent! 🏆";
+    else if (savRate >= 20) msg += " — solid work! 💪";
+    else if (savRate >= 10) msg += " — room to grow 📈";
+    else                    msg += " — let's work on this 🤝";
+    msg += `\n📦 Investment rate: **${invRate}%**`;
+  }
+  if (topExpName && topExpVal > 0) msg += `\n\n🔍 Top expense: **${topExpName}** (${fS(topExpVal)})`;
+  msg += _ageAdvice(cfg, earn);
+  return msg;
+}
+
+function _chatTrend(data, cats, yr, mo) {
+  const months = [];
+  for (let i = 5; i >= 0; i--) {
+    let m = mo - i, y = yr;
+    if (m < 0) { m += 12; y -= 1; }
+    months.push({ m, y, label: MONTHS[m] + " '" + String(y).slice(-2) });
+  }
+  let hasData = false;
+  let msg = `📈 **6-Month Trend**\n\n`;
+  months.forEach(({ m, y, label }) => {
+    const e = secSum(data, y, m, "earn");
+    const x = secSum(data, y, m, "exp");
+    const v = secSum(data, y, m, "inv");
+    if (e > 0 || x > 0 || v > 0) {
+      hasData = true;
+      msg += `**${label}** — in: ${fS(e)}, out: ${fS(x)}, inv: ${fS(v)}\n`;
+    } else {
+      msg += `**${label}** — no data\n`;
+    }
+  });
+  if (!hasData) return "No data yet to show trends. Start adding entries and I'll give you insights! 🚀";
+  const curExp  = secSum(data, yr, mo, "exp");
+  const curEarn = secSum(data, yr, mo, "earn");
+  const prevMo  = mo === 0 ? 11 : mo - 1;
+  const prevYr  = mo === 0 ? yr - 1 : yr;
+  const prevExp = secSum(data, prevYr, prevMo, "exp");
+  msg += "\n";
+  if (prevExp > 0 && curExp > prevExp * 1.1)      msg += "⚠️ Spending is up vs last month — watch those outflows!";
+  else if (prevExp > 0 && curExp < prevExp * 0.9) msg += "✅ Great! Spending is down from last month.";
+  if (curEarn > 0 && curExp > 0) {
+    msg += `\n📊 This month expense ratio: **${Math.round((curExp / curEarn) * 100)}%** of income`;
+  }
+  return msg;
+}
+
+function _chatSection(sec, data, cats, yr, mo, isYear = false) {
+  const labels = { earn: "Income", exp: "Expenses", inv: "Investments" };
+  const emojis = { earn: "💰", exp: "🛒", inv: "📈" };
+  if (isYear) {
+    // Aggregate all months Jan–current
+    const catTotals = {};
+    let total = 0;
+    for (let m = 0; m <= mo; m++) {
+      const s = secSum(data, yr, m, sec);
+      total += s;
+      const md = getMD(data, yr, m);
+      (cats[sec] || []).forEach(c => {
+        catTotals[c.k] = (catTotals[c.k] || 0) + (parseFloat(md?.[sec]?.[c.k] || 0));
+      });
+    }
+    const items = (cats[sec] || [])
+      .map(c => ({ name: c.n, val: catTotals[c.k] || 0 }))
+      .filter(c => c.val > 0)
+      .sort((a, b) => b.val - a.val);
+    let msg = `${emojis[sec]} **${labels[sec]} — Jan–${MONTHS[mo]} ${yr} (YTD)**\n\nTotal: **${fS(total)}**\n\n`;
+    if (!items.length) {
+      msg += `No entries yet for ${yr}.`;
+    } else {
+      items.forEach(({ name, val }) => {
+        const pct = total > 0 ? Math.round((val / total) * 100) : 0;
+        msg += `• ${name}: **${fS(val)}** (${pct}%)\n`;
+      });
+    }
+    return msg;
+  }
+  const total = secSum(data, yr, mo, sec);
+  const md = getMD(data, yr, mo);
+  const items = (cats[sec] || [])
+    .map(c => ({ name: c.n, val: parseFloat(md?.[sec]?.[c.k] || 0) }))
+    .filter(c => c.val > 0)
+    .sort((a, b) => b.val - a.val);
+  let msg = `${emojis[sec]} **${labels[sec]} — ${MONTHS_FULL[mo]} ${yr}**\n\nTotal: **${fS(total)}**\n\n`;
+  if (!items.length) {
+    msg += `No entries yet. Try: "add [category] [amount]"`;
+  } else {
+    items.forEach(({ name, val }) => {
+      const pct = total > 0 ? Math.round((val / total) * 100) : 0;
+      msg += `• ${name}: **${fS(val)}** (${pct}%)\n`;
+    });
+  }
+  return msg;
+}
+
+function ZyncBotIcon({ size = 24 }) {
+  // Z shape: top bar → diagonal → smile arc at bottom; two eye dots
+  return (
+    <svg width={size} height={size * 26 / 24} viewBox="0 0 24 26" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path
+        d="M3 5 H21 L3 19 Q12 26.5 21 19"
+        stroke="#000" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"
+      />
+      <circle cx="7"  cy="8.2" r="1.35" fill="#000" />
+      <circle cx="17" cy="8.2" r="1.35" fill="#000" />
+    </svg>
+  );
+}
+
+function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims, onSetLim, onSetYr, onSetMo, messages, onSetMessages, onClose, port, onSetPort, cadInr, onAddCat, onDeleteCat }) {
+  const displayName  = cfg?.displayName  || (user || "").split("@")[0] || "friend";
+  const spouseName   = cfg?.spouseName   || "";
+  const [input, setInput] = useState("");
+  const [pendingSlot, setPendingSlot] = useState(null);
+  const [chipPage, setChipPage] = useState(0);
+  const bottomRef = useRef(null);
+  const inputRef  = useRef(null);
+
+  // Build personalized examples from actual categories
+  const myEx     = displayName.toLowerCase().split(" ")[0];
+  const spouseEx = spouseName ? spouseName.toLowerCase().split(" ")[0] : null;
+  const _eName = (c) => c ? c.n.toLowerCase().split(/\s+/).filter(w => w.length > 1).slice(-1)[0] || c.k.split("_")[0] : null;
+  const earnCats = cats.earn || [], expCats = cats.exp || [], invCats = cats.inv || [];
+  const salCat  = earnCats.find(c => /salary|income|pay|wage/i.test(c.n)) || earnCats[0];
+  const expCat  = expCats.find(c => /rent|mortgage|grocery|food|utilit/i.test(c.n)) || expCats[0];
+  const expCat2 = expCats.find(c => c !== expCat) || expCat;
+  const invCat  = invCats[0];
+  const salName = _eName(salCat) || "salary";
+  const expName = _eName(expCat) || "rent";
+  const invName = _eName(invCat) || "invest";
+  const salPrefix = salCat && spouseEx && salCat.k.startsWith(spouseEx) ? spouseEx + " " : "";
+  const invPrefix = invCat && myEx && invCat.k.startsWith(myEx) ? myEx + " " : "";
+  const salEx = `${salPrefix}${salName} 4500`;
+  const invEx = `${invPrefix}${invName} 1000`;
+  // Dynamic account chips from actual investment categories (TFSA, PPF, RRSP, etc.)
+  const acctChips = invCats
+    .filter(c => /tfsa|rrsp|fhsa|ppf|lic|401k|isa|pension|nps|epf|ulip/i.test(c.n))
+    .slice(0, 3)
+    .map(c => `${c.n} balance`);
+
+  // Shuffle chip pool once per session using login timestamp as seed
+  const shuffledChips = useRef(null);
+  if (!shuffledChips.current) {
+    const seed = Date.now() & 0xffffff;
+    const chipPool = [
+      "How am I doing?", "Show expenses", "Income summary", "Spending trend",
+      "Add portfolio", "Add category", "Delete category", "What does this app do?",
+      "Show investments", "6 month overview", "Yearly summary",
+      ...acctChips,
+      "Tell me a joke", "Motivate me", "Net worth", "Show savings",
+      "How to use this app?", "What can you do?",
+    ];
+    shuffledChips.current = _shuffleSeeded(chipPool, seed);
+  }
+  const CHIPS_PER_PAGE = 4;
+
+  useEffect(() => {
+    const greeting = {
+      role: "ai", isGreeting: true,
+      text: `Hey ${displayName}! 👋 I'm **ZyncBot**, your ZyncFin assistant.\n\nI can:\n• **Add entries** — "${salEx}" or "${expName} 2300"\n• **Change values** — "change ${expName} to 2360" or "set ${invEx}"\n• **Query** — "how much is ${_eName(expCat2) || expName}?" or "${invName} balance"\n• **Analyze** — "how am I doing?" or "show expenses"\n• **Trends** — "spending trend" or "6 month overview"\n• **Delete** — "clear ${expName}" or "undo ${invName}"\n• **Limits** — ${invCat ? `"${invName} room"` : `"show investments"`}\n• **Just chat** — say hi or ask for a joke 😄`,
+      ts: Date.now(),
+    };
+    onSetMessages(prev => {
+      const existing = prev || [];
+      if (existing.some(m => m.isGreeting)) return existing; // already greeted
+      return [greeting, ...existing];
+    });
+  }, []);
+
+  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
+
+  function processAndSend(text) {
+    const lower = _normalizeIntent(text.toLowerCase().trim());
+    const { mo: tMo, yr: tYr } = _extractMonthYear(lower, yr, mo);
+    const moLabel = MONTHS_FULL[tMo] + " " + tYr;
+    const isYearQuery = /\b(year|years|yearly|annual|ytd|this year|last year|previous year|prior year|current year|20\d\d)\b/.test(lower);
+
+    // ── Pending slot resolution
+    if (pendingSlot) {
+      // ── Portfolio: ticker step
+      if (pendingSlot.type === "port_ticker") {
+        const ticker = text.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 5);
+        if (!ticker || ticker.length < 1) return { text: `That doesn't look like a ticker. Try something like **AAPL**, **KILO**, or **RELIANCE**.` };
+        setPendingSlot({ type: "port_shares", ticker });
+        return { text: `Got it — **${ticker}**. How many shares, and at what buy price?\n\nReply: "25 shares at 60" or just "25 60"` };
+      }
+
+      // ── Portfolio: shares + price step
+      if (pendingSlot.type === "port_shares") {
+        const { ticker } = pendingSlot;
+        const posMatch  = lower.match(/\b(\d+(?:\.\d+)?)\s*(?:shares?|units?|qty|shr)/i);
+        const priceMatch = lower.match(/(?:at|@|price|for|each|per)\s*[$₹]?\s*(\d+(?:\.\d+)?)/i);
+        const numMatches = lower.match(/\b\d+(?:\.\d+)?\b/g) || [];
+        const pos = posMatch ? parseFloat(posMatch[1]) : (numMatches[0] ? parseFloat(numMatches[0]) : 0);
+        const avg = priceMatch ? parseFloat(priceMatch[1]) : (numMatches[1] ? parseFloat(numMatches[1]) : 0);
+        if (!pos) return { text: `How many shares of **${ticker}**? e.g. "25 shares at 60"` };
+        setPendingSlot({ type: "port_market", ticker, pos, avg });
+        const priceStr = avg > 0 ? ` @ ${avg}` : "";
+        return { text: `**${pos} shares** of **${ticker}**${priceStr}.\n\nIs this from **Canada (CAD/TSE)** or **India (INR/NSE)**?\n\nReply: "canada", "india", "us", or "other".` };
+      }
+
+      // ── Portfolio: market / currency step
+      if (pendingSlot.type === "port_market") {
+        const { ticker, pos, avg } = pendingSlot;
+        let cur, market;
+        if (/\b(india|inr|nse|bse|rupee|indian)\b/.test(lower))        { cur = "INR"; market = "NSE"; }
+        else if (/\b(canada|cad|tse|tsx|canadian|yes)\b/.test(lower))  { cur = "CAD"; market = "TSE"; }
+        else if (/\b(us|usa|usd|nyse|nasdaq|american)\b/.test(lower))  { cur = "USD"; market = "NYSE"; }
+        else if (/\b(uk|gbp|lse|british)\b/.test(lower))               { cur = "GBP"; market = "LSE"; }
+        else if (/\b(no|other|skip|global|intl)\b/.test(lower))        { cur = "INR"; market = "NSE"; }
+        else return { text: `Please reply: **"canada"** (CAD/TSE), **"india"** (INR/NSE), **"us"** (USD/NYSE), or **"other"**.` };
+        setPendingSlot(null);
+        const symMap = { INR:"₹", USD:"$", GBP:"£", CAD:"CA$" };
+        const sym = symMap[cur] || "";
+        const rate = cur === "INR" ? (cadInr ? 1/cadInr : 0.016) : cur === "USD" ? 1.36 : cur === "GBP" ? 1.7 : 1;
+        const mv = pos * (avg || 0);
+        const newHolding = { name: ticker, cur, ticker, market, pos, avg: avg || 0, price: avg || 0, mvCAD: mv*rate, buyCAD: mv*rate, profit: 0, pct: 0 };
+        const newPort = [...(port||[]), newHolding];
+        return {
+          text: `✅ Added **${ticker}** to your portfolio!\n\n• **${pos} shares** @ ${avg > 0 ? sym + avg : "market price"}\n• Market: **${market}** (${cur})\n\nOpen the **Portfolio tab** to see live quotes.`,
+          action: () => onSetPort && onSetPort(newPort),
+        };
+      }
+
+      // ── Category add: name step (also detect inline section)
+      if (pendingSlot.type === "cat_name") {
+        const raw = text.trim();
+        // Strip leading action verbs
+        const stripped = raw.replace(/^(add|create|new|make)\s+/i, "").trim();
+        // Detect inline section
+        const secMatch = stripped.match(/\b(?:in|under|for|to)\s+(earn|income|spend|expense|exp|invest|investment|saving)\b/i);
+        let inlineSec = null;
+        if (secMatch) {
+          const sw = secMatch[1].toLowerCase();
+          inlineSec = /earn|income/.test(sw) ? "earn" : /spend|expense|exp/.test(sw) ? "exp" : "inv";
+        }
+        const catName = secMatch ? stripped.slice(0, secMatch.index).trim() : stripped;
+        if (!catName || catName.length < 2) return { text: `What should we call this category? e.g. "Side Hustle" or "Gym Membership"` };
+        if (inlineSec) {
+          setPendingSlot(null);
+          const key = catName.toLowerCase().replace(/[^a-z0-9]/g, "_").slice(0, 18) + "_" + Date.now().toString(36).slice(-4);
+          const secLabel = { earn:"Earnings", exp:"Expenses", inv:"Investments" }[inlineSec];
+          return {
+            text: `✅ Added **${catName}** to your **${secLabel}** categories!\n\nYou can now log entries for it from the tab or just tell me here.`,
+            action: () => onAddCat && onAddCat(inlineSec, { k: key, n: catName, i: "plus", lim: null }),
+          };
+        }
+        setPendingSlot({ type: "cat_sec", catName });
+        return { text: `Great — **${catName}**! Which section should it go under?\n\n• **"earn"** — Income\n• **"spend"** — Expenses\n• **"invest"** — Investments` };
+      }
+
+      // ── Category add: section step
+      if (pendingSlot.type === "cat_sec") {
+        const { catName } = pendingSlot;
+        let sec;
+        if (/\b(earn|income|salary|revenue)\b/.test(lower))                           sec = "earn";
+        else if (/\b(spend|expense|exp|cost|payment|bill)\b/.test(lower))              sec = "exp";
+        else if (/\b(invest|saving|investment|rrsp|tfsa|portfolio|fund)\b/.test(lower)) sec = "inv";
+        else return { text: `Which section?\n• **"earn"** — Income\n• **"spend"** — Expenses\n• **"invest"** — Investments` };
+        setPendingSlot(null);
+        const key = catName.toLowerCase().replace(/[^a-z0-9]/g, "_").slice(0, 18) + "_" + Date.now().toString(36).slice(-4);
+        const secLabel = { earn:"Earnings", exp:"Expenses", inv:"Investments" }[sec];
+        return {
+          text: `✅ Added **${catName}** to your **${secLabel}** categories!\n\nYou can now log entries for it from the tab or just tell me here.`,
+          action: () => onAddCat && onAddCat(sec, { k: key, n: catName, i: "plus", lim: null }),
+        };
+      }
+
+      // ── Category delete: confirm step
+      if (pendingSlot.type === "cat_delete_confirm") {
+        const { cat: dc, sec: ds } = pendingSlot;
+        if (/\b(yes|confirm|delete|remove|go ahead|ok|sure|yep|yeah)\b/.test(lower)) {
+          setPendingSlot(null);
+          return {
+            text: `🗑 Deleted **${dc.n}** from your categories.`,
+            action: () => onDeleteCat && onDeleteCat(ds, dc.k),
+          };
+        }
+        if (/\b(no|cancel|keep|stop|nevermind)\b/.test(lower)) {
+          setPendingSlot(null);
+          return { text: `Okay, kept **${dc.n}** — no changes made.` };
+        }
+        return { text: `Reply **"yes"** to delete **${dc.n}**, or **"no"** to keep it.` };
+      }
+
+      // ── Disambiguation: user vs spouse selection
+      if (pendingSlot.type === "disambig") {
+        const { candidates, amount, tYr: pYr, tMo: pMo, isReplace: pReplace } = pendingSlot;
+        const myName  = displayName.split(" ")[0];
+        const spName  = spouseName ? spouseName.split(" ")[0] : null;
+        // Match reply to a candidate
+        let chosen = null;
+        const lc = lower;
+        if (spName && (lc.includes(spName.toLowerCase()) || /\b(spouse|wife|husband|her|his|partner)\b/.test(lc)))
+          chosen = candidates.find(c => c.k.startsWith(spouseEx || "saru"));
+        if (!chosen && (lc.includes(myName.toLowerCase()) || /\b(my|me|mine|i\b|myself|own)\b/.test(lc)))
+          chosen = candidates[candidates.length - 1]; // fallback to non-spouse
+        if (!chosen && /^(1|first|a|me|my|mine)$/.test(lc)) chosen = candidates[0];
+        if (!chosen && /^(2|second|b|spouse|her|his)$/.test(lc)) chosen = candidates[1];
+        if (!chosen) return { text: `Please reply with **"${myName}"** or **"${spName || "spouse"}"** to pick whose entry to update.` };
+
+        setPendingSlot(null);
+        const existing  = parseFloat(getMD(data, pYr, pMo)?.[chosen.sec]?.[chosen.k] || 0);
+        const secLabel  = { earn:"Income", exp:"Expenses", inv:"Investments" }[chosen.sec];
+        const pLabel    = MONTHS_FULL[pMo] + " " + pYr;
+        if (pReplace === true || pReplace === false && existing === 0) {
+          const newVal = pReplace === false ? Math.round((existing + amount)*100)/100 : amount;
+          return { text: `✅ Set **${chosen.n}** to **${fC(newVal)}** for ${pLabel}.`, action: () => onSetDataFor(pYr, pMo, chosen.sec, chosen.k, String(newVal)) };
+        }
+        if (existing === 0) {
+          return { text: `✅ Added **${fC(amount)}** to **${chosen.n}** for ${pLabel}.`, action: () => onSetDataFor(pYr, pMo, chosen.sec, chosen.k, String(amount)) };
+        }
+        // Existing value — ask replace/add
+        setPendingSlot({ catMatch: chosen, amount, tYr: pYr, tMo: pMo });
+        return { text: `**${chosen.n}** already has **${fC(existing)}** for ${pLabel}.\n\nReply **"replace"** to set to ${fC(amount)}, **"add"** to total ${fC(existing + amount)}, or **"cancel"**.` };
+      }
+
+      // ── Replace-or-add clarification
+      const { catMatch, amount, tYr: pYr, tMo: pMo } = pendingSlot;
+      const pLabel = MONTHS_FULL[pMo] + " " + pYr;
+      if (/\b(replace|change|set|update|override|overwrite|new value|just|only)\b/.test(lower) ||
+          /^(r|replace|yes replace|set it|change it)$/.test(lower)) {
+        setPendingSlot(null);
+        const secLabel = { earn:"Income", exp:"Expenses", inv:"Investments" }[catMatch.sec];
+        return { text: `✅ Replaced **${catMatch.n}** with **${fC(amount)}** for ${pLabel}.\n\n${pLabel} ${secLabel}: **${fC(secSum(data,pYr,pMo,catMatch.sec) - parseFloat(getMD(data,pYr,pMo)?.[catMatch.sec]?.[catMatch.k]||0) + amount)}**`, action: () => onSetDataFor(pYr, pMo, catMatch.sec, catMatch.k, String(amount)) };
+      }
+      if (/\b(add|accumulate|both|combine|plus|on top|include|yes add)\b/.test(lower) ||
+          /^(a|add it|add|yes|combine)$/.test(lower)) {
+        setPendingSlot(null);
+        const existing = parseFloat(getMD(data,pYr,pMo)?.[catMatch.sec]?.[catMatch.k]||0);
+        const newVal   = Math.round((existing + amount)*100)/100;
+        const secLabel = { earn:"Income", exp:"Expenses", inv:"Investments" }[catMatch.sec];
+        return { text: `✅ Added **${fC(amount)}** to **${catMatch.n}**.\n${fC(existing)} → **${fC(newVal)}**\n\n${pLabel} ${secLabel}: **${fC(secSum(data,pYr,pMo,catMatch.sec) + amount)}**`, action: () => onSetDataFor(pYr, pMo, catMatch.sec, catMatch.k, String(newVal)) };
+      }
+      if (/\b(cancel|no|nevermind|never mind|skip|ignore)\b/.test(lower)) {
+        setPendingSlot(null);
+        return { text: `Okay, cancelled. No changes made to **${catMatch.n}**.` };
+      }
+      // Unrecognized reply — remind
+      return { text: `Still waiting — reply **"replace"** to set **${catMatch.n}** to ${fC(amount)}, **"add"** to add it on top of ${fC(parseFloat(getMD(data,pYr,pMo)?.[catMatch.sec]?.[catMatch.k]||0))}, or **"cancel"** to do nothing.` };
+    }
+
+    // ── Greeting
+    if (/^(hi|hello|hey|yo|sup|howdy|hiya|morning|evening|afternoon|wake\s+up)\b/.test(lower))
+      return { text: _pickRandom(CHAT_GREETINGS) };
+
+    // ── Portfolio: conversational stock adding
+    if (/\b(portfolio|stock|share|holding|ticker)\b/.test(lower) && /\b(add|buy|log|record|track|invest)\b/.test(lower)) {
+      const STOP_WORDS = ["ADD","BUY","LOG","TO","THE","MY","AT","IN","OF","AND","OR","A","AN","FOR","STOCK","SHARE","SHARES","PORTFOLIO","HOLDING","TICKER","INVEST","RECORD","TRACK"];
+      const allCaps = text.match(/\b[A-Z]{1,5}\b/g) || [];
+      const ticker = allCaps.find(w => !STOP_WORDS.includes(w)) || "";
+      const posMatch = lower.match(/\b(\d+(?:\.\d+)?)\s*(?:shares?|units?|qty|shr)/i);
+      const priceMatch = lower.match(/(?:at|@|price|for|each|per)\s*[$₹]?\s*(\d+(?:\.\d+)?)/i);
+      const numMatches = lower.match(/\b\d+(?:\.\d+)?\b/g) || [];
+      const pos = posMatch ? parseFloat(posMatch[1]) : (ticker && numMatches[0] ? parseFloat(numMatches[0]) : 0);
+      const avg = priceMatch ? parseFloat(priceMatch[1]) : (ticker && numMatches[1] ? parseFloat(numMatches[1]) : 0);
+
+      if (!ticker) {
+        setPendingSlot({ type: "port_ticker" });
+        return { text: `Let's add a stock to your portfolio! 📈\n\nWhat's the **ticker symbol**?\n(e.g. AAPL, KILO, RELIANCE)` };
+      }
+      if (!pos) {
+        setPendingSlot({ type: "port_shares", ticker });
+        return { text: `Got it — **${ticker}**. How many shares, and at what buy price?\n\ne.g. "25 shares at 60" or just "25 60"` };
+      }
+      setPendingSlot({ type: "port_market", ticker, pos, avg });
+      const priceStr = avg > 0 ? ` @ ${avg}` : "";
+      return { text: `**${pos} shares** of **${ticker}**${priceStr}.\n\nIs this from **Canada (CAD/TSE)** or **India (INR/NSE)**?\n\nReply: "canada", "india", "us", or "other".` };
+    }
+
+    // ── Add a new category
+    if (/\b(add|create|new|make)\b/.test(lower) && /\b(category|cat|section|entry type|type)\b/.test(lower)) {
+      // Check if name and section are already in the message
+      const stripped = lower.replace(/\b(add|create|new|make)\b/, "").replace(/\b(category|cat|entry type|type)\b/, "").trim();
+      const secMatch = stripped.match(/\b(?:in|under|for|to)\s+(earn|income|spend|expense|exp|invest|investment|saving)\b/i);
+      let inlineSec = null;
+      if (secMatch) {
+        const sw = secMatch[1].toLowerCase();
+        inlineSec = /earn|income/.test(sw) ? "earn" : /spend|expense|exp/.test(sw) ? "exp" : "inv";
+      }
+      const catName = secMatch ? stripped.slice(0, secMatch.index).trim() : stripped;
+      if (catName && catName.length >= 2 && inlineSec) {
+        const key = catName.toLowerCase().replace(/[^a-z0-9]/g, "_").slice(0, 18) + "_" + Date.now().toString(36).slice(-4);
+        const secLabel = { earn:"Earnings", exp:"Expenses", inv:"Investments" }[inlineSec];
+        return {
+          text: `✅ Added **${catName}** to your **${secLabel}** categories!\n\nYou can now log entries for it from the tab or just tell me here.`,
+          action: () => onAddCat && onAddCat(inlineSec, { k: key, n: catName, i: "plus", lim: null }),
+        };
+      }
+      setPendingSlot({ type: "cat_name" });
+      return { text: `Sure! What should we call this new category?\n\ne.g. "Side Hustle", "Gym Membership", "Car Loan"` };
+    }
+
+    // ── Delete a category
+    if (/\b(delete|remove|drop)\b/.test(lower) && /\b(category|cat)\b/.test(lower)) {
+      const hint = lower.replace(/\b(delete|remove|drop|category|cat)\b/g, " ").replace(/\s+/g, " ").trim();
+      const allCats = [...(cats.earn||[]),...(cats.exp||[]),...(cats.inv||[])];
+      const found = hint.length >= 2 ? _scoredCategories(hint, cats)[0] : null;
+      if (!found) {
+        return { text: `Which category would you like to delete? e.g. "delete category rent" or "remove category gym"\n\nType a category name.` };
+      }
+      const sec = cats.earn?.some(c=>c.k===found.k) ? "earn" : cats.inv?.some(c=>c.k===found.k) ? "inv" : "exp";
+      setPendingSlot({ type: "cat_delete_confirm", cat: found, sec });
+      return { text: `Are you sure you want to delete **${found.n}**?\n\nThis removes it from your categories (existing entries are kept in data).\n\nReply **"yes"** to confirm or **"no"** to cancel.` };
+    }
+
+    // ── App explanation / guidance
+    if (/\b(what.*app|what.*this|what.*zync|app.*do|how.*work|how.*use|benefit|feature|guide|explain|about this)\b/.test(lower) && !/\d/.test(lower)) {
+      const allCatText = invCats.map(c => (c.n + " " + c.k).toLowerCase()).join(" ");
+      const isCA = /tfsa|rrsp|fhsa/.test(allCatText);
+      const isIN = /\bppf\b|\blic\b|\bnps\b|\bepf\b|\bulip\b/.test(allCatText);
+      const isUS = /401k|roth|\bira\b|\bhsa\b/.test(allCatText);
+      const isUK = /\bisa\b|\bsipp\b/.test(allCatText);
+      const acctList = isCA ? "RRSP, TFSA, FHSA" : isIN ? "PPF, LIC, NPS, EPF" : isUS ? "401k, IRA, HSA" : isUK ? "ISA, SIPP" : invCats.slice(0,3).map(c=>c.n).join(", ") || "investment accounts";
+      const retirementLine = isIN ? "Plan for retirement with PPF/NPS milestones" : isCA ? "Plan for retirement with RRSP/TFSA tracking" : isUS ? "Plan for retirement with 401k/IRA tracking" : "Plan for retirement with investment milestones";
+      return { text: `**ZyncFin** is your family finance tracker 📊\n\n**What it does:**\n• Track monthly **income, expenses & investments** for you and your spouse\n• Monitor accounts like ${acctList}\n• Track your **stock portfolio** with live prices\n• Set **spending limits** and see alerts\n• Yearly and monthly trend analysis\n\n**Benefits:**\n• Know exactly where your money goes\n• ${retirementLine}\n• Both spouses' finances in one place\n\n**How to use:**\n• Tap **Earn / Spend / Invest** tabs to log entries\n• Or just tell me — "${expName} 2300" or "${salName} 5000"\n• **Portfolio tab** — add stocks with live values\n• **Yearly tab** — 12-month overview\n\nAsk me anything! 😊` };
+    }
+
+    // ── Spouse / personal info queries
+    if (/\b(spouse|wife|husband|partner|better half)\b/.test(lower) && /\b(name|who|what|called|call)\b/.test(lower)) {
+      if (spouseName) return { text: `Your spouse's name is **${spouseName}** 😊` };
+      return { text: `I don't have a spouse name on file. You can add it in Settings → Personal Info → Edit.` };
+    }
+    if (/\b(my name|who am i|what.*my name|what.*called)\b/.test(lower))
+      return { text: `You're **${displayName}**! 😊` };
+
+    // ── Joke / quote
+    if (/\b(joke|funny|laugh|cheer|motivate?|quote|fun fact|inspire|entertain)\b/.test(lower))
+      return { text: _pickRandom(CHAT_QUOTES) };
+
+    // ── Help
+    if (/\b(help|what can you|commands|how to use)\b/.test(lower))
+      return { text: `Here's what I can do:\n\n📝 **Add entries:**\n• "${salEx}" or "${expName} 2300"\n• "paid ${_eName(expCat2) || expName} 150" or "${invEx}"\n\n🔄 **Change values:**\n• "change ${expName} to 2360"\n• "set ${myEx} ${salName} to 5800"\n\n🗑 **Delete entries:**\n• "clear ${expName}" or "undo ${invName}"\n\n📊 **Query:**\n• "how much is ${_eName(expCat2) || expName}?"\n• "${invName} balance"\n\n📈 **Analysis:**\n• "how am I doing?" or "show expenses"\n• "spending trend" or "6 month overview"` };
+
+    // ── Summary / overview
+    if (/\b(how.*doing|status|report|summary|overview|snapshot|how.*financ|wealth|net worth|balance\s*check|money\s*check)\b/.test(lower) && !/\b(cash|tfsa|rrsp|fhsa)\b/.test(lower))
+      return { text: _chatSummary(data, cats, tYr, tMo, cfg) };
+
+    // ── Section + year queries — must come before trend handler (which also catches "previous")
+    if (isYearQuery) {
+      if (/\b(income|earn|earnings|salary|revenue)\b/.test(lower) && !/\b(add|log|record|set)\b/.test(lower))
+        return { text: _chatSection("earn", data, cats, tYr, tMo, true) };
+      if (/\b(expenses?|spend|spending|costs?)\b/.test(lower))
+        return { text: _chatSection("exp", data, cats, tYr, tMo, true) };
+      if (/\b(invest|investments?|savings?)\b/.test(lower) && !/\b(add|log|record|set|put|buy)\b/.test(lower))
+        return { text: _chatSection("inv", data, cats, tYr, tMo, true) };
+    }
+
+    // ── 6-month trend
+    if (/\b(trend|compar|vs|previous|history|6.?month|six.?month|over.?time|historical)\b/.test(lower) && !isYearQuery)
+      return { text: _chatTrend(data, cats, tYr, tMo) };
+
+    // ── Limit / room queries
+    if (/\b(room|limit|remaining|space|capacity|headroom|how close|maxed|how much more|can i add|can i invest)\b/.test(lower) &&
+        /\b(rrsp|tfsa|fhsa)\b/.test(lower) &&
+        !/\b(set|update|change)\b/.test(lower)) {
+      const accountType = lower.includes("rrsp") ? "rrsp" : lower.includes("tfsa") ? "tfsa" : "fhsa";
+      // Detect person name from query words — match against first word of known category keys
+      const catKeyPrefixes = [...new Set([...(cats.earn||[]),...(cats.exp||[]),...(cats.inv||[])].map(c => c.k.split("_")[0]).filter(p => p.length > 1))];
+      const personMatch = catKeyPrefixes.find(p => lower.includes(p)) || null;
+      const allSecs = [...(cats.earn||[]), ...(cats.exp||[]), ...(cats.inv||[])];
+      const matches = allSecs.filter(c =>
+        c.k.includes(accountType) && (!personMatch || c.k.startsWith(personMatch))
+      );
+      if (matches.length) {
+        const personLabel = personMatch ? ` — ${personMatch.charAt(0).toUpperCase() + personMatch.slice(1)}` : "";
+        let reply = `📊 **${accountType.toUpperCase()} Limits${personLabel}**\n\n`;
+        matches.forEach(c => {
+          const sec = cats.earn?.find(x => x.k === c.k) ? "earn" : cats.inv?.find(x => x.k === c.k) ? "inv" : "exp";
+          const lim = getEffectiveLim(c, tYr, tMo, lims);
+          if (lim == null) { reply += `• **${c.n}**: no limit set\n`; return; }
+          const contributed = rrspContributed(data, tYr, tMo, sec, c.k);
+          const current     = parseFloat(getMD(data, tYr, tMo)?.[sec]?.[c.k] || 0);
+          const total       = contributed + current;
+          const room        = Math.max(0, lim - total);
+          const pct         = lim > 0 ? Math.round((total / lim) * 100) : 0;
+          reply += `• **${c.n}**: ${fC(total)} / ${fC(lim)} used (${pct}%) — **${fC(room)} room left**\n`;
+        });
+        return { text: reply.trim() };
+      }
+      return { text: `I couldn't find a ${accountType.toUpperCase()} account${person ? " for " + person : ""}. Check your categories in Settings.` };
+    }
+
+    // ── Account balance shorthand: "TFSA balance", "RRSP balance", "TFSA this year", "TFSA 2026"
+    if (/\b(rrsp|tfsa|fhsa|ppf|lic)\b/.test(lower) && (/\b(balance|value|total|amount|current|how much|year|annual|ytd|yearly)\b/.test(lower) || isYearQuery)) {
+      const accountType = lower.includes("rrsp") ? "rrsp" : lower.includes("fhsa") ? "fhsa" : lower.includes("ppf") ? "ppf" : lower.includes("lic") ? "lic" : "tfsa";
+      const allSecs = [...(cats.earn||[]), ...(cats.exp||[]), ...(cats.inv||[])];
+      const matches = allSecs.filter(c => c.k.toLowerCase().includes(accountType));
+      if (matches.length) {
+        const periodLabel = isYearQuery ? `Jan–${MONTHS[tMo]} ${tYr} (YTD)` : moLabel;
+        let reply = `📌 **${accountType.toUpperCase()} ${isYearQuery ? "YTD Total" : "Balance"}** — ${periodLabel}\n\n`;
+        matches.forEach(c => {
+          const sec = cats.earn?.find(x=>x.k===c.k)?"earn":cats.inv?.find(x=>x.k===c.k)?"inv":"exp";
+          if (isYearQuery) {
+            let ytdTotal = 0;
+            for (let m = 0; m <= tMo; m++) ytdTotal += parseFloat(getMD(data, tYr, m)?.[sec]?.[c.k] || 0);
+            const lim = getEffectiveLim(c, tYr, tMo, lims);
+            let line = `• **${c.n}**: ${fC(ytdTotal)}`;
+            if (lim != null) {
+              const remaining = lim - ytdTotal;
+              if (remaining < 0) line += ` ⚠️ over by ${fC(Math.abs(remaining))} / ${fC(lim)}`;
+              else line += ` / ${fC(lim)} (${fC(remaining)} left)`;
+            }
+            reply += line + "\n";
+          } else {
+            const val = parseFloat(getMD(data, tYr, tMo)?.[sec]?.[c.k] || 0);
+            const lim = getEffectiveLim(c, tYr, tMo, lims);
+            let line = `• **${c.n}**: ${fC(val)}`;
+            if (lim != null && val > 0) {
+              const contrib = rrspContributed(data, tYr, tMo, sec, c.k);
+              const totalSoFar = contrib + val;
+              const remaining = lim - totalSoFar;
+              if (remaining < 0) line += ` ⚠️ over annual cap by ${fC(Math.abs(remaining))}`;
+              else line += ` (${fC(remaining)} annual room left)`;
+            }
+            reply += line + "\n";
+          }
+        });
+        return { text: reply.trim() };
+      }
+    }
+
+    // ── Query category value
+    if (/\b(how much|what is|what'?s|what did|show me|tell me|check|display|get|show)\b/.test(lower) && (!/\d/.test(lower) || isYearQuery)) {
+      const QUERY_STOP = /\b(how much|what is|what'?s|what did|show me|tell me|check|display|get|show|is|are|at|we|our|did|i|my|the|for|in|on|to|this|month|total|balance|spend|spent|earn|got|have|do|does|worth)\b/g;
+      const qHint = lower.replace(QUERY_STOP," ").replace(/[?!.]/g,"").replace(/\s+/g," ").trim();
+
+      // Section-level queries
+      if (/\b(expenses?|spend|spending|costs?)\b/.test(lower)) return { text: _chatSection("exp", data, cats, tYr, tMo, isYearQuery) };
+      if (/\b(income|earn|earnings|salary|revenue)\b/.test(lower)) return { text: _chatSection("earn", data, cats, tYr, tMo, isYearQuery) };
+      if (/\bportfolio\b/.test(lower)) {
+        if (!port || port.length === 0) return { text: `📈 Your portfolio is empty. Say "add portfolio" to start!` };
+        const totMV = port.reduce((s, p) => s + (p.mvCAD||0), 0);
+        const totBuy = port.reduce((s, p) => s + (p.buyCAD||0), 0);
+        const totPL  = totMV - totBuy;
+        const totPct = totBuy > 0 ? (totPL / totBuy) * 100 : 0;
+        const sign = totPL >= 0 ? "+" : "";
+        let msg = `📈 **Portfolio**\n\n💼 Value: **${fC(totMV)}** | P&L: **${sign}${fC(totPL)}** | Return: **${sign}${totPct.toFixed(2)}%**\n\n`;
+        port.forEach(p => { msg += `• **${p.name}** — ${fC(p.mvCAD||0)} (${(p.pct||0) >= 0 ? "+" : ""}${(p.pct||0).toFixed(1)}%)\n`; });
+        return { text: msg.trim() };
+      }
+      if (/\b(invest|investments?|savings?)\b/.test(lower)) return { text: _chatSection("inv", data, cats, tYr, tMo, isYearQuery) };
+
+      if (qHint.length >= 2) {
+        const cat = _findCategoryForChat(qHint, cats);
+        if (cat) {
+          const val = parseFloat(getMD(data, tYr, tMo)?.[cat.sec]?.[cat.k] || 0);
+          const secLabel = { earn:"Income", exp:"Expense", inv:"Investment" }[cat.sec];
+          const lim = getEffectiveLim(cat, tYr, tMo, lims);
+          let reply = `📌 **${cat.n}** (${secLabel}) — ${moLabel}\n\nCurrent: **${fC(val)}**`;
+          if (lim != null && val > 0) reply += `\nLimit: ${fC(lim)} (${Math.round((val/lim)*100)}% used)`;
+          if (val === 0) reply += `\n\nNothing logged yet for ${moLabel}.`;
+          return { text: reply };
+        }
+      }
+    }
+
+    // ── Section-level show queries with no number (or year-only query)
+    const noAmt = !/\d/.test(lower) || isYearQuery;
+    if (/\b(expenses?|spend|spending|costs?)\b/.test(lower) && noAmt)
+      return { text: _chatSection("exp", data, cats, tYr, tMo, isYearQuery) };
+    if (/\b(income|earn|earnings|revenue|salary)\b/.test(lower) && noAmt && !/\b(add|log|record|set)\b/.test(lower))
+      return { text: _chatSection("earn", data, cats, tYr, tMo, isYearQuery) };
+    if (/\bportfolio\b/.test(lower) && !/\d/.test(lower) && !/\b(add|log|record|set|put|buy)\b/.test(lower)) {
+      if (!port || port.length === 0) return { text: `📈 Your portfolio is empty.\n\nSay "add portfolio" to start tracking stocks!` };
+      const totMV = port.reduce((s, p) => s + (p.mvCAD||0), 0);
+      const totBuy = port.reduce((s, p) => s + (p.buyCAD||0), 0);
+      const totPL  = totMV - totBuy;
+      const totPct = totBuy > 0 ? (totPL / totBuy) * 100 : 0;
+      const sign   = totPL >= 0 ? "+" : "";
+      let msg = `📈 **Portfolio Summary**\n\n`;
+      msg += `💼 Total Value: **${fC(totMV)}**\n`;
+      msg += `📊 Total P&L:   **${sign}${fC(totPL)}**\n`;
+      msg += `📉 Return:       **${sign}${totPct.toFixed(2)}%**\n\n`;
+      port.forEach(p => {
+        const pl = p.profit||0;
+        const pSign = pl >= 0 ? "+" : "";
+        msg += `• **${p.name}** — ${fC(p.mvCAD||0)} (${pSign}${(p.pct||0).toFixed(1)}%)\n`;
+      });
+      return { text: msg.trim() };
+    }
+    if (/\b(invest|investments?|savings?)\b/.test(lower) && noAmt && !/\b(add|log|record|set|put|buy)\b/.test(lower))
+      return { text: _chatSection("inv", data, cats, tYr, tMo, isYearQuery) };
+
+    // ── Year-to-date summary
+    if (/\b(year.?to.?date|ytd|this year|annual total|yearly total|full year)\b/.test(lower)) {
+      let yrEarn = 0, yrExp = 0, yrInv = 0;
+      for (let m = 0; m <= tMo; m++) { yrEarn += secSum(data, tYr, m, "earn"); yrExp += secSum(data, tYr, m, "exp"); yrInv += secSum(data, tYr, m, "inv"); }
+      const yrCash = yrEarn - yrExp - yrInv;
+      const savRate = yrEarn > 0 ? Math.round(((yrEarn - yrExp) / yrEarn) * 100) : 0;
+      return { text: `📅 **Year to Date — Jan–${MONTHS[tMo]} ${tYr}**\n\n💰 Income:   ${fS(yrEarn)}\n🛒 Expenses: ${fS(yrExp)}\n📈 Invested: ${fS(yrInv)}\n💵 Net cash: ${fS(yrCash)}\n\n🎯 Savings rate: **${savRate}%**` };
+    }
+
+    // ── Cash / net balance query
+    const isCashBalanceQuery =
+      (/\bcash\b/.test(lower) && /\b(balance|left|available|on hand|in hand|remaining|how much)\b/.test(lower)) ||
+      (isYearQuery && /\bbalance\b/.test(lower) && !/\b(rrsp|tfsa|fhsa|ppf|lic)\b/.test(lower));
+    if (isCashBalanceQuery) {
+      if (isYearQuery) {
+        let yrEarn = 0, yrExp = 0, yrInv = 0;
+        for (let m = 0; m <= tMo; m++) { yrEarn += secSum(data, tYr, m, "earn"); yrExp += secSum(data, tYr, m, "exp"); yrInv += secSum(data, tYr, m, "inv"); }
+        const yrCash = yrEarn - yrExp - yrInv;
+        return { text: `💵 **Cash Balance — Jan–${MONTHS[tMo]} ${tYr} (YTD)**\n\nIncome: ${fS(yrEarn)}\n− Expenses: ${fS(yrExp)}\n− Invested: ${fS(yrInv)}\n= **${fS(yrCash)}**` };
+      }
+      const earn = secSum(data, tYr, tMo, "earn");
+      const exp  = secSum(data, tYr, tMo, "exp");
+      const inv  = secSum(data, tYr, tMo, "inv");
+      const cash = earn - exp - inv;
+      return { text: `💵 **Cash Balance — ${moLabel}**\n\nIncome: ${fS(earn)}\n− Expenses: ${fS(exp)}\n− Invested: ${fS(inv)}\n= **${fS(cash)}**` };
+    }
+
+    // ── Set limit: "set saru tfsa limit 7000"
+    if (/\b(set|update|change)\b/.test(lower) && /\b(limit|cap|max|ceiling)\b/.test(lower) && /\d/.test(lower)) {
+      const amt = _parseAmt(lower) || 0;
+      if (amt > 0) {
+        const accountType = lower.includes("rrsp") ? "rrsp" : lower.includes("fhsa") ? "fhsa" : lower.includes("tfsa") ? "tfsa" : null;
+        const allSecs = [...(cats.earn||[]), ...(cats.exp||[]), ...(cats.inv||[])];
+        const catKeyPrefixes = [...new Set(allSecs.map(c => c.k.split("_")[0]).filter(p => p.length > 1))];
+        const personMatch = catKeyPrefixes.find(p => lower.includes(p)) || null;
+        const candidates = accountType
+          ? allSecs.filter(c => c.k.includes(accountType) && (!personMatch || c.k.startsWith(personMatch)))
+          : null;
+        const hint = lower.replace(/\b(set|update|change|limit|cap|max|ceiling|to|for|at)\b/g," ").replace(/\d[\d,.]*/g," ").replace(/\s+/g," ").trim();
+        const catMatch = candidates?.[0] || _findCategoryForChat(hint, cats);
+        if (catMatch && onSetLim) {
+          const { startYr: sYr } = rrspYearRange(tYr, tMo);
+          onSetLim(catMatch.k, sYr, amt);
+          return { text: `✅ Set **${catMatch.n}** limit to **${fC(amt)}** for ${sYr}–${String(sYr+1).slice(-2)}.` };
+        }
+        return { text: `I couldn't find that account to set the limit. Try "set sri TFSA limit 7000" or "set saru FHSA limit 8000".` };
+      }
+    }
+
+    // ── Parse entry / delete intent (substitute wife/husband → spouse name first)
+    const intentLower = spouseEx
+      ? lower.replace(/\b(my\s+)?(wife|husband|better\s+half)\b/gi, spouseEx).replace(/\bmy\s+spouse\b/gi, spouseEx).replace(/\bmy\s+partner\b/gi, spouseEx)
+      : lower;
+    const entry = _parseEntryIntent(intentLower);
+    if (entry) {
+      // Check for person-ambiguous categories (e.g., "salary 500" with both My Salary and Spouse Salary)
+      if (!entry.isDelete && entry.categoryHint) {
+        const topMatches = _scoredCategories(entry.categoryHint, cats);
+        if (topMatches.length >= 2) {
+          const top2 = topMatches.slice(0, 2);
+          const scoresClose = top2[1]._score >= top2[0]._score * 0.75;
+          // Detect user vs spouse split: one key has spouse prefix, other doesn't
+          const spPfx = spouseEx; // e.g. "saru"
+          const myPfx = myEx;     // e.g. "sri"
+          const hasSpouseVariant = top2.some(c => spPfx && c.k.startsWith(spPfx));
+          const hasMyVariant     = top2.some(c => myPfx && (c.k.startsWith(myPfx) || !c.k.startsWith(spPfx||"__none__")));
+          // Only ask if user didn't already name a person and both variants exist
+          const alreadyNamed = (spPfx && intentLower.includes(spPfx)) || (myPfx && intentLower.includes(myPfx));
+          if (scoresClose && hasSpouseVariant && hasMyVariant && !alreadyNamed) {
+            const myLabel  = top2.find(c => !spPfx || !c.k.startsWith(spPfx))?.n || displayName;
+            const spLabel  = top2.find(c => spPfx && c.k.startsWith(spPfx))?.n || spouseName;
+            setPendingSlot({ type:"disambig", candidates: top2, amount: entry.amount, tYr, tMo, isReplace: entry.isReplace });
+            return { text: `Whose **${entry.categoryHint}** — **${displayName}** (${myLabel}) or **${spouseName || "Spouse"}** (${spLabel})?\n\nReply with the name or say "mine" / "spouse".` };
+          }
+        }
+      }
+
+      const catMatch = _findCategoryForChat(entry.categoryHint, cats);
+
+      // Delete
+      if (entry.isDelete) {
+        if (catMatch) {
+          const existing = parseFloat(getMD(data, tYr, tMo)?.[catMatch.sec]?.[catMatch.k] || 0);
+          if (existing === 0) return { text: `**${catMatch.n}** already has no entry for ${moLabel}.` };
+          return {
+            text: `🗑 Cleared **${catMatch.n}** (was **${fC(existing)}**) for ${moLabel}.`,
+            action: () => onSetDataFor(tYr, tMo, catMatch.sec, catMatch.k, "0"),
+          };
+        }
+        return { text: `I couldn't find that category to clear. Try "clear rent" or "undo sri salary".` };
+      }
+
+      // Subtract / Reduce
+      if (entry.isSubtract && catMatch) {
+        const existing = parseFloat(getMD(data, tYr, tMo)?.[catMatch.sec]?.[catMatch.k] || 0);
+        const secLabel = { earn:"Income", exp:"Expenses", inv:"Investments" }[catMatch.sec];
+        if (existing === 0) return { text: `**${catMatch.n}** has no entry for ${moLabel} to reduce.` };
+        const newVal = Math.max(0, Math.round((existing - entry.amount) * 100) / 100);
+        const newTot = secSum(data, tYr, tMo, catMatch.sec) - existing + newVal;
+        let reply = `✅ Reduced **${catMatch.n}** by **${fC(entry.amount)}**`;
+        if (tMo !== mo || tYr !== yr) reply += ` for **${moLabel}**`;
+        reply += `.\n${fC(existing)} → **${fC(newVal)}**\n\n${moLabel} ${secLabel}: **${fC(newTot)}**`;
+        return { text: reply, action: () => onSetDataFor(tYr, tMo, catMatch.sec, catMatch.k, String(newVal)) };
+      }
+      if (entry.isSubtract) return { text: `I couldn't find that category to reduce. Try "reduce 500 from rent" or "minus 500 credit card".` };
+
+      // Add / Replace / Ambiguous
+      if (catMatch) {
+        const existing = parseFloat(getMD(data, tYr, tMo)?.[catMatch.sec]?.[catMatch.k] || 0);
+        const secLabel = { earn:"Income", exp:"Expenses", inv:"Investments" }[catMatch.sec];
+
+        // Explicit replace (change/update/set/is/was)
+        if (entry.isReplace === true) {
+          const newTot = secSum(data, tYr, tMo, catMatch.sec) - existing + entry.amount;
+          let reply = `✅ Set **${catMatch.n}** to **${fC(entry.amount)}**`;
+          if (tMo !== mo || tYr !== yr) reply += ` for **${moLabel}**`;
+          reply += `.\n`;
+          if (existing > 0) reply += `Previous: ${fC(existing)} → Now: **${fC(entry.amount)}**\n`;
+          reply += `\n${moLabel} ${secLabel}: **${fC(newTot)}**`;
+          const lim = getEffectiveLim(catMatch, tYr, tMo, lims);
+          if (lim != null) {
+            const contrib = rrspContributed(data, tYr, tMo, catMatch.sec, catMatch.k);
+            const totalAfter = contrib + entry.amount;
+            const remaining = lim - totalAfter;
+            if (remaining < 0) reply += `\n⚠️ **Over annual limit by ${fC(Math.abs(remaining))}!** Cap: ${fC(lim)}`;
+            else reply += `\nAnnual limit: ${fC(lim)} — **${fC(remaining)} remaining**`;
+          }
+          return { text: reply, action: () => onSetDataFor(tYr, tMo, catMatch.sec, catMatch.k, String(entry.amount)) };
+        }
+
+        // Explicit add (add/log/got/received…)
+        if (entry.isReplace === false || existing === 0) {
+          const newVal = Math.round((existing + entry.amount) * 100) / 100;
+          const newTot = secSum(data, tYr, tMo, catMatch.sec) + entry.amount;
+          let reply = `✅ Added **${fC(entry.amount)}** to **${catMatch.n}**`;
+          if (tMo !== mo || tYr !== yr) reply += ` for **${moLabel}**`;
+          reply += `.\n`;
+          if (existing > 0) reply += `${fC(existing)} → **${fC(newVal)}**\n`;
+          reply += `\n${moLabel} ${secLabel}: **${fC(newTot)}**`;
+          const lim = getEffectiveLim(catMatch, tYr, tMo, lims);
+          if (lim != null) {
+            const contrib = rrspContributed(data, tYr, tMo, catMatch.sec, catMatch.k);
+            const totalAfter = contrib + newVal;
+            const remaining = lim - totalAfter;
+            if (remaining < 0) reply += `\n⚠️ **Over annual limit by ${fC(Math.abs(remaining))}!** Cap: ${fC(lim)}`;
+            else reply += `\nAnnual limit: ${fC(lim)} — **${fC(remaining)} remaining**`;
+          }
+          return { text: reply, action: () => onSetDataFor(tYr, tMo, catMatch.sec, catMatch.k, String(newVal)) };
+        }
+
+        // Ambiguous — existing value present, ask user
+        setPendingSlot({ catMatch, amount: entry.amount, tYr, tMo });
+        return { text: `Found **${catMatch.n}** with **${fC(existing)}** for ${moLabel}.\n\nDid you mean to:\n• **Replace** it → set to ${fC(entry.amount)}\n• **Add** it → total becomes ${fC(Math.round((existing + entry.amount)*100)/100)}\n\nReply "replace" or "add" (or "cancel")` };
+      }
+
+      // Slot fill — have amount, need category
+      return { text: `I see **${fC(entry.amount)}** — which category?\n• "add ${salName} ${entry.amount}"\n• "add ${expName} ${entry.amount}"\n${invCat ? `• "add ${invName} ${entry.amount}"\n` : ""}\nType "help" for all options.` };
+    }
+
+    // ── Action verb with no amount → slot fill
+    if (/\b(add|log|record|set|change|update|track|pay|spend|invest)\b/.test(lower) && !/\d/.test(lower)) {
+      const catHint = lower.replace(/\b(add|log|record|set|change|update|track|pay|spend|invest|for|this|month|last|in|to|a|an|the|my|our)\b/g," ").replace(/\s+/g," ").trim();
+      const cat = catHint.length >= 2 ? _findCategoryForChat(catHint, cats) : null;
+      if (cat) return { text: `How much for **${cat.n}**? e.g. "set ${cat.n.split(" ")[0].toLowerCase()} 2360" or "add ${cat.n.split(" ")[0].toLowerCase()} 2360"` };
+      return { text: `How much and for what? Try: "add rent 2300" or "change rent to 2360"` };
+    }
+
+    // ── Smart single-word / short-phrase fallback
+    // Strip filler words and year numbers, then fuzzy-match a category or known intent
+    const SMART_STRIP = /\b(what|is|are|show|me|my|current|this|month|the|for|how|much|value|amount|check|get|display|tell|about|in|of|at|on|a|an|please|can|you|our|its)\b/g;
+    const smartHint = lower.replace(SMART_STRIP," ").replace(/\b20\d\d\b/g," ").replace(/[?!.,]/g,"").replace(/\s+/g," ").trim();
+    if (smartHint.length >= 2 && (!/\d/.test(smartHint) || isYearQuery)) {
+      const hWords = smartHint.split(/\s+/);
+      // Balance / cash intent
+      if (hWords.some(w => _fuzzyScore(w, "balance") >= 0.82 || _fuzzyScore(w, "cash") >= 0.85)) {
+        const earn = secSum(data, tYr, tMo, "earn");
+        const exp  = secSum(data, tYr, tMo, "exp");
+        const inv  = secSum(data, tYr, tMo, "inv");
+        return { text: `💵 **Cash Balance — ${moLabel}**\n\nIncome: ${fS(earn)}\n− Expenses: ${fS(exp)}\n− Invested: ${fS(inv)}\n= **${fS(earn - exp - inv)}**` };
+      }
+      // Category lookup
+      const cat = _findCategoryForChat(smartHint, cats);
+      if (cat && cat._score >= 2) {
+        const secLabel = { earn:"Income", exp:"Expense", inv:"Investment" }[cat.sec];
+        const lim = getEffectiveLim(cat, tYr, tMo, lims);
+        if (isYearQuery) {
+          let ytdTotal = 0;
+          for (let m = 0; m <= tMo; m++) ytdTotal += parseFloat(getMD(data, tYr, m)?.[cat.sec]?.[cat.k] || 0);
+          let reply = `📌 **${cat.n}** (${secLabel}) — Jan–${MONTHS[tMo]} ${tYr} (YTD)\n\nTotal: **${fC(ytdTotal)}**`;
+          if (lim != null) {
+            const remaining = lim - ytdTotal;
+            if (remaining < 0) reply += `\n⚠️ Over limit by **${fC(Math.abs(remaining))}** — Cap: ${fC(lim)}`;
+            else reply += `\nLimit: ${fC(lim)} (${fC(remaining)} remaining)`;
+          }
+          if (ytdTotal === 0) reply += `\n\nNothing logged yet for ${tYr}.`;
+          return { text: reply };
+        }
+        const val = parseFloat(getMD(data, tYr, tMo)?.[cat.sec]?.[cat.k] || 0);
+        let reply = `📌 **${cat.n}** (${secLabel}) — ${moLabel}\n\nCurrent: **${fC(val)}**`;
+        if (lim != null && val > 0) reply += `\nLimit: ${fC(lim)} (${Math.round((val/lim)*100)}% used)`;
+        if (val === 0) reply += `\n\nNothing logged yet for ${moLabel}.`;
+        return { text: reply };
+      }
+    }
+
+    return { text: _pickRandom(_chatFallbacks(cats, spouseEx)) };
+  }
+
+  function handleSendText(text) {
+    if (!text.trim()) return;
+    setInput("");
+    const result = processAndSend(text.trim());
+    onSetMessages(prev => [
+      ...(prev || []),
+      { role: "user", text: text.trim(), ts: Date.now() },
+      { role: "ai",   text: result.text,  ts: Date.now() + 1 },
+    ]);
+    if (result.action) result.action();
+  }
+
+  const contextChips =
+    pendingSlot?.type === "port_ticker"       ? ["AAPL", "KILO", "RELIANCE", "NIFTY50"] :
+    pendingSlot?.type === "port_shares"       ? ["10 shares at 50", "25 shares at 200", "100 shares at 15"] :
+    pendingSlot?.type === "port_market"       ? ["Canada", "India", "US", "Other"] :
+    pendingSlot?.type === "cat_name"          ? ["Side Hustle", "Gym", "Loan", "Freelance"] :
+    pendingSlot?.type === "cat_sec"           ? ["Earn", "Spend", "Invest"] :
+    pendingSlot?.type === "disambig"          ? ["Mine", "Spouse", "Cancel"] :
+    pendingSlot?.type === "cat_delete_confirm"? ["Yes, delete", "No, keep it"] :
+    pendingSlot                               ? ["Replace it", "Add to it", "Cancel"] :
+    null;
+  const defaultStart = chipPage * CHIPS_PER_PAGE;
+  const defaultChips = shuffledChips.current.slice(defaultStart, defaultStart + CHIPS_PER_PAGE);
+  const hasMoreChips = !pendingSlot && (defaultStart + CHIPS_PER_PAGE) < shuffledChips.current.length;
+  const CHIPS = contextChips || defaultChips;
+
+  function renderText(text) {
+    return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
+      /^\*\*[^*]+\*\*$/.test(part) ? <strong key={i}>{part.slice(2, -2)}</strong> : part
+    );
+  }
+
+  const msgs = messages || [];
+
+  return (
+    <div style={{ display:"flex", flexDirection:"column", height:"100%" }}>
+      {/* Header */}
+      <div style={{ padding:"12px 16px 10px", borderBottom:"1px solid var(--aa-border)", flexShrink:0, display:"flex", alignItems:"center", gap:10 }}>
+        <div style={{ width:36, height:36, borderRadius:"50%", background:"linear-gradient(135deg,#00c878,#3b8bf0)", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
+          <ZyncBotIcon size={22} />
+        </div>
+        <div>
+          <div style={{ fontSize:13, fontWeight:700, color:"var(--aa-text)" }}>ZyncBot</div>
+          <div style={{ fontSize:10, color:"var(--aa-text3)" }}>Finance assistant</div>
+        </div>
+        <div style={{ marginLeft:"auto", fontSize:10, color:"var(--aa-text3)" }}>{MONTHS_FULL[mo]} {yr}</div>
+        {onClose && (
+          <button onClick={onClose} style={{ marginLeft:8, background:"none", border:"none", fontSize:20, color:"var(--aa-text3)", cursor:"pointer", padding:"0 4px", lineHeight:1, fontFamily:"inherit" }}>✕</button>
+        )}
+      </div>
+
+      {/* Messages */}
+      <div style={{ flex:1, overflowY:"auto", padding:"12px 14px 8px", display:"flex", flexDirection:"column", gap:8 }}>
+        {msgs.map((m, i) => (
+          <div key={i} style={{ display:"flex", justifyContent: m.role==="user" ? "flex-end" : "flex-start", alignItems:"flex-end", gap:7 }}>
+            {m.role === "ai" && (
+              <div style={{ width:26, height:26, borderRadius:"50%", background:"linear-gradient(135deg,#00c878,#3b8bf0)", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, marginBottom:2 }}>
+                <ZyncBotIcon size={16} />
+              </div>
+            )}
+            <div style={{
+              maxWidth:"78%", padding:"9px 13px",
+              borderRadius: m.role==="user" ? "16px 16px 3px 16px" : "3px 16px 16px 16px",
+              background:   m.role==="user" ? "var(--aa-acc-earn)" : "var(--aa-card)",
+              color:        m.role==="user" ? "#000" : "var(--aa-text)",
+              fontSize:13, lineHeight:1.65, whiteSpace:"pre-wrap",
+              border: m.role==="ai" ? "1px solid var(--aa-border)" : "none",
+              wordBreak:"break-word",
+            }}>
+              {renderText(m.text)}
+            </div>
+          </div>
+        ))}
+        <div ref={bottomRef} />
+      </div>
+
+      {/* Quick chips */}
+      <div style={{ display:"flex", gap:6, padding:"6px 14px", overflowX:"auto", scrollbarWidth:"none", flexShrink:0 }}>
+        {CHIPS.map(chip => (
+          <button key={chip} onClick={() => handleSendText(chip)} style={{ whiteSpace:"nowrap", padding:"5px 11px", borderRadius:20, border:"1px solid var(--aa-border)", background:"var(--aa-card)", color:"var(--aa-text2)", fontSize:11, cursor:"pointer", fontFamily:"inherit", flexShrink:0 }}>
+            {chip}
+          </button>
+        ))}
+        {hasMoreChips && (
+          <button onClick={() => setChipPage(p => p + 1)} style={{ whiteSpace:"nowrap", padding:"5px 11px", borderRadius:20, border:"1px solid var(--aa-border2)", background:"none", color:"var(--aa-text4)", fontSize:11, cursor:"pointer", fontFamily:"inherit", flexShrink:0 }}>
+            More ›
+          </button>
+        )}
+        {!contextChips && chipPage > 0 && (
+          <button onClick={() => setChipPage(0)} style={{ whiteSpace:"nowrap", padding:"5px 11px", borderRadius:20, border:"1px solid var(--aa-border2)", background:"none", color:"var(--aa-text4)", fontSize:11, cursor:"pointer", fontFamily:"inherit", flexShrink:0 }}>
+            ‹
+          </button>
+        )}
+      </div>
+
+      {/* Input row */}
+      <div style={{ display:"flex", gap:8, padding:"8px 14px", paddingBottom:"calc(12px + env(safe-area-inset-bottom, 0px))", borderTop:"1px solid var(--aa-border)", flexShrink:0, alignItems:"center" }}>
+        <input
+          ref={inputRef}
+          type="text"
+          placeholder="Ask anything or add an entry…"
+          value={input}
+          onChange={e => setInput(e.target.value)}
+          onKeyDown={e => { if (e.key === "Enter" && input.trim()) handleSendText(input); }}
+          autoComplete="off" autoCapitalize="none" autoCorrect="off"
+          style={{ flex:1, padding:"10px 14px", borderRadius:22, border:"1px solid var(--aa-border2)", background:"var(--aa-input)", color:"var(--aa-text)", fontSize:13, fontFamily:"inherit", outline:"none" }}
+        />
+        <button
+          onClick={() => { if (input.trim()) handleSendText(input); }}
+          style={{ width:38, height:38, borderRadius:"50%", border:"none", cursor: input.trim() ? "pointer" : "default", display:"flex", alignItems:"center", justifyContent:"center", fontSize:16, flexShrink:0, transition:"background .15s", background: input.trim() ? "var(--aa-acc-earn)" : "var(--aa-border)" }}>
+          ↑
+        </button>
+      </div>
+    </div>
+  );
+}
+
 // ─── ROOT APP ─────────────────────────────────────────────────────────────────
 export default function App() {
   const [screen, setScreen] = useState("loading");
@@ -2353,6 +3621,8 @@ export default function App() {
   const [theme, setTheme] = useState(() => ls.get(THEME_K) || 'light');
   const [insight, setInsight] = useState(null);
   const [showUpdate, setShowUpdate] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatMessages, setChatMessages] = useState([]);
 
   // persist — all keyed per user so multiple users on the same device stay isolated
   useEffect(() => { if (user) ls.set(SK_USER(user), data); }, [data, user]);
@@ -2471,15 +3741,20 @@ export default function App() {
   // FX — fetch once per day, cache in localStorage
   useEffect(() => { fetchFX(); }, []); // eslint-disable-line
 
-  // Daily trend insights — check once per calendar day when app is open
+  // Daily trend insights — deliver as ZyncBot message once per calendar day
   useEffect(() => {
     if (screen !== "app") return;
     const today = new Date().toISOString().slice(0, 10);
     const seenKey = `aaFamIns_${today}`;
-    if (ls.get(seenKey)) return;                // already shown today
+    if (ls.get(seenKey)) return;
     const found = evaluateInsights(data, cats, yr, mo);
     if (found) {
-      setInsight(found);
+      const icons = { no_entries:"📝", same_income:"📊", cc_increase:"💳", no_invest:"📈" };
+      const icon  = icons[found.type] || "💡";
+      setChatMessages(prev => [
+        ...(prev || []),
+        { role:"ai", isInsight:true, text:`${icon} **Trend Insight**\n\n${found.msg}`, ts: Date.now() },
+      ]);
       ls.set(seenKey, true);
     }
   }, [screen]); // eslint-disable-line
@@ -2575,9 +3850,9 @@ export default function App() {
     if (isFirstLogin) setTimeout(() => showToast("Welcome! Set your own password in Settings → Security"), 600);
   }
 
-  function handleOnboardComplete(name, template, country) {
+  function handleOnboardComplete(name, template, country, spouseName) {
     const baseCur = COUNTRY_CURRENCIES[country] || "CAD";
-    setCfg(prev => ({ ...prev, displayName: name.trim() || prev?.displayName, baseCur }));
+    setCfg(prev => ({ ...prev, displayName: name.trim() || prev?.displayName, baseCur, spouseName: spouseName || "" }));
     setCats({ earn: template.earn, exp: template.exp, inv: template.inv });
     ls.set(`aaFamOnb_${user}`, true);
     Preferences.set({ key: LAST_EMAIL_KEY, value: user });
@@ -2707,6 +3982,11 @@ export default function App() {
       d[yr][mo][sec][k] = v;
       return d;
     });
+    showToast("Saved ✓");
+  }
+
+  function handleSetDataFor(targetYr, targetMo, sec, k, v) {
+    setData(prev => setMD(prev, targetYr, targetMo, sec, k, v));
     showToast("Saved ✓");
   }
 
@@ -2846,6 +4126,9 @@ export default function App() {
             lims={lims}
             onSetLim={handleSetLim}
             toast={showToast}
+            onSetYr={setYr}
+            onSetMo={setMo}
+            spouseName={cfg?.spouseName}
           /></>
         )}
         {tab === "yr"       && <><TipCard sec="yr" /><YearlyTab data={data} cats={cats} yr={yr} cadInr={cadInr} showInr={showInr} lims={lims} onSelectMonth={m => { setMo(m); setTab("home"); }} /></>}
@@ -2870,11 +4153,41 @@ export default function App() {
         ))}
       </div>
 
+      {/* ZYNCBOT FAB */}
+      {!chatOpen && (
+        <div
+          onClick={() => setChatOpen(true)}
+          style={{ position:"fixed", right:16, bottom:"calc(68px + env(safe-area-inset-bottom, 0px))", width:52, height:52, borderRadius:"50%", background:"linear-gradient(135deg,#00c878,#3b8bf0)", display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", zIndex:100, boxShadow:"0 4px 20px rgba(0,200,120,.4)", userSelect:"none" }}
+        >
+          <ZyncBotIcon size={30} />
+        </div>
+      )}
+
+      {/* ZYNCBOT CHAT MODAL */}
+      {chatOpen && (
+        <div style={{ position:"fixed", inset:0, zIndex:200, display:"flex", flexDirection:"column" }}>
+          <div onClick={() => setChatOpen(false)} style={{ flex:1, background:"rgba(0,0,0,.45)" }} />
+          <div style={{ height:"82vh", background:"var(--aa-bg)", borderRadius:"22px 22px 0 0", overflow:"hidden", display:"flex", flexDirection:"column", boxShadow:"0 -8px 40px rgba(0,0,0,.35)" }}>
+            <ChatTab
+              data={data} cats={cats} yr={yr} mo={mo}
+              onSetData={handleSetData}
+              onSetDataFor={handleSetDataFor}
+              cfg={cfg} user={user} lims={lims} onSetLim={handleSetLim}
+              onSetYr={setYr} onSetMo={setMo}
+              messages={chatMessages}
+              onSetMessages={setChatMessages}
+              onClose={() => setChatOpen(false)}
+              port={port} onSetPort={handleSetPort} cadInr={cadInr}
+              onAddCat={handleAddCat} onDeleteCat={handleDeleteCat}
+            />
+          </div>
+        </div>
+      )}
+
       {/* ADD CAT MODAL */}
       {addCatSec && <AddCatModal sec={addCatSec} onAdd={handleAddCat} onClose={() => setAddCatSec(null)} />}
 
-      {/* DAILY INSIGHT POPUP */}
-      <InsightPopup insight={insight} onDismiss={() => setInsight(null)} />
+      {/* Daily insights delivered via ZyncBot chat */}
 
       {/* UPDATE POPUP */}
       {showUpdate && <UpdatePopup onDismiss={() => { ls.set(UPDATE_SEEN_KEY, APP_VERSION); setShowUpdate(false); }} />}
