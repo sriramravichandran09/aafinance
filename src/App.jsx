@@ -16,7 +16,7 @@ const CATK_USER = (email) => `aaFamCats6_${email}`;
 const PK_USER   = (email) => `aaFamPort6_${email}`;
 const LIMK_USER = (email) => `aaFamLims6_${email}`;
 const CK_USER   = (email) => `aaFamCfg6_${email}`;
-const APP_VERSION = "2026.04.20.0407";
+const APP_VERSION = "2026.04.21.0048";
 
 const THEME_CSS = {
   dark: `:root{
@@ -252,9 +252,11 @@ function limType(k) {
 
 // Returns the effective limit for a category — year-specific override if set, else DCATS default
 function getEffectiveLim(cat, yr, mo, lims) {
-  if (cat.lim == null) return null;
   const { startYr } = rrspYearRange(yr, mo);
-  return lims?.[cat.k]?.[startYr] ?? cat.lim;
+  const stored = lims?.[cat.k]?.[startYr];
+  if (stored != null) return stored;
+  if (cat.lim == null) return null;
+  return cat.lim;
 }
 
 // ─── STYLES ──────────────────────────────────────────────────────────────────
@@ -1222,6 +1224,24 @@ function HomeTab({ data, cats, yr, mo, years, onSetYr, onSetMo, cadInr, portSum,
           ))}
         </div>
       </div>
+
+      {/* Smart Reminder Card — only on current month */}
+      {yr === NOW.getFullYear() && mo === NOW.getMonth() && (() => {
+        const rems = _getSmartReminders(data, cats, NOW.getFullYear(), NOW.getMonth());
+        if (!rems.length) return null;
+        return (
+          <div style={{ background:"var(--aa-card)", border:"1px solid rgba(255,165,0,.30)", borderRadius:14, padding:"12px 14px", marginBottom:10 }}>
+            <div style={{ fontSize:10, fontWeight:700, letterSpacing:1, textTransform:"uppercase", color:"#f59e0b", marginBottom:8 }}>📋 To Log This Month</div>
+            {rems.slice(0, 5).map(r => (
+              <div key={r.key} style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"4px 0", borderBottom:"1px solid var(--aa-line)" }}>
+                <div style={{ fontSize:13, color:"var(--aa-text2)", fontWeight:500 }}>{r.name}</div>
+                <div style={{ fontSize:12, color:"var(--aa-text3)" }}>~{fS(r.avg)}</div>
+              </div>
+            ))}
+            {rems.length > 5 && <div style={{ fontSize:11, color:"var(--aa-text4)", marginTop:6 }}>+{rems.length - 5} more — ask ZyncBot "what should I log?"</div>}
+          </div>
+        );
+      })()}
 
       {/* Trend chart */}
       <SLabel>6-Month Trend</SLabel>
@@ -2461,6 +2481,76 @@ function _chatFallbacks(cats, spouseEx) {
 
 function _pickRandom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 
+function _timeOfDay() {
+  const h = new Date().getHours();
+  if (h < 5 || h >= 22) return "night";
+  if (h < 12) return "morning";
+  if (h < 17) return "afternoon";
+  return "evening";
+}
+
+function _generateEntryReply({ verb, catName, amount, existing, newVal, newTot, secLabel, moLabel, tMo, mo, tYr, yr, earn, lim, contrib }) {
+  const big = amount >= 500;
+  const veryBig = amount >= 2000;
+  const tod = _timeOfDay();
+  const expSection = secLabel === "Expenses";
+  const budgetPct = earn > 0 && expSection ? Math.round((newTot / earn) * 100) : 0;
+  const budgetOver = earn > 0 && expSection && newTot > earn;
+  const budgetWarn = earn > 0 && expSection && !budgetOver && budgetPct >= 80;
+  const notCurMo = tMo !== mo || tYr !== yr;
+
+  let opening;
+  if (verb === "delete") {
+    opening = _pickRandom(["🗑 Cleared!", "🗑 Removed!", "🗑 Zeroed out!", "🗑 Done — wiped!"]);
+  } else if (verb === "subtract") {
+    opening = _pickRandom(["✂️ Trimmed down!", "✅ Reduced!", "📉 Adjusted down!", "✅ Subtracted!"]);
+  } else if (veryBig) {
+    opening = _pickRandom(["💸 Whoa, big one!", "😮 That's a hefty amount!", "💰 Large entry — logged!"]);
+  } else if (big) {
+    opening = _pickRandom(["✅ Noted — sizeable one!", "📝 Got it — significant amount.", "✅ Logged — that's a big one."]);
+  } else if (tod === "morning") {
+    opening = _pickRandom(["☀️ Morning entry saved!", "✅ Great start — logged!", "✅ Saved!"]);
+  } else if (tod === "evening") {
+    opening = _pickRandom(["🌙 Evening update saved!", "✅ Logged for the night!", "✅ Got it!"]);
+  } else {
+    opening = _pickRandom(["✅ Done!", "✅ Saved!", "✅ Logged!", "✅ Got it!"]);
+  }
+
+  let msg = `${opening} **${catName}**`;
+  if (verb === "delete") {
+    msg += existing > 0 ? ` cleared (was **${fC(existing)}**)` : " cleared";
+    if (notCurMo) msg += ` for **${moLabel}**`;
+  } else if (verb === "subtract") {
+    msg += ` − ${fC(amount)} → **${fC(newVal)}**`;
+    if (notCurMo) msg += ` for **${moLabel}**`;
+    msg += `\n\n${moLabel} ${secLabel}: **${fC(newTot)}**`;
+  } else if (verb === "replace") {
+    msg += ` → **${fC(newVal)}**`;
+    if (existing > 0) msg += `\n*${fC(existing)} → ${fC(newVal)}*`;
+    if (notCurMo) msg += ` for **${moLabel}**`;
+    msg += `\n\n${moLabel} ${secLabel}: **${fC(newTot)}**`;
+  } else {
+    msg += existing > 0 ? ` **+${fC(amount)}** → **${fC(newVal)}**` : ` → **${fC(newVal)}**`;
+    if (notCurMo) msg += ` for **${moLabel}**`;
+    msg += `\n\n${moLabel} ${secLabel}: **${fC(newTot)}**`;
+  }
+
+  if (budgetOver) {
+    msg += `\n\n🚨 **Budget alert!** Expenses at **${budgetPct}%** of income for ${moLabel} — over the edge!`;
+  } else if (budgetWarn) {
+    msg += `\n\n⚠️ Expenses at **${budgetPct}%** of income — getting close to the limit.`;
+  }
+
+  if (lim != null && verb !== "delete" && verb !== "subtract") {
+    const totalAfter = (contrib || 0) + newVal;
+    const remaining = lim - totalAfter;
+    if (remaining < 0) msg += `\n⚠️ **Over annual limit by ${fC(Math.abs(remaining))}!** Cap: ${fC(lim)}`;
+    else msg += `\nAnnual limit: ${fC(lim)} — **${fC(remaining)} remaining**`;
+  }
+
+  return msg;
+}
+
 function _shuffleSeeded(arr, seed) {
   const a = [...arr]; let s = seed;
   for (let i = a.length - 1; i > 0; i--) {
@@ -2489,6 +2579,8 @@ const _INTENT_KEYWORDS = [
   "show","check","rent","invest","contribute","deposit","withdraw","profit","return",
   "annual","monthly","yearly","year","trend","history","limit","room","available","cash",
   "tfsa","rrsp","fhsa","ppf","lic","mortgage","insurance","interest","previous","current",
+  "top","biggest","daily","weekly","combined","family","percent","percentage","compare",
+  "breakdown","health","performance","rate","burn","household","joint","highest","largest",
 ];
 function _normalizeIntent(lower) {
   return lower.split(/\s+/).map(w => {
@@ -2548,7 +2640,7 @@ function _extractMonthYear(lower, curYr, curMo) {
   if (/\bthis\s+month\b/.test(lower)) return { mo: curMo, yr: curYr };
   if (/\b(last year|previous year|prior year)\b/.test(lower)) return { mo: 11, yr: curYr - 1 };
   if (/\b(this year|current year)\b/.test(lower)) return { mo: curMo, yr: curYr };
-  if (/\blast\s+month\b/.test(lower)) {
+  if (/\b(last|previous|prior)\s+month\b/.test(lower)) {
     return curMo === 0 ? { mo: 11, yr: curYr - 1 } : { mo: curMo - 1, yr: curYr };
   }
   // 4-digit year like 2026
@@ -2779,6 +2871,121 @@ function _chatSection(sec, data, cats, yr, mo, isYear = false) {
   return msg;
 }
 
+function _topCats(sec, data, cats, yr, mo, n = 5, isYear = false) {
+  const items = (cats[sec] || []).map(c => {
+    let val = 0;
+    if (isYear) {
+      for (let m = 0; m <= mo; m++) val += parseFloat(getMD(data, yr, m)?.[sec]?.[c.k] || 0);
+    } else {
+      val = parseFloat(getMD(data, yr, mo)?.[sec]?.[c.k] || 0);
+    }
+    return { name: c.n, val };
+  }).filter(c => c.val > 0).sort((a, b) => b.val - a.val);
+  return items.slice(0, n);
+}
+
+function _chatCategoryTrend(cat, data, yr, mo) {
+  const months = [];
+  for (let i = 5; i >= 0; i--) {
+    let m = mo - i, y = yr;
+    if (m < 0) { m += 12; y -= 1; }
+    months.push({ m, y, label: MONTHS[m] + " '" + String(y).slice(-2) });
+  }
+  const values = months.map(({ m, y }) => parseFloat(getMD(data, y, m)?.[cat.sec]?.[cat.k] || 0));
+  if (!values.some(v => v > 0))
+    return `No data for **${cat.n}** in the past 6 months. Start logging to see trends! 📊`;
+  const maxVal = Math.max(...values);
+  let msg = `📈 **${cat.n} — 6-Month History**\n\n`;
+  months.forEach(({ label }, i) => {
+    const v = values[i];
+    const bars = maxVal > 0 && v > 0 ? "▇".repeat(Math.max(1, Math.round((v / maxVal) * 6))) : "";
+    msg += `**${label}**: ${v > 0 ? fC(v) : "—"}  ${bars}\n`;
+  });
+  const nonZero = values.filter(v => v > 0);
+  if (nonZero.length >= 2) {
+    const latest = values[5], prev = values[4];
+    if (latest > 0 && prev > 0) {
+      const pct = Math.round(((latest - prev) / prev) * 100);
+      if (pct > 10)       msg += `\n⚠️ Up **${pct}%** from last month.`;
+      else if (pct < -10) msg += `\n✅ Down **${Math.abs(pct)}%** from last month.`;
+      else                msg += `\n✅ Stable month-over-month.`;
+    }
+    const avg = Math.round(nonZero.reduce((s, v) => s + v, 0) / nonZero.length);
+    msg += `\n📊 6-month avg: **${fC(avg)}/month**`;
+  }
+  return msg;
+}
+
+function _chatBudgetHealth(data, cats, yr, mo, lims) {
+  const moLabel = MONTHS_FULL[mo] + " " + yr;
+  const earn = secSum(data, yr, mo, "earn");
+  const exp  = secSum(data, yr, mo, "exp");
+  const expPct = earn > 0 ? Math.round((exp / earn) * 100) : 0;
+  const over = [], near = [], ok = [];
+  ["earn","exp","inv"].forEach(sec => {
+    (cats[sec] || []).forEach(c => {
+      const lim = getEffectiveLim(c, yr, mo, lims);
+      if (lim == null) return;
+      const val = parseFloat(getMD(data, yr, mo)?.[sec]?.[c.k] || 0);
+      const pct = lim > 0 ? Math.round((val / lim) * 100) : 0;
+      if (pct >= 100)     over.push({ name: c.n, val, lim, pct });
+      else if (pct >= 80) near.push({ name: c.n, val, lim, pct });
+      else if (val > 0)   ok.push({ name: c.n, val, lim, pct });
+    });
+  });
+  let msg = `🏦 **Budget Health — ${moLabel}**\n\n`;
+  if (earn > 0) {
+    const status = expPct >= 100 ? "🚨 Over budget" : expPct >= 80 ? "⚠️ Getting close" : expPct >= 50 ? "📊 Moderate" : "✅ Healthy";
+    msg += `Overall: **${expPct}%** of income in expenses — ${status}\n`;
+  }
+  if (!over.length && !near.length && !ok.length) {
+    msg += `\nNo category limits set yet. Add limits in **Settings → Categories** to track budget health.`;
+    return msg.trim();
+  }
+  if (over.length) {
+    msg += `\n🚨 **Over limit:**\n`;
+    over.forEach(c => { msg += `• ${c.name}: ${fC(c.val)} / ${fC(c.lim)} (${c.pct}%)\n`; });
+  }
+  if (near.length) {
+    msg += `\n⚠️ **Near limit (≥80%):**\n`;
+    near.forEach(c => { msg += `• ${c.name}: ${fC(c.val)} / ${fC(c.lim)} (${c.pct}%) — **${fC(c.lim - c.val)} left**\n`; });
+  }
+  if (ok.length) {
+    msg += `\n✅ **On track:**\n`;
+    ok.forEach(c => { msg += `• ${c.name}: ${fC(c.val)} / ${fC(c.lim)} (${c.pct}%)\n`; });
+  }
+  return msg.trim();
+}
+
+function _getSmartReminders(data, cats, nowYr, nowMo) {
+  const reminders = [];
+  const allCats = [
+    ...(cats.earn||[]).map(c => ({...c, sec:"earn"})),
+    ...(cats.exp||[]).map(c => ({...c, sec:"exp"})),
+    ...(cats.inv||[]).map(c => ({...c, sec:"inv"})),
+  ];
+  const secLabel = { earn:"Income", exp:"Expense", inv:"Investment" };
+  allCats.forEach(c => {
+    let streak = 0;
+    const pastAmts = [];
+    for (let i = 1; i <= 3; i++) {
+      let m = nowMo - i, y = nowYr;
+      if (m < 0) { m += 12; y--; }
+      const v = parseFloat(getMD(data, y, m)?.[c.sec]?.[c.k] || 0);
+      if (v > 0) { streak++; pastAmts.push(v); }
+      else break;
+    }
+    if (streak >= 2) {
+      const curVal = parseFloat(getMD(data, nowYr, nowMo)?.[c.sec]?.[c.k] || 0);
+      if (curVal === 0) {
+        const avg = pastAmts.reduce((s, v) => s + v, 0) / pastAmts.length;
+        reminders.push({ name: c.n, sec: c.sec, secLabel: secLabel[c.sec], key: c.k, avg, streak });
+      }
+    }
+  });
+  return reminders;
+}
+
 function ZyncBotIcon({ size = 24 }) {
   // Z shape: top bar → diagonal → smile arc at bottom; two eye dots
   return (
@@ -2835,6 +3042,14 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
       ...acctChips,
       "Tell me a joke", "Motivate me", "Net worth", "Show savings",
       "How to use this app?", "What can you do?",
+      "Quarterly breakdown", "Q1 summary", "Budget health",
+      "Who earns more?", "Compare our income", "Daily spending",
+      "Investment allocation", "Where is my money invested?",
+      "Tax estimate", "How much money do I have?",
+      "Can I afford 500?", "Savings goal progress",
+      "Rolling 3-month average", "Total debt", "Debt to income ratio",
+      "Compare last 2 months", "Monthly average expenses",
+      "What should I log?", "Reminders", "Compare March vs April",
     ];
     shuffledChips.current = _shuffleSeeded(chipPool, seed);
   }
@@ -2857,9 +3072,14 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
 
   function processAndSend(text) {
     const lower = _normalizeIntent(text.toLowerCase().trim());
-    const { mo: tMo, yr: tYr } = _extractMonthYear(lower, yr, mo);
+    const nowYr = NOW.getFullYear();
+    const nowMo = NOW.getMonth();
+    const { mo: tMo, yr: tYr } = _extractMonthYear(lower, nowYr, nowMo);
     const moLabel = MONTHS_FULL[tMo] + " " + tYr;
+    const earn = secSum(data, tYr, tMo, "earn");
     const isYearQuery = /\b(year|years|yearly|annual|ytd|this year|last year|previous year|prior year|current year|20\d\d)\b/.test(lower);
+    const _hasPersonPrefix = (myEx && new RegExp(`\\b${myEx}\\b`).test(lower)) ||
+                             (spouseEx && new RegExp(`\\b${spouseEx}\\b`).test(lower));
 
     // ── Pending slot resolution
     if (pendingSlot) {
@@ -2939,9 +3159,9 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
       if (pendingSlot.type === "cat_sec") {
         const { catName } = pendingSlot;
         let sec;
-        if (/\b(earn|income|salary|revenue)\b/.test(lower))                           sec = "earn";
-        else if (/\b(spend|expense|exp|cost|payment|bill)\b/.test(lower))              sec = "exp";
-        else if (/\b(invest|saving|investment|rrsp|tfsa|portfolio|fund)\b/.test(lower)) sec = "inv";
+        if (/\b(earn|earns|earning|earnings|income|salary|revenue)\b/.test(lower))                                sec = "earn";
+        else if (/\b(spend|spending|expense|expenses|exp|cost|costs|payment|bill)\b/.test(lower))                 sec = "exp";
+        else if (/\b(invest|investing|investment|investments|saving|savings|rrsp|tfsa|portfolio|fund)\b/.test(lower)) sec = "inv";
         else return { text: `Which section?\n• **"earn"** — Income\n• **"spend"** — Expenses\n• **"invest"** — Investments` };
         setPendingSlot(null);
         const key = catName.toLowerCase().replace(/[^a-z0-9]/g, "_").slice(0, 18) + "_" + Date.now().toString(36).slice(-4);
@@ -2950,6 +3170,21 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
           text: `✅ Added **${catName}** to your **${secLabel}** categories!\n\nYou can now log entries for it from the tab or just tell me here.`,
           action: () => onAddCat && onAddCat(sec, { k: key, n: catName, i: "plus", lim: null }),
         };
+      }
+
+      // ── Category delete: name step (user replies with category name)
+      if (pendingSlot.type === "cat_delete_name") {
+        if (/\b(cancel|no|nevermind|never mind|skip)\b/.test(lower)) {
+          setPendingSlot(null);
+          return { text: `Okay, no category deleted.` };
+        }
+        const dnFound = lower.length >= 2 ? _scoredCategories(lower, cats)[0] : null;
+        if (!dnFound || dnFound._score < 1.5) {
+          return { text: `I couldn't find a category matching "**${text.trim()}**".\n\nTry a clearer name, or "cancel" to stop.` };
+        }
+        const dnSec = cats.earn?.some(c=>c.k===dnFound.k) ? "earn" : cats.inv?.some(c=>c.k===dnFound.k) ? "inv" : "exp";
+        setPendingSlot({ type: "cat_delete_confirm", cat: dnFound, sec: dnSec });
+        return { text: `Are you sure you want to delete **${dnFound.n}**?\n\nThis removes it from your categories (existing entries are kept in data).\n\nReply **"yes"** to confirm or **"no"** to cancel.` };
       }
 
       // ── Category delete: confirm step
@@ -3027,8 +3262,20 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
     }
 
     // ── Greeting
-    if (/^(hi|hello|hey|yo|sup|howdy|hiya|morning|evening|afternoon|wake\s+up)\b/.test(lower))
+    if (/^(hi|hello|hey|yo|sup|howdy|hiya|morning|evening|afternoon|noon|night|wake\s+up|greetings|namaste|bonjour|hola|ciao|ola|salut|konnichiwa|shalom)\b/.test(lower) ||
+        /^good\s+(morning|afternoon|evening|night|noon|day)\b/.test(lower) ||
+        /^(gn|g\.n\.|good\s*night)\b/.test(lower))
       return { text: _pickRandom(CHAT_GREETINGS) };
+
+    // ── Date / time queries
+    if (/\b(what.*day|today.*date|date.*today|what.*date|what.*today|what day|current date|today is|day today|what time|current time)\b/.test(lower) ||
+        /^(date|time|today|day)$/.test(lower)) {
+      const days = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+      const d = NOW;
+      const dayName = days[d.getDay()];
+      const dateStr = `${dayName}, ${MONTHS_FULL[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+      return { text: `📅 Today is **${dateStr}**` };
+    }
 
     // ── Portfolio: conversational stock adding
     if (/\b(portfolio|stock|share|holding|ticker)\b/.test(lower) && /\b(add|buy|log|record|track|invest)\b/.test(lower)) {
@@ -3052,6 +3299,48 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
       setPendingSlot({ type: "port_market", ticker, pos, avg });
       const priceStr = avg > 0 ? ` @ ${avg}` : "";
       return { text: `**${pos} shares** of **${ticker}**${priceStr}.\n\nIs this from **Canada (CAD/TSE)** or **India (INR/NSE)**?\n\nReply: "canada", "india", "us", or "other".` };
+    }
+
+    // ── Multi-month batch add: "add rent 2300 jan to april", "add rent jan - april 2300"
+    {
+      const _mN2 = ["january","february","march","april","may","june","july","august","september","october","november","december"];
+      const _mS2 = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+      const _allMPat2 = [..._mN2,..._mS2].join("|");
+      const _rangeRe = new RegExp(`\\b(${_allMPat2})\\b\\s*(?:to|through|thru|-|till|until)\\s*\\b(${_allMPat2})\\b`,"i");
+      const _rangeMatch = lower.match(_rangeRe);
+      if (_rangeMatch && /\b(add|log|record|set|put)\b/.test(lower) && /\d/.test(lower) && !/\b(category|cat)\b/.test(lower)) {
+        const _moIdx2 = (s) => {
+          const sl = s.toLowerCase();
+          const fi = _mN2.indexOf(sl);
+          if (fi >= 0) return fi;
+          return _mS2.indexOf(sl);
+        };
+        const m1 = _moIdx2(_rangeMatch[1]), m2 = _moIdx2(_rangeMatch[2]);
+        if (m1 >= 0 && m2 >= 0) {
+          const amt = _parseAmt(lower) || 0;
+          if (amt > 0) {
+            // Strip month range + amount words to get category hint
+            const _catHintRaw = lower
+              .replace(_rangeRe, " ")
+              .replace(/\b(add|log|record|set|put|in|to|for|this|year|month)\b/g, " ")
+              .replace(/\d[\d,.]*\s*(k|l|m|cr|lakh|lac|crore|thousand|million)?/gi, " ")
+              .replace(/\s+/g, " ").trim();
+            const _batchCat = _catHintRaw.length >= 2 ? _findCategoryForChat(_catHintRaw, cats) : null;
+            if (_batchCat) {
+              const startMo = Math.min(m1, m2), endMo = Math.max(m1, m2);
+              const moCount = endMo - startMo + 1;
+              const addedLabels = [];
+              for (let mi = startMo; mi <= endMo; mi++) {
+                const bYr = mi > nowMo ? nowYr - 1 : nowYr;
+                addedLabels.push(MONTHS[mi] + " " + bYr);
+                onSetDataFor(bYr, mi, _batchCat.sec, _batchCat.k, String(amt));
+              }
+              return { text: `✅ Added **${fC(amt)}** to **${_batchCat.n}** for ${moCount} months:\n${addedLabels.map(l => `• ${l}`).join("\n")}` };
+            }
+            return { text: `Got the range **${MONTHS[m1]}–${MONTHS[m2]}** and amount **${fC(amt)}**. Which category?\n\ne.g. "add rent ${Math.round(amt)} jan to ${MONTHS[m2]}"` };
+          }
+        }
+      }
     }
 
     // ── Add a new category
@@ -3080,18 +3369,30 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
     // ── Delete a category
     if (/\b(delete|remove|drop)\b/.test(lower) && /\b(category|cat)\b/.test(lower)) {
       const hint = lower.replace(/\b(delete|remove|drop|category|cat)\b/g, " ").replace(/\s+/g, " ").trim();
-      const allCats = [...(cats.earn||[]),...(cats.exp||[]),...(cats.inv||[])];
       const found = hint.length >= 2 ? _scoredCategories(hint, cats)[0] : null;
-      if (!found) {
-        return { text: `Which category would you like to delete? e.g. "delete category rent" or "remove category gym"\n\nType a category name.` };
+      if (!found || found._score < 1.5) {
+        setPendingSlot({ type: "cat_delete_name" });
+        return { text: `Which category would you like to delete?\n\ne.g. "rent", "gym", "car loan"\n\nType a category name.` };
       }
       const sec = cats.earn?.some(c=>c.k===found.k) ? "earn" : cats.inv?.some(c=>c.k===found.k) ? "inv" : "exp";
       setPendingSlot({ type: "cat_delete_confirm", cat: found, sec });
       return { text: `Are you sure you want to delete **${found.n}**?\n\nThis removes it from your categories (existing entries are kept in data).\n\nReply **"yes"** to confirm or **"no"** to cancel.` };
     }
 
+    // ── How-to guide: "how to add income", "how to add category", "how do I log expenses"
+    if (/\b(how\s+(to|do\s+i|can\s+i)|how\s+do\s+we)\b/.test(lower) && /\b(add|log|record|track|enter|set)\b/.test(lower)) {
+      const isCategory = /\b(category|cat|type|section)\b/.test(lower);
+      const isSec = /\b(income|earn|salary)\b/.test(lower) ? "earn" : /\b(invest|investment|saving)\b/.test(lower) ? "inv" : "exp";
+      if (isCategory) {
+        return { text: `➕ **How to add a category:**\n\n1. Say **"add category [name] in [section]"** — e.g. "add category Gym in expenses"\n2. Or just say **"add category"** and I'll guide you step by step\n3. Or go to **Settings → Categories** to manage them visually\n\nSections: **earn** (Income), **spend** (Expenses), **invest** (Investments)` };
+      }
+      const secLabel = isSec === "earn" ? "income" : isSec === "inv" ? "investments" : "expenses";
+      const example  = isSec === "earn" ? `"${salName} 5000"` : isSec === "inv" ? `"${invName} 500"` : `"${expName} 2300"`;
+      return { text: `📝 **How to log ${secLabel}:**\n\n• **Quick:** Just type the name + amount — ${example}\n• **Specific month:** "add ${expName} 2300 in March"\n• **Multi-month:** "add ${expName} 2300 jan to april"\n• **With action verb:** "add rent 2300" or "set rent 2300"\n• **Via tab:** Tap **${isSec === "earn" ? "Earn" : isSec === "inv" ? "Invest" : "Spend"}** tab → tap any category row\n\nTip: I understand typos, so "${expName.split(" ")[0].slice(0,-1)}t ${Math.round(Math.random()*1000+500)}" still works! 😊` };
+    }
+
     // ── App explanation / guidance
-    if (/\b(what.*app|what.*this|what.*zync|app.*do|how.*work|how.*use|benefit|feature|guide|explain|about this)\b/.test(lower) && !/\d/.test(lower)) {
+    if (/\b(what.*app|what.*this|what.*zync|app.*do|how.*work|how.*use|benefit|feature|guide|explain|about this|about my|my finances)\b/.test(lower) && !/\d/.test(lower)) {
       const allCatText = invCats.map(c => (c.n + " " + c.k).toLowerCase()).join(" ");
       const isCA = /tfsa|rrsp|fhsa/.test(allCatText);
       const isIN = /\bppf\b|\blic\b|\bnps\b|\bepf\b|\bulip\b/.test(allCatText);
@@ -3116,31 +3417,334 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
 
     // ── Help
     if (/\b(help|what can you|commands|how to use)\b/.test(lower))
-      return { text: `Here's what I can do:\n\n📝 **Add entries:**\n• "${salEx}" or "${expName} 2300"\n• "paid ${_eName(expCat2) || expName} 150" or "${invEx}"\n\n🔄 **Change values:**\n• "change ${expName} to 2360"\n• "set ${myEx} ${salName} to 5800"\n\n🗑 **Delete entries:**\n• "clear ${expName}" or "undo ${invName}"\n\n📊 **Query:**\n• "how much is ${_eName(expCat2) || expName}?"\n• "${invName} balance"\n\n📈 **Analysis:**\n• "how am I doing?" or "show expenses"\n• "spending trend" or "6 month overview"` };
+      return { text: `Here's what I can do:\n\n📝 **Add entries:**\n• "${salEx}" or "${expName} 2300"\n• "paid ${_eName(expCat2) || expName} 150" or "${invEx}"\n\n🔄 **Change values:**\n• "change ${expName} to 2360"\n• "set ${myEx} ${salName} to 5800"\n\n🗑 **Delete entries:**\n• "clear ${expName}" or "undo ${invName}"\n\n📊 **Query:**\n• "how much is ${_eName(expCat2) || expName}?"\n• "${expName} trend" or "top 3 expenses"\n• "what % goes to ${expName}?"\n\n📈 **Analysis:**\n• "how am I doing?" or "budget health"\n• "spending trend" or "6 month overview"\n• "daily spending" or "combined income"` };
 
-    // ── Summary / overview
-    if (/\b(how.*doing|status|report|summary|overview|snapshot|how.*financ|wealth|net worth|balance\s*check|money\s*check)\b/.test(lower) && !/\b(cash|tfsa|rrsp|fhsa)\b/.test(lower))
-      return { text: _chatSummary(data, cats, tYr, tMo, cfg) };
+    // ── Budget health check
+    if ((/\b(budget health|budget check|budget status|over budget|on budget|all limits|limit check|overspent|overspending|budget analysis|budget breakdown|budget overview|budget situation|budget looking|my budget|check.*budget|budget.*check|am i.*budget|are we.*budget|budget summary)\b/.test(lower) ||
+         /^budget$/.test(lower) || /^(show|check|my|our)\s+budget$/.test(lower)) &&
+        !/\b(set|update|change)\b/.test(lower))
+      return { text: _chatBudgetHealth(data, cats, tYr, tMo, lims) };
 
-    // ── Section + year queries — must come before trend handler (which also catches "previous")
-    if (isYearQuery) {
-      if (/\b(income|earn|earnings|salary|revenue)\b/.test(lower) && !/\b(add|log|record|set)\b/.test(lower))
-        return { text: _chatSection("earn", data, cats, tYr, tMo, true) };
-      if (/\b(expenses?|spend|spending|costs?)\b/.test(lower))
-        return { text: _chatSection("exp", data, cats, tYr, tMo, true) };
-      if (/\b(invest|investments?|savings?)\b/.test(lower) && !/\b(add|log|record|set|put|buy)\b/.test(lower))
-        return { text: _chatSection("inv", data, cats, tYr, tMo, true) };
+    // ── Smart reminders: "what should I log", "reminders", "what to add today"
+    if (/\b(what.*log|should i log|what.*add.*today|reminders?|remind me|to.*do.*list|pending.*entries?|missing.*entries?|what.*missing|not.*logged|haven.*logged)\b/.test(lower) &&
+        !/\b(add|set|record)\b/.test(lower)) {
+      const rems = _getSmartReminders(data, cats, nowYr, nowMo);
+      const curMonthLabel = MONTHS_FULL[nowMo] + " " + nowYr;
+      if (!rems.length) return { text: `✅ **All caught up for ${curMonthLabel}!**\n\nNo recurring entries seem to be missing. Great job staying on top of your finances! 🎉` };
+      let msg = `📋 **Pending for ${curMonthLabel}**\n\nBased on your past ${rems[0].streak} months, these look missing:\n\n`;
+      rems.slice(0, 8).forEach(r => {
+        msg += `• **${r.name}** (${r.secLabel}) — usually ~${fC(r.avg)}\n`;
+      });
+      msg += `\nTap or say the name + amount to log it. e.g. "${rems[0].name.split(" ")[0]} ${Math.round(rems[0].avg)}"`;
+      return { text: msg.trim() };
     }
 
-    // ── 6-month trend
-    if (/\b(trend|compar|vs|previous|history|6.?month|six.?month|over.?time|historical)\b/.test(lower) && !isYearQuery)
+    // ── Summary / overview — also catches "savings rate", "financial health"; yearly summary → YTD
+    if (/\b(how.*doing|status|report|summary|overview|snapshot|how.*financ|wealth|net worth|balance\s*check|money\s*check|savings?\s*rate|saving\s*rate|financial\s*health|financial\s*status|financial\s*summary|overall|big\s*picture)\b/.test(lower) &&
+        !/\b(cash|tfsa|rrsp|fhsa|ppf|lic|nps|epf|401k|pension)\b/.test(lower) &&
+        !/\b(6|six).?month\b/.test(lower) &&
+        !/\b(q[1-4]|quarter|quarterly)\b/.test(lower) &&
+        !/\b(income|earn|expenses?|spend|invest)\b/.test(lower)) {
+      if (isYearQuery) {
+        // "yearly summary" / "annual summary" → full YTD view
+        let yrEarn = 0, yrExp = 0, yrInv = 0;
+        for (let m = 0; m <= tMo; m++) { yrEarn += secSum(data, tYr, m, "earn"); yrExp += secSum(data, tYr, m, "exp"); yrInv += secSum(data, tYr, m, "inv"); }
+        const yrCash = yrEarn - yrExp - yrInv;
+        const savRate = yrEarn > 0 ? Math.round(((yrEarn - yrExp) / yrEarn) * 100) : 0;
+        const invRate = yrEarn > 0 ? Math.round((yrInv / yrEarn) * 100) : 0;
+        return { text: `📅 **Yearly Summary — Jan–${MONTHS[tMo]} ${tYr}**\n\n💰 Income:   ${fS(yrEarn)}\n🛒 Expenses: ${fS(yrExp)}\n📈 Invested: ${fS(yrInv)}\n💵 Net cash: ${fS(yrCash)}\n\n🎯 Savings rate: **${savRate}%**\n📦 Investment rate: **${invRate}%**` };
+      }
+      return { text: _chatSummary(data, cats, tYr, tMo, cfg) };
+    }
+
+    // ── Savings goal: "save 20k by December", "savings goal", "am I on track", "goal progress"
+    if (/\b(savings? goal|saving goal|set.*goal|goal.*of|goal progress|reach.*goal|save.*\d.*(by|before|until)|goal.*\d|savings? target|financial goal)\b/.test(lower) &&
+        !/\b(savings? rate|saving rate)\b/.test(lower) && !/\b(add|log|record|set\s+\w+\s+\d)\b/.test(lower)) {
+      const amtMatch = lower.match(/\b(\d[\d,]*(?:\.\d+)?)\s*(k|l|m|cr|lakh|lac|crore|thousand|million)?\b/i);
+      let goalAmt = 0;
+      if (amtMatch) {
+        const _b = parseFloat(amtMatch[1].replace(/,/g,"")), _s = (amtMatch[2]||"").toLowerCase();
+        goalAmt = _s==="k"||_s==="thousand"?_b*1000:_s==="l"||_s==="lakh"||_s==="lac"?_b*100000:_s==="m"||_s==="million"?_b*1000000:_s==="cr"||_s==="crore"?_b*10000000:_b;
+      }
+      const gEarn = secSum(data, tYr, tMo, "earn");
+      const gExp  = secSum(data, tYr, tMo, "exp");
+      const monthlySav = gEarn - gExp;
+      if (!goalAmt) {
+        const savRate = gEarn > 0 ? Math.round((monthlySav / gEarn) * 100) : 0;
+        return { text: `🎯 **Savings Tracker — ${moLabel}**\n\nMonthly savings: **${fS(monthlySav)}**\n📊 Savings rate: **${savRate}%**\n📅 Annualized: **${fS(monthlySav * 12)}**\n\nSet a goal: "save 50k by December" or "goal of 20000"` };
+      }
+      if (monthlySav <= 0) {
+        return { text: `🎯 **Goal: ${fS(goalAmt)}**\n\n⚠️ You're currently spending more than you earn. Build some savings first.\n\nEarning: ${fS(gEarn)} | Spending: ${fS(gExp)}` };
+      }
+      const monthsNeeded = Math.ceil(goalAmt / monthlySav);
+      const targetDate = new Date(tYr, tMo + monthsNeeded, 1);
+      const targetMo = targetDate.getMonth(), targetYr = targetDate.getFullYear();
+      const _mn = ["january","february","march","april","may","june","july","august","september","october","november","december"];
+      const _ms = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+      let deadlineMo = null;
+      for (let i = 0; i < 12; i++) { if (lower.includes(_mn[i]) || new RegExp("\\b"+_ms[i]+"\\b").test(lower)) { deadlineMo = i; break; } }
+      let msg = `🎯 **Savings Goal: ${fS(goalAmt)}**\n\n💰 Monthly savings: **${fS(monthlySav)}** (${fS(gEarn)} − ${fS(gExp)})\n📅 At this rate: **${monthsNeeded} months** → ${MONTHS_FULL[targetMo % 12]} ${targetYr}`;
+      if (deadlineMo != null) {
+        const deadlineYr = deadlineMo < tMo ? tYr + 1 : tYr;
+        const mLeft = (deadlineYr - tYr) * 12 + (deadlineMo - tMo);
+        const projected = monthlySav * mLeft;
+        const gap = goalAmt - projected;
+        msg += `\n\n🗓 By **${MONTHS_FULL[deadlineMo]} ${deadlineYr}** (${mLeft} months):\n  Projected: **${fS(projected)}**\n  `;
+        msg += gap <= 0 ? `✅ **On track!** (surplus ${fS(Math.abs(gap))})` : `⚠️ Short by **${fS(gap)}** — need **${fS(Math.ceil(gap/mLeft))}/month more**`;
+      }
+      return { text: msg };
+    }
+
+    // ── Quarterly breakdown: "Q1 expenses", "second quarter income", "quarterly summary"
+    if (/\b(q1|q2|q3|q4|first quarter|second quarter|third quarter|fourth quarter|quarterly breakdown|quarterly summary|quarterly report|quarterly income|quarterly expenses|quarterly invest|quarterly overview)\b/.test(lower)) {
+      const qMap = { q1:1, first:1, q2:2, second:2, q3:3, third:3, q4:4, fourth:4 };
+      const qMatch = lower.match(/\b(q1|q2|q3|q4|first|second|third|fourth)\b/);
+      const qNum = qMatch ? qMap[qMatch[1]] : null;
+      const qYr = isYearQuery && /\b(last year|previous year)\b/.test(lower) ? tYr - 1 : tYr;
+      if (qNum) {
+        const qStart = (qNum - 1) * 3;
+        const qMonths = [qStart, qStart+1, qStart+2];
+        const qLabels = qMonths.map(m => MONTHS[m]).join("–");
+        let qEarn = 0, qExp = 0, qInv = 0;
+        qMonths.forEach(m => { qEarn += secSum(data, qYr, m, "earn"); qExp += secSum(data, qYr, m, "exp"); qInv += secSum(data, qYr, m, "inv"); });
+        const qCash = qEarn - qExp - qInv;
+        const savRate = qEarn > 0 ? Math.round(((qEarn - qExp) / qEarn) * 100) : 0;
+        let msg = `📅 **Q${qNum} Summary — ${qLabels} ${qYr}**\n\n💰 Income:   ${fS(qEarn)}\n🛒 Expenses: ${fS(qExp)}\n📈 Invested: ${fS(qInv)}\n💵 Net cash: ${fS(qCash)}`;
+        if (qEarn > 0) msg += `\n\n🎯 Savings rate: **${savRate}%**`;
+        return { text: msg };
+      }
+      // All quarters
+      const quarters = [[0,1,2],[3,4,5],[6,7,8],[9,10,11]];
+      let msg = `📅 **Quarterly Breakdown — ${qYr}**\n\n`;
+      let hasAny = false;
+      quarters.forEach((months, qi) => {
+        const maxM = months[2];
+        if (qYr >= nowYr && maxM > nowMo) return;
+        let qEarn = 0, qExp = 0, qInv = 0;
+        months.forEach(m => { qEarn += secSum(data, qYr, m, "earn"); qExp += secSum(data, qYr, m, "exp"); qInv += secSum(data, qYr, m, "inv"); });
+        if (qEarn === 0 && qExp === 0 && qInv === 0) return;
+        hasAny = true;
+        const ql = months.map(m => MONTHS[m]).join("–");
+        const savR = qEarn > 0 ? Math.round(((qEarn - qExp) / qEarn) * 100) : 0;
+        msg += `**Q${qi+1}** (${ql}): in ${fS(qEarn)}, out ${fS(qExp)}, inv ${fS(qInv)} — ${savR}% saved\n`;
+      });
+      if (!hasAny) msg += `No data yet for ${qYr}.`;
+      return { text: msg.trim() };
+    }
+
+    // ── Combined / family income: "combined income", "family income", "both salaries", "how much do we earn together"
+    if (/\b(combined|family income|household income|joint income|both.*salary|all.*salary|total family|earn together|income together|both.*earn|all.*earn|our.*salary|our.*income|total.*income|how much.*earn|what.*we.*earn|what.*our.*income)\b/.test(lower) &&
+        !/\b(add|log|record|set)\b/.test(lower) && !/\b(compare|comparison|vs|who)\b/.test(lower)) {
+      const md = getMD(data, tYr, tMo);
+      const earnItems = (cats.earn || [])
+        .map(c => ({ name: c.n, val: parseFloat(md?.earn?.[c.k] || 0) }))
+        .filter(c => c.val > 0).sort((a, b) => b.val - a.val);
+      if (!earnItems.length) return { text: `No income logged for ${moLabel} yet.` };
+      const exp = secSum(data, tYr, tMo, "exp");
+      const inv = secSum(data, tYr, tMo, "inv");
+      const cash = earn - exp - inv;
+      let msg = `💰 **Family Income — ${moLabel}**\n\nTotal: **${fS(earn)}**\n\n`;
+      earnItems.forEach(c => {
+        const pct = earn > 0 ? Math.round((c.val / earn) * 100) : 0;
+        msg += `• **${c.name}**: ${fC(c.val)} (${pct}%)\n`;
+      });
+      msg += `\n💸 After expenses & investments: **${fS(cash)}** remaining`;
+      return { text: msg.trim() };
+    }
+
+    // ── Person income comparison: "who earns more", "my salary vs spouse", "compare our income"
+    if ((/\b(who earns more|who makes more|whose salary is higher|whose income is more|whose salary|whose income)\b/.test(lower) ||
+         (/\b(salary|income|earn)\b/.test(lower) && /\bvs\b/.test(lower) && /\b(spouse|wife|husband|partner|my|our)\b/.test(lower)) ||
+         (/\b(compare|comparison)\b/.test(lower) && /\b(salary|income|earnings?)\b/.test(lower) && /\b(spouse|wife|husband|partner|both|our)\b/.test(lower)) ||
+         (/\b(compare|comparison)\b/.test(lower) && /\b(our|both)\b/.test(lower) && /\b(income|salary|earn)\b/.test(lower))) &&
+        !/\b(add|log|record|set)\b/.test(lower)) {
+      if (!spouseName) return { text: `I don't have a spouse configured. Add one in **Settings → Personal Info**.` };
+      const pmd = getMD(data, tYr, tMo);
+      let myEarn = 0, spEarn = 0, sharedEarn = 0;
+      (cats.earn || []).forEach(c => {
+        const v = parseFloat(pmd?.earn?.[c.k] || 0);
+        if (spouseEx && c.k.toLowerCase().startsWith(spouseEx)) spEarn += v;
+        else if (myEx && c.k.toLowerCase().startsWith(myEx)) myEarn += v;
+        else sharedEarn += v;
+      });
+      const pTotal = myEarn + spEarn + sharedEarn;
+      const myPct  = pTotal > 0 ? Math.round((myEarn / pTotal) * 100) : 0;
+      const spPct  = pTotal > 0 ? Math.round((spEarn / pTotal) * 100) : 0;
+      const leader = myEarn >= spEarn ? displayName : spouseName;
+      let msg = `💰 **Income Comparison — ${moLabel}**\n\n`;
+      msg += `👤 **${displayName}**: ${fS(myEarn)} (${myPct}%)\n`;
+      msg += `👤 **${spouseName}**: ${fS(spEarn)} (${spPct}%)\n`;
+      if (sharedEarn > 0) msg += `📦 **Shared/Other**: ${fS(sharedEarn)} (${100 - myPct - spPct}%)\n`;
+      msg += `\nCombined: **${fS(pTotal)}**\n`;
+      if (myEarn === 0 && spEarn === 0) msg += `\n⚠️ No person-specific income logged for ${moLabel} yet.`;
+      else msg += myEarn === spEarn ? `\n📊 Equal contribution!` : `\n📊 **${leader}** earns more this month.`;
+      return { text: msg };
+    }
+
+    // ── Top N categories: "top 3 expenses", "biggest expenses", "where is my money going"
+    if ((/\b(top|biggest|highest|most expensive|most costly|largest|heavy spending|heavy expense)\b/.test(lower) ||
+         /\bwhere.*\b(money|budget|income|salary|funds)\b/.test(lower) ||
+         /\bwhat.*\b(eating|eats|draining|drains|taking|takes|take|taken|costing|costs)\b/.test(lower) ||
+         /\b(spending most|costing most|draining most)\b/.test(lower)) &&
+        !/\b(add|log|record|set)\b/.test(lower) && !/\d{3,}/.test(lower)) {
+      const nMatch = lower.match(/\b([2-9]|10)\b/);
+      const n = nMatch ? parseInt(nMatch[1]) : 5;
+      const sec = /\b(income|earn|salary|revenue)\b/.test(lower) ? "earn" :
+                  /\b(invest|saving|investment)\b/.test(lower) ? "inv" : "exp";
+      const secLabel = { earn:"Income", exp:"Expenses", inv:"Investments" }[sec];
+      const emojis   = { earn:"💰", exp:"🛒", inv:"📈" }[sec];
+      const top = _topCats(sec, data, cats, tYr, tMo, n, isYearQuery);
+      let total = secSum(data, tYr, tMo, sec);
+      if (isYearQuery) { total = 0; for (let m = 0; m <= tMo; m++) total += secSum(data, tYr, m, sec); }
+      const periodLabel = isYearQuery ? `Jan–${MONTHS[tMo]} ${tYr} YTD` : moLabel;
+      if (!top.length) return { text: `No ${secLabel.toLowerCase()} logged for ${periodLabel} yet.` };
+      let msg = `${emojis} **Top ${top.length} ${secLabel} — ${periodLabel}**\n\nTotal: **${fS(total)}**\n\n`;
+      top.forEach((c, i) => {
+        const pct = total > 0 ? Math.round((c.val / total) * 100) : 0;
+        msg += `${i + 1}. **${c.name}**: ${fC(c.val)} (${pct}%)\n`;
+      });
+      return { text: msg.trim() };
+    }
+
+    // ── Daily spending rate: "daily spending", "per day expenses", "burn rate"
+    if (/\b(daily|per day|each day|day rate|burn rate|weekly spending|weekly rate)\b/.test(lower) &&
+        !/\b(add|log|record|set)\b/.test(lower)) {
+      const exp = secSum(data, tYr, tMo, "exp");
+      const daysInMonth = new Date(tYr, tMo + 1, 0).getDate();
+      const isCurrentMonth = tYr === nowYr && tMo === nowMo;
+      const daysElapsed = isCurrentMonth ? new Date().getDate() : daysInMonth;
+      const dailyRate = daysElapsed > 0 ? exp / daysElapsed : 0;
+      const weeklyRate = dailyRate * 7;
+      const projectedMonth = dailyRate * daysInMonth;
+      let msg = `📊 **Spending Rate — ${moLabel}**\n\n`;
+      msg += `💸 Daily avg: **${fC(dailyRate)}/day**\n`;
+      msg += `📅 Weekly avg: **${fC(weeklyRate)}/week**\n`;
+      if (isCurrentMonth && daysElapsed < daysInMonth) {
+        msg += `📈 Projected month-end: **${fC(projectedMonth)}**`;
+        if (earn > 0) {
+          const projPct = Math.round((projectedMonth / earn) * 100);
+          msg += ` — ${projPct >= 100 ? "🚨 Will exceed income!" : projPct >= 80 ? "⚠️ High" : "✅ On track"} (${projPct}% of income)`;
+        }
+      }
+      return { text: msg.trim() };
+    }
+
+    // ── Rolling / monthly average: "3-month average expenses", "rolling average", "monthly average rent"
+    if (/\b(rolling average|rolling avg|monthly average|average per month|avg.*per month|month.*average|average.*month|3.?month avg|6.?month avg)\b/.test(lower) &&
+        !/\b(add|log|record|set)\b/.test(lower)) {
+      const nMatch = lower.match(/\b([2-9]|10|11|12)\b/);
+      const ravgN = nMatch ? parseInt(nMatch[1]) : 3;
+      const ravgSec = /\b(income|earn|salary|revenue)\b/.test(lower) ? "earn" : /\b(invest|investment|saving)\b/.test(lower) ? "inv" : "exp";
+      const ravgLabel = { earn:"Income", exp:"Expenses", inv:"Investments" }[ravgSec];
+      // Check for specific category (e.g. "6 month average rent")
+      const RAVG_STOP = /\b(rolling|average|avg|monthly|per|month|3|6|12|income|earn|salary|revenue|invest|investment|saving|expense|expenses?)\b/g;
+      const ravgHint = lower.replace(RAVG_STOP, " ").replace(/[?!.]/g, "").replace(/\s+/g, " ").trim();
+      const ravgCat = ravgHint.length >= 2 ? _findCategoryForChat(ravgHint, cats) : null;
+      const ravgMonths = [];
+      for (let i = ravgN - 1; i >= 0; i--) {
+        let m = tMo - i, y = tYr;
+        if (m < 0) { m += 12; y--; }
+        ravgMonths.push({ m, y, label: MONTHS[m] + " '" + String(y).slice(-2) });
+      }
+      const ravgVals = ravgCat
+        ? ravgMonths.map(({ m, y }) => parseFloat(getMD(data, y, m)?.[ravgCat.sec]?.[ravgCat.k] || 0))
+        : ravgMonths.map(({ m, y }) => secSum(data, y, m, ravgSec));
+      const ravgTotal = ravgVals.reduce((s, v) => s + v, 0);
+      const ravgAvg = ravgTotal / ravgN;
+      const ravgNonZero = ravgVals.filter(v => v > 0);
+      const ravgTitle = ravgCat ? ravgCat.n : ravgLabel;
+      let msg = `📊 **${ravgN}-Month Rolling Average — ${ravgTitle}**\n\n`;
+      ravgMonths.forEach(({ label }, i) => { msg += `**${label}**: ${ravgVals[i] > 0 ? fC(ravgVals[i]) : "—"}\n`; });
+      msg += `\n📈 Average: **${fC(ravgAvg)}/month**`;
+      if (ravgNonZero.length < ravgN) msg += ` (${ravgN - ravgNonZero.length} month(s) with no data)`;
+      return { text: msg.trim() };
+    }
+
+    // ── Section queries — year, named-month, and last-month-specific
+    const isNamedMonthQuery = /\b(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec)\b/.test(lower);
+    const isMonthSpecific = isYearQuery || isNamedMonthQuery || /\b(last|previous|prior)\s+month\b/.test(lower);
+    if (/\b(income|earn|earnings|salary|revenue)\b/.test(lower) && !/\b(add|log|record|set)\b/.test(lower) && isMonthSpecific && !_hasPersonPrefix)
+      return { text: _chatSection("earn", data, cats, tYr, tMo, isYearQuery) };
+    if (/\b(expenses?|spend|spending|costs?)\b/.test(lower) && isMonthSpecific && !_hasPersonPrefix)
+      return { text: _chatSection("exp", data, cats, tYr, tMo, isYearQuery) };
+    if (/\b(invest|investments?|savings?)\b/.test(lower) && !/\b(add|log|record|set|put|buy)\b/.test(lower) && isMonthSpecific && !_hasPersonPrefix)
+      return { text: _chatSection("inv", data, cats, tYr, tMo, isYearQuery) };
+
+    // ── Category-specific trend: "rent trend", "how has grocery changed", "electricity history"
+    if (/\b(trend|over time|history|changed|increasing|decreasing|going up|going down|month.?by.?month)\b/.test(lower) &&
+        !/\b(6.?month|six.?month)\b/.test(lower) && !isYearQuery &&
+        !/\b(income|earn|earnings|salary|expenses?|spend|invest|investments?)\b/.test(lower)) {
+      const CTREND_STOP = /\b(trend|over|time|history|changed|changing|increasing|decreasing|getting|going|up|down|compare|monthly|month|by|show|me|my|our|the|for|how|has|is|are|been|was|this|last|year|check|tell|about|what|its|a|an|track|tracking)\b/g;
+      const ctHint = lower.replace(CTREND_STOP, " ").replace(/[?!.,]/g, "").replace(/\s+/g, " ").trim();
+      if (ctHint.length >= 2) {
+        const cat = _findCategoryForChat(ctHint, cats);
+        if (cat && cat._score >= 2.5) return { text: _chatCategoryTrend(cat, data, tYr, tMo) };
+      }
+    }
+
+    // ── Asset / investment allocation: "investment breakdown", "asset allocation", "where is my money invested"
+    if (/\b(asset.?allocation|investment.?allocation|investment.?breakdown|invest.?breakdown|where.*invested|how.*invested|portfolio.?allocation|what.*invested|allocation.?view|invest.*split|where.*money.*invest)\b/.test(lower) &&
+        !/\b(add|log|record|set)\b/.test(lower)) {
+      const aTotal = isYearQuery
+        ? (() => { let t = 0; for (let m = 0; m <= tMo; m++) t += secSum(data, tYr, m, "inv"); return t; })()
+        : secSum(data, tYr, tMo, "inv");
+      const aPeriod = isYearQuery ? `Jan–${MONTHS[tMo]} ${tYr} (YTD)` : moLabel;
+      if (!aTotal) return { text: `No investments logged for ${aPeriod} yet.\n\nTry: "add RRSP 500" or "add stocks 1000"` };
+      const aItems = (cats.inv || []).map(c => {
+        let v = 0;
+        if (isYearQuery) { for (let m = 0; m <= tMo; m++) v += parseFloat(getMD(data, tYr, m)?.inv?.[c.k] || 0); }
+        else { v = parseFloat(getMD(data, tYr, tMo)?.inv?.[c.k] || 0); }
+        return { name: c.n, val: v };
+      }).filter(c => c.val > 0).sort((a, b) => b.val - a.val);
+      let msg = `📈 **Investment Allocation — ${aPeriod}**\n\nTotal: **${fS(aTotal)}**\n\n`;
+      aItems.forEach(c => {
+        const pct = Math.round((c.val / aTotal) * 100);
+        const bars = "▇".repeat(Math.max(1, Math.round(pct / 10)));
+        msg += `• **${c.name}**: ${fC(c.val)} (${pct}%) ${bars}\n`;
+      });
+      return { text: msg.trim() };
+    }
+
+    // ── Month-vs-month comparison: "compare January vs March", "Jan vs Apr", "compare last 2 months"
+    {
+      const _mN = ["january","february","march","april","may","june","july","august","september","october","november","december"];
+      const _mS = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+      const allMPat = [..._mN,..._mS].join("|");
+      const mvmRe = new RegExp(`\\b(${allMPat})\\b.*\\b(vs\\.?|versus|compared? to|and)\\b.*\\b(${allMPat})\\b`,"i");
+      const mvmMatch = mvmRe.test(lower) ||
+        /\b(month.?vs.?month|compare.*months?|months?.*comparison|month.*to.*month|compare.*last.*\d.*months?|last.*\d.*months?.*compar)\b/.test(lower);
+      if (mvmMatch) {
+        const foundMos = [];
+        for (let i = 0; i < 12; i++) { if (lower.includes(_mN[i]) || new RegExp("\\b"+_mS[i]+"\\b").test(lower)) foundMos.push(i); }
+        const m1 = foundMos[0] ?? (tMo === 0 ? 11 : tMo - 1);
+        const m2 = foundMos[1] ?? tMo;
+        const y1 = m1 > tMo ? tYr - 1 : tYr;
+        const y2 = tYr;
+        const e1 = secSum(data,y1,m1,"earn"), e2 = secSum(data,y2,m2,"earn");
+        const x1 = secSum(data,y1,m1,"exp"),  x2 = secSum(data,y2,m2,"exp");
+        const v1 = secSum(data,y1,m1,"inv"),  v2 = secSum(data,y2,m2,"inv");
+        const c1 = e1-x1-v1, c2 = e2-x2-v2;
+        const diffStr = (a, b) => { if (!b) return ""; const p = Math.round(((a-b)/b)*100); return p>0?` ↑${p}%`:p<0?` ↓${Math.abs(p)}%`:" (=)"; };
+        let msg = `📊 **Month Comparison**\n**${MONTHS_FULL[m1]} ${y1}** → **${MONTHS_FULL[m2]} ${y2}**\n\n`;
+        msg += `💰 Income:   ${fS(e1)} → ${fS(e2)}${diffStr(e2,e1)}\n`;
+        msg += `🛒 Expenses: ${fS(x1)} → ${fS(x2)}${diffStr(x2,x1)}\n`;
+        msg += `📈 Invested: ${fS(v1)} → ${fS(v2)}${diffStr(v2,v1)}\n`;
+        msg += `💵 Net cash: ${fS(c1)} → ${fS(c2)}${diffStr(c2,c1)}`;
+        return { text: msg };
+      }
+    }
+
+    // ── 6-month trend — allow "spending trend" / "income trend" through when "trend" is explicit
+    if (/\b(trend|compar|vs|previous|history|6.?month|six.?month|over.?time|historical)\b/.test(lower) && !isYearQuery &&
+        (!/\b(income|earn|earnings|salary|expenses?|spend|invest|investments?)\b/.test(lower) ||
+         /\btrend\b/.test(lower)))
       return { text: _chatTrend(data, cats, tYr, tMo) };
 
     // ── Limit / room queries
     if (/\b(room|limit|remaining|space|capacity|headroom|how close|maxed|how much more|can i add|can i invest)\b/.test(lower) &&
-        /\b(rrsp|tfsa|fhsa)\b/.test(lower) &&
+        /\b(rrsp|tfsa|fhsa|resp|401k|isa|sipp|ppf|nps|epf)\b/.test(lower) &&
         !/\b(set|update|change)\b/.test(lower)) {
-      const accountType = lower.includes("rrsp") ? "rrsp" : lower.includes("tfsa") ? "tfsa" : "fhsa";
+      const accountType = lower.includes("rrsp") ? "rrsp" : lower.includes("fhsa") ? "fhsa" : lower.includes("resp") ? "resp" : lower.includes("401k") ? "401k" : lower.includes("isa") ? "isa" : lower.includes("sipp") ? "sipp" : lower.includes("ppf") ? "ppf" : lower.includes("nps") ? "nps" : lower.includes("epf") ? "epf" : "tfsa";
       // Detect person name from query words — match against first word of known category keys
       const catKeyPrefixes = [...new Set([...(cats.earn||[]),...(cats.exp||[]),...(cats.inv||[])].map(c => c.k.split("_")[0]).filter(p => p.length > 1))];
       const personMatch = catKeyPrefixes.find(p => lower.includes(p)) || null;
@@ -3167,11 +3771,17 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
       return { text: `I couldn't find a ${accountType.toUpperCase()} account${person ? " for " + person : ""}. Check your categories in Settings.` };
     }
 
-    // ── Account balance shorthand: "TFSA balance", "RRSP balance", "TFSA this year", "TFSA 2026"
-    if (/\b(rrsp|tfsa|fhsa|ppf|lic)\b/.test(lower) && (/\b(balance|value|total|amount|current|how much|year|annual|ytd|yearly)\b/.test(lower) || isYearQuery)) {
-      const accountType = lower.includes("rrsp") ? "rrsp" : lower.includes("fhsa") ? "fhsa" : lower.includes("ppf") ? "ppf" : lower.includes("lic") ? "lic" : "tfsa";
+    // ── Account balance shorthand: "TFSA", "TFSA balance", "show TFSA", "saru RRSP", "saru TFSA this year"
+    if (/\b(rrsp|tfsa|fhsa|ppf|lic|nps|epf|401k|pension|resp|529|ssy|isa|sipp|ulip|elss|roth|hsa)\b/.test(lower) &&
+        !/\b(add|log|record|set|invest|pay|reduce|change|update)\b/.test(lower) && !/\d/.test(lower)) {
+      const accountType = lower.includes("rrsp") ? "rrsp" : lower.includes("fhsa") ? "fhsa" : lower.includes("ppf") ? "ppf" : lower.includes("lic") ? "lic" : lower.includes("nps") ? "nps" : lower.includes("epf") ? "epf" : lower.includes("401k") ? "401k" : lower.includes("pension") ? "pension" : lower.includes("resp") ? "resp" : lower.includes("529") ? "529" : lower.includes("ssy") ? "ssy" : lower.includes("sipp") ? "sipp" : lower.includes("isa") ? "isa" : lower.includes("ulip") ? "ulip" : lower.includes("elss") ? "elss" : lower.includes("roth") ? "roth" : lower.includes("hsa") ? "hsa" : "tfsa";
       const allSecs = [...(cats.earn||[]), ...(cats.exp||[]), ...(cats.inv||[])];
-      const matches = allSecs.filter(c => c.k.toLowerCase().includes(accountType));
+      // Person detection: fuzzy word match to handle typos like "sary" → "saru"
+      const catKeyPrefixes = [...new Set(allSecs.map(c => c.k.split("_")[0]).filter(p => p.length > 2))];
+      const personMatch = catKeyPrefixes.find(p =>
+        lower.split(/\s+/).some(w => w.length >= 3 && _fuzzyScore(w, p) >= 0.80)
+      ) || null;
+      const matches = allSecs.filter(c => c.k.toLowerCase().includes(accountType) && (!personMatch || c.k.toLowerCase().startsWith(personMatch)));
       if (matches.length) {
         const periodLabel = isYearQuery ? `Jan–${MONTHS[tMo]} ${tYr} (YTD)` : moLabel;
         let reply = `📌 **${accountType.toUpperCase()} ${isYearQuery ? "YTD Total" : "Balance"}** — ${periodLabel}\n\n`;
@@ -3203,6 +3813,120 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
           }
         });
         return { text: reply.trim() };
+      }
+      return { text: `I couldn't find a **${accountType.toUpperCase()}** account${personMatch ? ` for ${personMatch}` : ""}. Check your categories in **Settings → Categories**.` };
+    }
+
+    // ── Query portfolio holding by name: "what is the blr plot worth" / "how much is AAPL"
+    if (port && port.length > 0 && /\b(worth|value of|price of)\b/.test(lower)) {
+      const PSTOP = /\b(what|is|are|worth|value|price|of|how|much|the|my|our|current|now|check|tell|me|show)\b/g;
+      const pHint = lower.replace(PSTOP, " ").replace(/[?!.]/g, "").replace(/\s+/g, " ").trim();
+      if (pHint.length >= 2 && !/\b(expense|income|invest|rent|salary|earn|tfsa|rrsp|fhsa)\b/.test(pHint)) {
+        let bestMatch = null, bestScore = 0.7;
+        for (const h of port) {
+          const hWords = h.name.toLowerCase().split(/[\s\-_.]+/);
+          const qWords = pHint.split(/\s+/);
+          let score = 0;
+          qWords.forEach(qw => { hWords.forEach(hw => { score = Math.max(score, _fuzzyScore(qw, hw)); }); });
+          if (score > bestScore) { bestScore = score; bestMatch = h; }
+        }
+        if (bestMatch) {
+          const pl = bestMatch.profit || 0;
+          const pSign = pl >= 0 ? "+" : "";
+          const nativeSym = { INR:"₹", USD:"$", GBP:"£", CAD:"CA$" }[bestMatch.cur] || "";
+          const priceStr = bestMatch.price || bestMatch.avg ? `${nativeSym}${(bestMatch.price || bestMatch.avg).toLocaleString()}` : "n/a";
+          const nativeVal = bestMatch.pos > 0 && bestMatch.price ? bestMatch.pos * bestMatch.price : null;
+          let valStr = fC(bestMatch.mvCAD || 0);
+          if (nativeVal && bestMatch.cur && bestMatch.cur !== "CAD") valStr += ` (${nativeSym}${nativeVal.toLocaleString()})`;
+          let reply = `📈 **${bestMatch.name}**\n\nValue: **${valStr}**\nP&L: **${pSign}${fC(pl)}** (${pSign}${(bestMatch.pct || 0).toFixed(1)}%)`;
+          if (bestMatch.pos) reply += `\n${bestMatch.pos} shares @ ${priceStr}`;
+          return { text: reply };
+        }
+      }
+    }
+
+    // ── Debt / loan summary: "total debt", "loan balance", "debt to income ratio", "how much do I owe"
+    if (/\b(total debt|debt total|all loans|debt to income|dti ratio|how much.*owe|what.*owe|credit card.*(balance|total)|outstanding debt|debt summary|my debt|our debt|loan balance|loan summary|total loans)\b/.test(lower) &&
+        !/\b(add|log|record|set)\b/.test(lower)) {
+      const debtCats = (cats.exp || []).filter(c => /loan|debt|credit|card|mortgage|emi|borrow|repay|finance|payment|hire|lease/i.test(c.n + " " + c.k));
+      if (!debtCats.length) return { text: `No loan or debt categories found.\n\nTo track debt, add categories like "Car Loan", "Credit Card", or "Mortgage" under Expenses.\n\nTry: "add category car loan in expenses"` };
+      const dmd = getMD(data, tYr, tMo);
+      let dTotal = 0;
+      let msg = `💳 **Debt Payments — ${moLabel}**\n\n`;
+      debtCats.forEach(c => {
+        const v = parseFloat(dmd?.exp?.[c.k] || 0);
+        dTotal += v;
+        msg += `• **${c.n}**: ${v > 0 ? fC(v) : "—"}\n`;
+      });
+      msg += `\nTotal debt payments: **${fS(dTotal)}**`;
+      if (earn > 0 && dTotal > 0) {
+        const dti = Math.round((dTotal / earn) * 100);
+        msg += `\n📊 Debt-to-income ratio: **${dti}%**`;
+        msg += dti > 40 ? ` ⚠️ High — advisors suggest keeping DTI under 36%` : dti > 20 ? ` — moderate` : ` ✅ Healthy`;
+      }
+      return { text: msg.trim() };
+    }
+
+    // ── General category limit query: "how much room in daycare" / "what's the limit on rent"
+    if (/\b(room|limit|remaining|headroom|how close|how much more|can i spend more)\b/.test(lower) && !/\b(rrsp|tfsa|fhsa)\b/.test(lower) && !/\b(set|update|change)\b/.test(lower)) {
+      const LSTOP = /\b(room|limit|remaining|headroom|left|in|on|for|my|our|the|is|are|what|how|much|close|can|i|more|spend|still)\b/g;
+      const limHint = lower.replace(LSTOP, " ").replace(/[?!.]/g, "").replace(/\s+/g, " ").trim();
+      if (limHint.length >= 2) {
+        const cat = _findCategoryForChat(limHint, cats);
+        if (cat) {
+          const lim = getEffectiveLim(cat, tYr, tMo, lims);
+          const val = parseFloat(getMD(data, tYr, tMo)?.[cat.sec]?.[cat.k] || 0);
+          if (lim != null) {
+            const room = Math.max(0, lim - val);
+            const pct = lim > 0 ? Math.round((val / lim) * 100) : 0;
+            const status = pct >= 100 ? "🚨 Over limit!" : pct >= 80 ? "⚠️ Almost there" : "✅ On track";
+            return { text: `📊 **${cat.n}** limit — ${moLabel}\n\nSpent: **${fC(val)}** / ${fC(lim)} (${pct}%)\nRoom left: **${fC(room)}**\n\n${status}` };
+          }
+          return { text: `**${cat.n}** has no limit set. Current value: **${fC(val)}**\n\nSet one in Settings → Categories.` };
+        }
+      }
+    }
+
+    // ── Multi-category sum: "rent + groceries total", "food and transport combined"
+    if (!/\b(add|log|record|set)\b/.test(lower) && !/\d/.test(lower)) {
+      const mcAndMatch = lower.match(/([\w][\w\s]{1,18}?)\s*(?:\+|&)\s*([\w][\w\s]{1,18})/) ||
+        lower.match(/([\w][\w\s]{1,18}?)\s+(?:and|plus|with)\s+([\w][\w\s]{1,18})\s+(?:total|combined|together|sum)/);
+      if (mcAndMatch) {
+        const _mcStrip = (s) => s.trim().replace(/\b(total|combined|together|sum|and|plus)\b/gi, "").replace(/\s+/g, " ").trim();
+        const h1 = _mcStrip(mcAndMatch[1]), h2 = _mcStrip(mcAndMatch[2]);
+        const mc1 = h1.length >= 2 ? _findCategoryForChat(h1, cats) : null;
+        const mc2 = h2.length >= 2 ? _findCategoryForChat(h2, cats) : null;
+        if (mc1 && mc2 && mc1.k !== mc2.k && mc1._score >= 2 && mc2._score >= 2) {
+          const v1 = parseFloat(getMD(data, tYr, tMo)?.[mc1.sec]?.[mc1.k] || 0);
+          const v2 = parseFloat(getMD(data, tYr, tMo)?.[mc2.sec]?.[mc2.k] || 0);
+          const combined = v1 + v2;
+          let msg = `📊 **Combined — ${moLabel}**\n\n• **${mc1.n}**: ${fC(v1)}\n• **${mc2.n}**: ${fC(v2)}\n\n= **${fS(combined)}**`;
+          if (earn > 0 && combined > 0) msg += `\n\n📊 **${Math.round((combined / earn) * 100)}%** of income (${fS(earn)})`;
+          return { text: msg };
+        }
+      }
+    }
+
+    // ── Percentage / ratio query: "what % goes to rent", "rent as percentage of income", "rent as fraction of salary"
+    if ((/\bpercent(?:age)?\b/.test(lower) || lower.includes("%") || /\b(fraction|ratio|proportion|share)\b/.test(lower)) &&
+        !/\b(add|log|record|set)\b/.test(lower) && !/\d{3,}/.test(lower) &&
+        !/\b(invest(?:ed|ment)?\s+vs|vs\s+invest|spend(?:ing)?\s+vs|vs\s+spend|income\s+vs|vs\s+income|savings?\s+vs|vs\s+savings?)\b/.test(lower)) {
+      const PCT_STOP = /\b(what|percent|percentage|fraction|ratio|proportion|share|of|income|earnings|salary|wages|goes|is|the|my|our|for|how|much|does|a|an|as|takes|take|represent|represents|out)\b/g;
+      const pHint = lower.replace(PCT_STOP, " ").replace(/[%?!.,]/g, " ").replace(/\s+/g, " ").trim();
+      if (pHint.length >= 2) {
+        const cat = _findCategoryForChat(pHint, cats);
+        if (cat) {
+          const val = parseFloat(getMD(data, tYr, tMo)?.[cat.sec]?.[cat.k] || 0);
+          if (val === 0) return { text: `**${cat.n}** has no entry for ${moLabel}.` };
+          const secTot = secSum(data, tYr, tMo, cat.sec);
+          const secLabel = { earn:"Income", exp:"Expenses", inv:"Investments" }[cat.sec];
+          const incPct = earn > 0 ? Math.round((val / earn) * 100) : null;
+          const secPct = secTot > 0 ? Math.round((val / secTot) * 100) : null;
+          let reply = `📊 **${cat.n}** breakdown — ${moLabel}\n\nAmount: **${fC(val)}**`;
+          if (incPct != null) reply += `\n💰 **${incPct}%** of total income (${fS(earn)})`;
+          if (secPct != null && cat.sec !== "earn") reply += `\n🛒 **${secPct}%** of ${secLabel.toLowerCase()} (${fC(secTot)})`;
+          return { text: reply };
+        }
       }
     }
 
@@ -3243,9 +3967,9 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
 
     // ── Section-level show queries with no number (or year-only query)
     const noAmt = !/\d/.test(lower) || isYearQuery;
-    if (/\b(expenses?|spend|spending|costs?)\b/.test(lower) && noAmt)
+    if (/\b(expenses?|spend|spending|costs?)\b/.test(lower) && noAmt && !_hasPersonPrefix)
       return { text: _chatSection("exp", data, cats, tYr, tMo, isYearQuery) };
-    if (/\b(income|earn|earnings|revenue|salary)\b/.test(lower) && noAmt && !/\b(add|log|record|set)\b/.test(lower))
+    if (/\b(income|earn|earnings|revenue|salary)\b/.test(lower) && noAmt && !/\b(add|log|record|set)\b/.test(lower) && !_hasPersonPrefix)
       return { text: _chatSection("earn", data, cats, tYr, tMo, isYearQuery) };
     if (/\bportfolio\b/.test(lower) && !/\d/.test(lower) && !/\b(add|log|record|set|put|buy)\b/.test(lower)) {
       if (!port || port.length === 0) return { text: `📈 Your portfolio is empty.\n\nSay "add portfolio" to start tracking stocks!` };
@@ -3277,10 +4001,42 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
       return { text: `📅 **Year to Date — Jan–${MONTHS[tMo]} ${tYr}**\n\n💰 Income:   ${fS(yrEarn)}\n🛒 Expenses: ${fS(yrExp)}\n📈 Invested: ${fS(yrInv)}\n💵 Net cash: ${fS(yrCash)}\n\n🎯 Savings rate: **${savRate}%**` };
     }
 
+    // ── Tax estimate: "rough tax", "how much tax", "tax this year", "estimate my income tax"
+    if (/\b(tax estimate|estimate.*tax|how much.*tax|rough tax|income tax estimate|tax.*this year|annual tax|tax.*year|owe.*tax|tax.*owe)\b/.test(lower) &&
+        !/\b(add|log|record|set)\b/.test(lower)) {
+      let taxIncome = 0;
+      if (isYearQuery) {
+        for (let m = 0; m <= tMo; m++) taxIncome += secSum(data, tYr, m, "earn");
+        if (tMo < 11) taxIncome = (taxIncome / (tMo + 1)) * 12;
+      } else { taxIncome = earn * 12; }
+      if (!taxIncome) return { text: `No income data to estimate tax. Log your income first.` };
+      const allCatText = [...(cats.earn||[]),...(cats.exp||[]),...(cats.inv||[])].map(c=>(c.n+" "+c.k).toLowerCase()).join(" ");
+      const isCA = /tfsa|rrsp|fhsa/.test(allCatText), isIN = /\bppf\b|\blic\b|\bnps\b|\bepf\b/.test(allCatText), isUS = /401k|roth|\bira\b/.test(allCatText);
+      let taxAmt = 0, regionNote = "";
+      if (isIN) {
+        if (taxIncome<=300000) taxAmt=0; else if (taxIncome<=600000) taxAmt=(taxIncome-300000)*.05;
+        else if (taxIncome<=900000) taxAmt=15000+(taxIncome-600000)*.10; else if (taxIncome<=1200000) taxAmt=45000+(taxIncome-900000)*.15;
+        else if (taxIncome<=1500000) taxAmt=90000+(taxIncome-1200000)*.20; else taxAmt=150000+(taxIncome-1500000)*.30;
+        taxAmt=taxAmt*1.04; regionNote=`India (New Tax Regime + 4% cess)`;
+      } else if (isCA) {
+        if (taxIncome<=55867) taxAmt=taxIncome*.15; else if (taxIncome<=111733) taxAmt=8380+(taxIncome-55867)*.205;
+        else if (taxIncome<=154906) taxAmt=19879+(taxIncome-111733)*.26; else if (taxIncome<=220000) taxAmt=31105+(taxIncome-154906)*.29;
+        else taxAmt=50099+(taxIncome-220000)*.33; regionNote=`Canada Federal (+ provincial applies)`;
+      } else if (isUS) {
+        if (taxIncome<=11600) taxAmt=taxIncome*.10; else if (taxIncome<=47150) taxAmt=1160+(taxIncome-11600)*.12;
+        else if (taxIncome<=100525) taxAmt=5426+(taxIncome-47150)*.22; else if (taxIncome<=191950) taxAmt=17169+(taxIncome-100525)*.24;
+        else taxAmt=39110+(taxIncome-191950)*.32; regionNote=`US Federal (single filer, 2024 brackets)`;
+      } else { taxAmt=taxIncome*.20; regionNote=`Generic ~20% estimate (configure region for accuracy)`; }
+      const effRate = Math.round((taxAmt/taxIncome)*100);
+      return { text: `📑 **Tax Estimate — ${tYr}**\n\nEstimated annual income: **${fS(taxIncome)}**\nEstimated tax: **${fS(taxAmt)}** (${effRate}% effective)\nMonthly equivalent: **${fS(taxAmt/12)}/month**\n\n📍 ${regionNote}\n\n⚠️ Rough estimate only — consult a tax advisor for accuracy.` };
+    }
+
     // ── Cash / net balance query
     const isCashBalanceQuery =
       (/\bcash\b/.test(lower) && /\b(balance|left|available|on hand|in hand|remaining|how much)\b/.test(lower)) ||
-      (isYearQuery && /\bbalance\b/.test(lower) && !/\b(rrsp|tfsa|fhsa|ppf|lic)\b/.test(lower));
+      /\b(money left|funds left|funds available|what'?s? left|net left|left over|leftover|how much left|how much remaining|remaining balance|remaining budget|how much do i have left|what do i have left|how much money do i have|how much have i got|what do i have right now)\b/.test(lower) ||
+      (/\bhow much\b/.test(lower) && /\b(money|cash|funds)\b/.test(lower) && !/\b(earn|income|salary|expenses?|spend|invest|rent|tfsa|rrsp|fhsa|ppf|lic|nps|epf|401k|pension|resp|isa)\b/.test(lower)) ||
+      (isYearQuery && /\bbalance\b/.test(lower) && !/\b(rrsp|tfsa|fhsa|ppf|lic|nps|epf|401k|pension|resp|isa)\b/.test(lower));
     if (isCashBalanceQuery) {
       if (isYearQuery) {
         let yrEarn = 0, yrExp = 0, yrInv = 0;
@@ -3301,8 +4057,11 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
       if (amt > 0) {
         const accountType = lower.includes("rrsp") ? "rrsp" : lower.includes("fhsa") ? "fhsa" : lower.includes("tfsa") ? "tfsa" : null;
         const allSecs = [...(cats.earn||[]), ...(cats.exp||[]), ...(cats.inv||[])];
-        const catKeyPrefixes = [...new Set(allSecs.map(c => c.k.split("_")[0]).filter(p => p.length > 1))];
-        const personMatch = catKeyPrefixes.find(p => lower.includes(p)) || null;
+        const catKeyPrefixes = [...new Set(allSecs.map(c => c.k.split("_")[0]).filter(p => p.length > 2))];
+        // Fuzzy person matching to handle typos like "sary" → "saru"
+        const personMatch = catKeyPrefixes.find(p =>
+          lower.split(/\s+/).some(w => w.length >= 3 && _fuzzyScore(w, p) >= 0.80)
+        ) || null;
         const candidates = accountType
           ? allSecs.filter(c => c.k.includes(accountType) && (!personMatch || c.k.startsWith(personMatch)))
           : null;
@@ -3317,9 +4076,32 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
       }
     }
 
-    // ── Parse entry / delete intent (substitute wife/husband → spouse name first)
+    // ── Affordability check: "can I afford X?", "can we afford X?", "do I have room for X?"
+    if (/\b(can i afford|can we afford|do i have room for|enough for|can i buy|can we buy|afford a|afford the|is there enough for)\b/.test(lower) &&
+        !/\b(add|log|record|set)\b/.test(lower)) {
+      const afAmt = _parseAmt(lower) || 0;
+      const afEarn = secSum(data, tYr, tMo, "earn");
+      const afExp  = secSum(data, tYr, tMo, "exp");
+      const afInv  = secSum(data, tYr, tMo, "inv");
+      const afCash = afEarn - afExp - afInv;
+      if (!afEarn) return { text: `No income logged for ${moLabel} yet — I can't check affordability without knowing your income.` };
+      if (afAmt > 0) {
+        const afterBuy = afCash - afAmt;
+        const canAfford = afCash >= afAmt;
+        let msg = `💰 **Can you afford it? — ${moLabel}**\n\nCash available: **${fS(afCash)}**\nCost: **${fS(afAmt)}**\nAfter purchase: **${fS(afterBuy)}**\n\n`;
+        if (canAfford) {
+          msg += afterBuy < afEarn * 0.1 ? `⚠️ **Technically yes** — but it leaves you with very little buffer (${Math.round((afterBuy/afEarn)*100)}% of income).` : `✅ **Yes, you can afford it!**`;
+        } else {
+          msg += `⚠️ **Tight** — you'd be **${fS(Math.abs(afterBuy))}** short this month.`;
+        }
+        return { text: msg };
+      }
+      return { text: `💰 **Cash position — ${moLabel}**\n\nIncome: ${fS(afEarn)}\n− Expenses: ${fS(afExp)}\n− Invested: ${fS(afInv)}\n= **${fS(afCash)}** available\n\nTell me the amount: "can I afford 500?"` };
+    }
+
+    // ── Parse entry / delete intent (substitute spouse references → spouse name first)
     const intentLower = spouseEx
-      ? lower.replace(/\b(my\s+)?(wife|husband|better\s+half)\b/gi, spouseEx).replace(/\bmy\s+spouse\b/gi, spouseEx).replace(/\bmy\s+partner\b/gi, spouseEx)
+      ? lower.replace(/\b(my\s+)?(wife|husband|better\s+half|spouse)\b/gi, spouseEx).replace(/\bmy\s+partner\b/gi, spouseEx)
       : lower;
     const entry = _parseEntryIntent(intentLower);
     if (entry) {
@@ -3352,8 +4134,10 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
         if (catMatch) {
           const existing = parseFloat(getMD(data, tYr, tMo)?.[catMatch.sec]?.[catMatch.k] || 0);
           if (existing === 0) return { text: `**${catMatch.n}** already has no entry for ${moLabel}.` };
+          const secLabel = { earn:"Income", exp:"Expenses", inv:"Investments" }[catMatch.sec];
+          const newTot = secSum(data, tYr, tMo, catMatch.sec) - existing;
           return {
-            text: `🗑 Cleared **${catMatch.n}** (was **${fC(existing)}**) for ${moLabel}.`,
+            text: _generateEntryReply({ verb:"delete", catName:catMatch.n, amount:0, existing, newVal:0, newTot, secLabel, moLabel, tMo, mo, tYr, yr, earn }),
             action: () => onSetDataFor(tYr, tMo, catMatch.sec, catMatch.k, "0"),
           };
         }
@@ -3367,10 +4151,7 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
         if (existing === 0) return { text: `**${catMatch.n}** has no entry for ${moLabel} to reduce.` };
         const newVal = Math.max(0, Math.round((existing - entry.amount) * 100) / 100);
         const newTot = secSum(data, tYr, tMo, catMatch.sec) - existing + newVal;
-        let reply = `✅ Reduced **${catMatch.n}** by **${fC(entry.amount)}**`;
-        if (tMo !== mo || tYr !== yr) reply += ` for **${moLabel}**`;
-        reply += `.\n${fC(existing)} → **${fC(newVal)}**\n\n${moLabel} ${secLabel}: **${fC(newTot)}**`;
-        return { text: reply, action: () => onSetDataFor(tYr, tMo, catMatch.sec, catMatch.k, String(newVal)) };
+        return { text: _generateEntryReply({ verb:"subtract", catName:catMatch.n, amount:entry.amount, existing, newVal, newTot, secLabel, moLabel, tMo, mo, tYr, yr, earn }), action: () => onSetDataFor(tYr, tMo, catMatch.sec, catMatch.k, String(newVal)) };
       }
       if (entry.isSubtract) return { text: `I couldn't find that category to reduce. Try "reduce 500 from rent" or "minus 500 credit card".` };
 
@@ -3382,40 +4163,18 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
         // Explicit replace (change/update/set/is/was)
         if (entry.isReplace === true) {
           const newTot = secSum(data, tYr, tMo, catMatch.sec) - existing + entry.amount;
-          let reply = `✅ Set **${catMatch.n}** to **${fC(entry.amount)}**`;
-          if (tMo !== mo || tYr !== yr) reply += ` for **${moLabel}**`;
-          reply += `.\n`;
-          if (existing > 0) reply += `Previous: ${fC(existing)} → Now: **${fC(entry.amount)}**\n`;
-          reply += `\n${moLabel} ${secLabel}: **${fC(newTot)}**`;
           const lim = getEffectiveLim(catMatch, tYr, tMo, lims);
-          if (lim != null) {
-            const contrib = rrspContributed(data, tYr, tMo, catMatch.sec, catMatch.k);
-            const totalAfter = contrib + entry.amount;
-            const remaining = lim - totalAfter;
-            if (remaining < 0) reply += `\n⚠️ **Over annual limit by ${fC(Math.abs(remaining))}!** Cap: ${fC(lim)}`;
-            else reply += `\nAnnual limit: ${fC(lim)} — **${fC(remaining)} remaining**`;
-          }
-          return { text: reply, action: () => onSetDataFor(tYr, tMo, catMatch.sec, catMatch.k, String(entry.amount)) };
+          const contrib = lim != null ? rrspContributed(data, tYr, tMo, catMatch.sec, catMatch.k) : null;
+          return { text: _generateEntryReply({ verb:"replace", catName:catMatch.n, amount:entry.amount, existing, newVal:entry.amount, newTot, secLabel, moLabel, tMo, mo, tYr, yr, earn, lim, contrib }), action: () => onSetDataFor(tYr, tMo, catMatch.sec, catMatch.k, String(entry.amount)) };
         }
 
         // Explicit add (add/log/got/received…)
         if (entry.isReplace === false || existing === 0) {
           const newVal = Math.round((existing + entry.amount) * 100) / 100;
           const newTot = secSum(data, tYr, tMo, catMatch.sec) + entry.amount;
-          let reply = `✅ Added **${fC(entry.amount)}** to **${catMatch.n}**`;
-          if (tMo !== mo || tYr !== yr) reply += ` for **${moLabel}**`;
-          reply += `.\n`;
-          if (existing > 0) reply += `${fC(existing)} → **${fC(newVal)}**\n`;
-          reply += `\n${moLabel} ${secLabel}: **${fC(newTot)}**`;
           const lim = getEffectiveLim(catMatch, tYr, tMo, lims);
-          if (lim != null) {
-            const contrib = rrspContributed(data, tYr, tMo, catMatch.sec, catMatch.k);
-            const totalAfter = contrib + newVal;
-            const remaining = lim - totalAfter;
-            if (remaining < 0) reply += `\n⚠️ **Over annual limit by ${fC(Math.abs(remaining))}!** Cap: ${fC(lim)}`;
-            else reply += `\nAnnual limit: ${fC(lim)} — **${fC(remaining)} remaining**`;
-          }
-          return { text: reply, action: () => onSetDataFor(tYr, tMo, catMatch.sec, catMatch.k, String(newVal)) };
+          const contrib = lim != null ? rrspContributed(data, tYr, tMo, catMatch.sec, catMatch.k) : null;
+          return { text: _generateEntryReply({ verb:"add", catName:catMatch.n, amount:entry.amount, existing, newVal, newTot, secLabel, moLabel, tMo, mo, tYr, yr, earn, lim, contrib }), action: () => onSetDataFor(tYr, tMo, catMatch.sec, catMatch.k, String(newVal)) };
         }
 
         // Ambiguous — existing value present, ask user
@@ -3441,8 +4200,9 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
     const smartHint = lower.replace(SMART_STRIP," ").replace(/\b20\d\d\b/g," ").replace(/[?!.,]/g,"").replace(/\s+/g," ").trim();
     if (smartHint.length >= 2 && (!/\d/.test(smartHint) || isYearQuery)) {
       const hWords = smartHint.split(/\s+/);
-      // Balance / cash intent
-      if (hWords.some(w => _fuzzyScore(w, "balance") >= 0.82 || _fuzzyScore(w, "cash") >= 0.85)) {
+      // Balance / cash intent — skip if query contains an account type (handled above)
+      const _hasAccountType = /\b(rrsp|tfsa|fhsa|ppf|lic|nps|epf|401k|pension|resp|isa)\b/.test(lower);
+      if (!_hasAccountType && hWords.some(w => _fuzzyScore(w, "balance") >= 0.82 || _fuzzyScore(w, "cash") >= 0.85)) {
         const earn = secSum(data, tYr, tMo, "earn");
         const exp  = secSum(data, tYr, tMo, "exp");
         const inv  = secSum(data, tYr, tMo, "inv");
@@ -3466,8 +4226,21 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
           return { text: reply };
         }
         const val = parseFloat(getMD(data, tYr, tMo)?.[cat.sec]?.[cat.k] || 0);
+        const prevMoIdx = tMo === 0 ? 11 : tMo - 1;
+        const prevYrIdx = tMo === 0 ? tYr - 1 : tYr;
+        const prevVal = parseFloat(getMD(data, prevYrIdx, prevMoIdx)?.[cat.sec]?.[cat.k] || 0);
         let reply = `📌 **${cat.n}** (${secLabel}) — ${moLabel}\n\nCurrent: **${fC(val)}**`;
-        if (lim != null && val > 0) reply += `\nLimit: ${fC(lim)} (${Math.round((val/lim)*100)}% used)`;
+        if (val > 0 && prevVal > 0) {
+          const chgPct = Math.round(((val - prevVal) / prevVal) * 100);
+          if (chgPct > 5)       reply += ` ↑${chgPct}% vs last month`;
+          else if (chgPct < -5) reply += ` ↓${Math.abs(chgPct)}% vs last month`;
+          else                  reply += ` (stable vs last month)`;
+        } else if (val > 0 && prevVal === 0) {
+          reply += ` (new this month)`;
+        }
+        if (cat.sec === "exp" && earn > 0 && val > 0)
+          reply += `\n💰 **${Math.round((val / earn) * 100)}%** of income`;
+        if (lim != null && val > 0) reply += `\nLimit: ${fC(lim)} — **${fC(Math.max(0, lim - val))} left** (${Math.round((val / lim) * 100)}% used)`;
         if (val === 0) reply += `\n\nNothing logged yet for ${moLabel}.`;
         return { text: reply };
       }
