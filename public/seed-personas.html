@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ZyncFin · Dev Seed (fictional personas)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg:#07080f; --card:#141414; --border:rgba(255,255,255,.10); --border2:rgba(255,255,255,.18);
+    --text:#fff; --text2:rgba(255,255,255,.78); --text3:rgba(255,255,255,.50);
+    --green:#00c878; --blue:#3b8bf0; --red:#e05068; --amber:#ffb84d;
+  }
+  * { box-sizing:border-box; }
+  body { font-family:'Inter',system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); margin:0; padding:32px 24px; line-height:1.5; }
+  .wrap { max-width:920px; margin:0 auto; }
+  h1 { font-size:24px; font-weight:800; letter-spacing:-.5px; margin:0 0 6px; }
+  .sub { color:var(--text3); font-size:13px; margin-bottom:8px; }
+  .warn { background:rgba(255,184,77,.08); border:1px solid rgba(255,184,77,.28); border-radius:10px; padding:12px 14px; font-size:13px; color:var(--amber); margin:14px 0 22px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(280px,1fr)); gap:14px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:18px; display:flex; flex-direction:column; gap:8px; }
+  .card h3 { margin:0; font-size:15px; font-weight:700; }
+  .flag { font-size:11px; font-weight:600; color:var(--text3); letter-spacing:.4px; text-transform:uppercase; }
+  .blurb { font-size:12.5px; color:var(--text2); margin:2px 0 6px; }
+  .meta { font-size:11.5px; color:var(--text3); font-family:ui-monospace,monospace; }
+  .row { display:flex; gap:8px; margin-top:auto; padding-top:8px; }
+  button { font-family:inherit; font-size:13px; font-weight:600; border-radius:10px; border:none; padding:10px 14px; cursor:pointer; }
+  .seed { background:var(--green); color:#000; flex:1; }
+  .seed:hover { filter:brightness(1.06); }
+  .copy { background:transparent; color:var(--text2); border:1px solid var(--border2); }
+  .clear-row { margin-top:28px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .danger { background:transparent; color:var(--red); border:1px solid rgba(224,80,104,.4); }
+  code { background:rgba(255,255,255,.08); padding:1px 6px; border-radius:4px; font-size:12px; }
+  .toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:#141414; border:1px solid var(--border2); padding:11px 18px; border-radius:10px; font-size:13px; opacity:0; transition:opacity .2s; pointer-events:none; }
+  .toast.on { opacity:1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Seed fictional personas</h1>
+  <p class="sub">Each persona writes 12 months of fabricated data (May 2025 → Apr 2026) to <code>localStorage</code>, then opens the app.</p>
+  <p class="sub">Login: persona email + password <code>welcome@234</code>. The app will treat them as onboarded users.</p>
+
+  <div class="warn">
+    <strong>These are not real users and the numbers are not data.</strong> They're plausible-looking sketches so you can click through the app under different shapes of finance. Don't draw conclusions about &ldquo;what users want&rdquo; from anything you see here — for that you need real users.
+  </div>
+
+  <div id="cards" class="grid"></div>
+
+  <div class="clear-row">
+    <button class="danger" onclick="clearAll()">Clear all seeded personas</button>
+    <span class="meta" id="status"></span>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── PERSONAS ─────────────────────────────────────────────────────────────
+// Each persona: cfg, married flag, monthly base values per category,
+// optional seasonality (per-month overrides), optional missing months
+// (where the persona "forgot to log"), portfolio, and limits.
+
+const PERSONAS = [
+  {
+    email: "james.toronto@example.com",
+    flag: "🇨🇦 Canada · single",
+    role: "Senior Product Manager, fintech",
+    blurb: "Toronto, rents 1BR. Steady salary plus Q4 bonus and a March RSU vest. Maxes TFSA, contributing toward FHSA and RRSP.",
+    married: false,
+    cfg: { displayName: "James", country: "Canada", baseCur: "CAD", convCur: "USD", spouseName: "" },
+    monthly: {
+      earn: { earn_sal1: 9200 },
+      exp:  { exp_rent: 2400, exp_hydro: 130, exp_groc: 650, exp_cc1: 1200, exp_car: 480, exp_ins: 220, exp_misc: 350 },
+      inv:  { inv_tfsa1: 600, inv_rrsp1: 1200, inv_fhsa1: 700, inv_sav: 200 },
+    },
+    seasonality: {
+      // [yr, mo] => { sec: { k: addAmount } }
+      "2025-4":  { earn: { earn_cra: 3500 }, exp: { exp_misc: 600 } },           // May: tax refund + spring purchases
+      "2025-6":  { exp: { exp_misc: 800, exp_hydro: 60 } },                       // July: AC bump
+      "2025-7":  { exp: { exp_misc: 1100 } },                                     // August: vacation
+      "2025-11": { earn: { earn_sal1: 6000 }, exp: { exp_cc1: 900, exp_misc: 700 } }, // Dec: bonus + holiday spending
+      "2026-2":  { earn: { earn_sal1: 18000 }, inv: { inv_rrsp1: 6500 } },        // March: RSU vest + RRSP top-up
+    },
+    portfolio: [
+      { name:"VFV.TO",  ticker:"VFV",  cur:"CAD", market:"TSE", pos:55, avg:115.20, price:138.40, mvCAD:7612, buyCAD:6336, profit:1276, pct:20.1 },
+      { name:"SHOP.TO", ticker:"SHOP", cur:"CAD", market:"TSE", pos:20, avg:88.50,  price:104.80, mvCAD:2096, buyCAD:1770, profit:326,  pct:18.4 },
+      { name:"VEQT.TO", ticker:"VEQT", cur:"CAD", market:"TSE", pos:30, avg:34.10,  price:38.90,  mvCAD:1167, buyCAD:1023, profit:144,  pct:14.1 },
+    ],
+  },
+
+  {
+    email: "saurabh.mississauga@example.com",
+    flag: "🇨🇦 Canada · married · 🇮🇳 ties",
+    role: "Software engineer + part-time data analyst",
+    blurb: "Indian-immigrant couple in Mississauga. Higher rent (3BR), two cars, both contribute to TFSA and RRSP, still topping up PPF in India. Owns a plot in Bengaluru.",
+    married: true,
+    cfg: { displayName: "Saurabh", country: "Canada", baseCur: "CAD", convCur: "INR", spouseName: "Lakshmi" },
+    extraCats: {
+      // Categories not in the default Canada template — added on top
+      inv: [
+        { k:"inv_ppf1", n:"Saurabh PPF", i:"file", lim:150000 },
+        { k:"inv_ppf2", n:"Lakshmi PPF", i:"file", lim:150000 },
+        { k:"blr_plot", n:"BLR Plot",    i:"map",  lim:null   },
+      ],
+    },
+    monthly: {
+      earn: { earn_sal1: 8500, earn_sal2: 4200, earn_emp: 380 },
+      exp:  { exp_rent: 2800, exp_hydro: 180, exp_groc: 900, exp_cc1: 1100, exp_cc2: 600, exp_car: 520, exp_ins: 280, exp_misc: 480 },
+      inv:  { inv_tfsa1: 580, inv_tfsa2: 580, inv_rrsp1: 1000, inv_rrsp2: 700, inv_fhsa1: 666, inv_sav: 400, inv_ppf1: 600, inv_ppf2: 600 },
+    },
+    seasonality: {
+      "2025-4":  { earn: { earn_cra: 2200 } },
+      "2025-9":  { exp: { exp_misc: 1200, exp_cc1: 600, exp_cc2: 400 } }, // Diwali / family visit
+      "2025-10": { exp: { exp_misc: 900 } },
+      "2025-11": { earn: { earn_sal1: 4200 }, inv: { inv_sav: 1500 } },   // year-end bonus
+      "2026-2":  { inv: { inv_rrsp1: 4000, inv_rrsp2: 2800 } },           // March: RRSP top-up
+      "2026-3":  { inv: { blr_plot: 80000 } },                            // April: lump payment toward BLR plot
+    },
+    portfolio: [
+      { name:"VFV.TO",       ticker:"VFV",      cur:"CAD", market:"TSE", pos:30, avg:118.40, price:138.40, mvCAD:4152, buyCAD:3552, profit:600,  pct:16.9 },
+      { name:"XEQT.TO",      ticker:"XEQT",     cur:"CAD", market:"TSE", pos:80, avg:30.20,  price:34.60,  mvCAD:2768, buyCAD:2416, profit:352,  pct:14.6 },
+      { name:"RELIANCE.NS",  ticker:"RELIANCE", cur:"INR", market:"NSE", pos:50, avg:2480,   price:2980,   mvCAD:2384, buyCAD:1984, profit:400,  pct:20.2 },
+      { name:"INFY.NS",      ticker:"INFY",     cur:"INR", market:"NSE", pos:80, avg:1480,   price:1820,   mvCAD:2330, buyCAD:1894, profit:436,  pct:23.0 },
+    ],
+  },
+
+  {
+    email: "aanya.bengaluru@example.com",
+    flag: "🇮🇳 India · single",
+    role: "Marketing manager, B2B SaaS",
+    blurb: "Bengaluru, rents in Indiranagar. Aggressive saver. Maxes PPF, big SIP into mutual funds, side consulting income. Diwali bonus in October.",
+    married: false,
+    cfg: { displayName: "Aanya", country: "India", baseCur: "INR", convCur: "USD", spouseName: "" },
+    monthly: {
+      earn: { earn_sal1: 220000, earn_other: 15000 },
+      exp:  { exp_rent: 35000, exp_groc: 12000, exp_cc1: 25000, exp_util: 4500, exp_misc: 18000 },
+      inv:  { inv_ppf1: 12500, inv_mf: 30000, inv_nps: 5000, inv_sav: 25000 },
+    },
+    seasonality: {
+      "2025-9":  { earn: { earn_sal1: 110000 }, exp: { exp_misc: 20000 } },  // Oct: Diwali bonus + spending
+      "2025-10": { exp: { exp_misc: 14000 } },
+      "2025-11": { exp: { exp_misc: 22000, exp_cc1: 8000 } },                 // Dec: travel
+      "2026-3":  { earn: { earn_sal1: 25000 } },                              // April: appraisal hike (annualized into Apr base going forward)
+    },
+    portfolio: [
+      { name:"HDFCBANK.NS", ticker:"HDFCBANK", cur:"INR", market:"NSE", pos:50,  avg:1480, price:1690, mvCAD:1352, buyCAD:1184, profit:168, pct:14.2 },
+      { name:"INFY.NS",     ticker:"INFY",     cur:"INR", market:"NSE", pos:30,  avg:1520, price:1820, mvCAD:874,  buyCAD:730,  profit:144, pct:19.7 },
+      { name:"ZOMATO.NS",   ticker:"ZOMATO",   cur:"INR", market:"NSE", pos:200, avg:135,  price:218,  mvCAD:698,  buyCAD:432,  profit:266, pct:61.5 },
+    ],
+  },
+
+  {
+    email: "rohan.mumbai@example.com",
+    flag: "🇮🇳 India · married · 2 kids",
+    role: "Chartered Accountant + Doctor",
+    blurb: "Mumbai dual-income family. Big home loan EMI, two kids in private school. Both PPFs, MF SIPs, LIC, NPS. One rental property generates monthly income.",
+    married: true,
+    cfg: { displayName: "Rohan", country: "India", baseCur: "INR", convCur: "USD", spouseName: "Priya" },
+    monthly: {
+      earn: { earn_sal1: 280000, earn_sal2: 350000, earn_other: 8000, earn_rent_r: 45000 },
+      exp:  { exp_rent: 125000, exp_groc: 28000, exp_cc1: 60000, exp_cc2: 35000, exp_school: 80000, exp_util: 8500, exp_misc: 40000 },
+      inv:  { inv_ppf1: 12500, inv_ppf2: 12500, inv_mf: 100000, inv_lic: 25000, inv_nps: 15000, inv_gold: 20000, inv_sav: 50000 },
+    },
+    seasonality: {
+      "2025-9":  { earn: { earn_sal1: 140000, earn_sal2: 80000 }, exp: { exp_misc: 60000 } }, // Oct: Diwali
+      "2025-10": { exp: { exp_misc: 35000 } },
+      "2025-11": { exp: { exp_cc1: 25000, exp_cc2: 18000, exp_misc: 30000 } },                 // Dec
+      "2026-2":  { exp: { exp_school: 120000 } },                                              // March: term fees
+      "2026-3":  { earn: { earn_other: 50000 } },                                              // April: bonus / dividends
+    },
+    missingMonths: [3], // August 2025 — family vacation, didn't log
+    portfolio: [
+      { name:"TCS.NS",      ticker:"TCS",      cur:"INR", market:"NSE", pos:80, avg:3450, price:4120, mvCAD:3954, buyCAD:3312, profit:642,  pct:19.4 },
+      { name:"HDFCBANK.NS", ticker:"HDFCBANK", cur:"INR", market:"NSE", pos:60, avg:1500, price:1690, mvCAD:1622, buyCAD:1440, profit:182,  pct:12.7 },
+      { name:"RELIANCE.NS", ticker:"RELIANCE", cur:"INR", market:"NSE", pos:40, avg:2520, price:2980, mvCAD:1907, buyCAD:1613, profit:294,  pct:18.3 },
+    ],
+  },
+
+  {
+    email: "maria.austin@example.com",
+    flag: "🇺🇸 USA · single · self-employed",
+    role: "Freelance UX designer",
+    blurb: "Austin, irregular project income, occasional dry months. No 401(k). Roth IRA, HSA, taxable brokerage. Buys her own health insurance.",
+    married: false,
+    cfg: { displayName: "Maria", country: "USA", baseCur: "USD", convCur: "EUR", spouseName: "" },
+    monthly: {
+      earn: { earn_sal1: 8500, earn_other: 800 },
+      exp:  { exp_rent: 1700, exp_groc: 380, exp_cc1: 950, exp_car: 420, exp_ins: 380, exp_misc: 420 },
+      inv:  { inv_ira1: 583, inv_hsa: 345, inv_brok: 800, inv_sav: 1000 },
+    },
+    seasonality: {
+      "2025-4":  { earn: { earn_sal1: -3500 } },   // May: slow month
+      "2025-6":  { earn: { earn_sal1: 4500 } },    // July: big project
+      "2025-8":  { earn: { earn_sal1: -2000 } },   // Sept: between projects
+      "2025-10": { earn: { earn_sal1: 3200 }, exp: { exp_misc: 600 } }, // Nov: holiday rush + travel
+      "2026-0":  { exp: { exp_misc: 850 } },       // Jan: tax payment quarterly
+      "2026-3":  { exp: { exp_misc: 1200 } },      // April: tax day
+    },
+    missingMonths: [9], // Feb 2026: forgot to log
+    portfolio: [
+      { name:"AAPL", ticker:"AAPL", cur:"USD", market:"NASDAQ", pos:12, avg:175.20, price:228.40, mvCAD:3729, buyCAD:2860, profit:869,  pct:30.4 },
+      { name:"NVDA", ticker:"NVDA", cur:"USD", market:"NASDAQ", pos:8,  avg:415.00, price:712.00, mvCAD:7747, buyCAD:4515, profit:3232, pct:71.6 },
+      { name:"VTI",  ticker:"VTI",  cur:"USD", market:"NYSE",   pos:25, avg:228.00, price:268.00, mvCAD:9112, buyCAD:7752, profit:1360, pct:17.5 },
+    ],
+  },
+
+  {
+    email: "david.brooklyn@example.com",
+    flag: "🇺🇸 USA · married · 0 kids",
+    role: "Public school teacher + RN",
+    blurb: "Brooklyn 2BR, no car. Both contribute to 401(k). Two Roth IRAs, taxable brokerage. Sarah picks up extra nursing shifts in summer; David earns 12-month so summer is steady.",
+    married: true,
+    cfg: { displayName: "David", country: "USA", baseCur: "USD", convCur: "EUR", spouseName: "Sarah" },
+    monthly: {
+      earn: { earn_sal1: 5400, earn_sal2: 6800, earn_other: 0 },
+      exp:  { exp_rent: 3200, exp_groc: 850, exp_cc1: 1400, exp_cc2: 900, exp_ins: 240, exp_misc: 750 },
+      inv:  { inv_401k1: 1100, inv_401k2: 1400, inv_ira1: 583, inv_ira2: 583, inv_brok: 400, inv_sav: 600 },
+    },
+    seasonality: {
+      "2025-5":  { earn: { earn_sal2: 1800 } },    // June: Sarah summer shifts
+      "2025-6":  { earn: { earn_sal2: 2400 } },    // July: more shifts
+      "2025-7":  { earn: { earn_sal2: 1500 }, exp: { exp_misc: 800 } }, // Aug: travel
+      "2025-11": { exp: { exp_cc1: 600, exp_cc2: 500, exp_misc: 700 } }, // Dec: holidays
+      "2026-3":  { earn: { earn_other: 2400 } },   // April: tax refund
+    },
+    portfolio: [
+      { name:"VOO",   ticker:"VOO",   cur:"USD", market:"NYSE", pos:10, avg:412.00, price:506.00, mvCAD:6882, buyCAD:5604, profit:1278, pct:22.8 },
+      { name:"VXUS",  ticker:"VXUS",  cur:"USD", market:"NASDAQ", pos:25, avg:58.40,  price:64.20,  mvCAD:2183, buyCAD:1986, profit:197,  pct:9.9  },
+      { name:"BND",   ticker:"BND",   cur:"USD", market:"NASDAQ", pos:30, avg:74.10,  price:73.80,  mvCAD:3010, buyCAD:3023, profit:-13,  pct:-0.4 },
+    ],
+  },
+];
+
+
+// ─── buildTemplate (mirrors App.jsx: must stay in sync) ───────────────────
+function buildTemplate(name, married, spouseName, country) {
+  const A  = (name && name.trim()) || "Me";
+  const sp = married ? ((spouseName && spouseName.trim()) || "Spouse") : null;
+  const T = {
+    Canada: {
+      earn: [
+        { k:"earn_sal1",  n:`${A} Salary`,         i:"user",     lim:null },
+        ...(married ? [{ k:"earn_sal2", n:`${sp} Salary`, i:"user", lim:null }] : []),
+        { k:"earn_emp",   n:"Employer Contrib.",    i:"building", lim:null },
+        { k:"earn_other", n:"Other Income",         i:"plus",     lim:null },
+        { k:"earn_cra",   n:"CRA / Tax Refund",     i:"landmark", lim:null },
+      ],
+      exp: [
+        { k:"exp_rent",   n:"Rent / Mortgage",      i:"home",     lim:null },
+        { k:"exp_hydro",  n:"Hydro / Utilities",    i:"bolt",     lim:null },
+        { k:"exp_groc",   n:"Groceries",            i:"cart",     lim:null },
+        { k:"exp_cc1",    n:`${A} Credit Card`,     i:"card",     lim:null },
+        ...(married ? [{ k:"exp_cc2", n:`${sp} Credit Card`, i:"card", lim:null }] : []),
+        { k:"exp_car",    n:"Car / Transport",      i:"car",      lim:null },
+        { k:"exp_ins",    n:"Insurance",            i:"shield",   lim:null },
+        { k:"exp_misc",   n:"Miscellaneous",        i:"package",  lim:null },
+      ],
+      inv: [
+        { k:"inv_tfsa1",  n:`${A} TFSA`,            i:"trending", lim:7000  },
+        ...(married ? [{ k:"inv_tfsa2", n:`${sp} TFSA`, i:"trending", lim:7000 }] : []),
+        { k:"inv_rrsp1",  n:`${A} RRSP`,            i:"lock",     lim:31560 },
+        ...(married ? [{ k:"inv_rrsp2", n:`${sp} RRSP`, i:"lock",     lim:31560 }] : []),
+        { k:"inv_fhsa1",  n:`${A} FHSA`,            i:"key",      lim:8000  },
+        { k:"inv_sav",    n:"Savings",              i:"coin",     lim:null  },
+      ],
+    },
+    India: {
+      earn: [
+        { k:"earn_sal1",  n:`${A} Salary`,          i:"user",     lim:null },
+        ...(married ? [{ k:"earn_sal2", n:`${sp} Salary`, i:"user", lim:null }] : []),
+        { k:"earn_other", n:"Other Income",         i:"plus",     lim:null },
+        { k:"earn_rent_r",n:"Rental Income",        i:"home",     lim:null },
+      ],
+      exp: [
+        { k:"exp_rent",   n:"Rent / EMI",           i:"home",     lim:null },
+        { k:"exp_groc",   n:"Groceries",            i:"cart",     lim:null },
+        { k:"exp_cc1",    n:`${A} Credit Card`,     i:"card",     lim:null },
+        ...(married ? [{ k:"exp_cc2", n:`${sp} Credit Card`, i:"card", lim:null }] : []),
+        { k:"exp_school", n:"School / Daycare",     i:"users",    lim:null },
+        { k:"exp_util",   n:"Utilities",            i:"bolt",     lim:null },
+        { k:"exp_misc",   n:"Miscellaneous",        i:"package",  lim:null },
+      ],
+      inv: [
+        { k:"inv_ppf1",   n:`${A} PPF`,             i:"file",     lim:150000 },
+        ...(married ? [{ k:"inv_ppf2", n:`${sp} PPF`, i:"file",     lim:150000 }] : []),
+        { k:"inv_mf",     n:"Mutual Funds",         i:"chart",    lim:null   },
+        { k:"inv_lic",    n:"LIC / Insurance",      i:"shield",   lim:null   },
+        { k:"inv_nps",    n:"NPS",                  i:"lock",     lim:null   },
+        { k:"inv_gold",   n:"Gold",                 i:"coin",     lim:null   },
+        { k:"inv_sav",    n:"Savings",              i:"coin",     lim:null   },
+      ],
+    },
+    USA: {
+      earn: [
+        { k:"earn_sal1",  n:`${A} Salary`,          i:"user",     lim:null  },
+        ...(married ? [{ k:"earn_sal2", n:`${sp} Salary`, i:"user", lim:null }] : []),
+        { k:"earn_other", n:"Other Income",         i:"plus",     lim:null  },
+      ],
+      exp: [
+        { k:"exp_rent",   n:"Rent / Mortgage",      i:"home",     lim:null },
+        { k:"exp_groc",   n:"Groceries",            i:"cart",     lim:null },
+        { k:"exp_cc1",    n:`${A} Credit Card`,     i:"card",     lim:null },
+        ...(married ? [{ k:"exp_cc2", n:`${sp} Credit Card`, i:"card", lim:null }] : []),
+        { k:"exp_car",    n:"Car / Transport",      i:"car",      lim:null },
+        { k:"exp_ins",    n:"Insurance",            i:"shield",   lim:null },
+        { k:"exp_misc",   n:"Miscellaneous",        i:"package",  lim:null },
+      ],
+      inv: [
+        { k:"inv_401k1",  n:`${A} 401(k)`,          i:"lock",     lim:23000 },
+        ...(married ? [{ k:"inv_401k2", n:`${sp} 401(k)`, i:"lock", lim:23000 }] : []),
+        { k:"inv_ira1",   n:`${A} Roth IRA`,        i:"trending", lim:7000  },
+        ...(married ? [{ k:"inv_ira2", n:`${sp} Roth IRA`, i:"trending", lim:7000 }] : []),
+        { k:"inv_hsa",    n:"HSA",                  i:"health",   lim:4150  },
+        { k:"inv_brok",   n:"Brokerage",            i:"chart",    lim:null  },
+        { k:"inv_sav",    n:"Savings",              i:"coin",     lim:null  },
+      ],
+    },
+  };
+  return T[country] || T.USA;
+}
+
+
+// ─── Data generator (12 months, May 2025 → Apr 2026) ──────────────────────
+// Adds tiny ±3% noise on the base values, applies seasonality patches as
+// either replacements (if the base already exists) or extra one-off bumps.
+function gen12months(persona) {
+  // Start: May 2025 = (yr 2025, mo 4). 12 months total.
+  const months = [];
+  for (let i = 0; i < 12; i++) {
+    let yr = 2025, mo = 4 + i;
+    while (mo >= 12) { mo -= 12; yr++; }
+    months.push({ yr, mo, idx:i });
+  }
+  // Tiny seeded RNG (mulberry32) keyed off email so noise is reproducible.
+  function rng(seed) {
+    let s = seed >>> 0;
+    return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  let h = 0;
+  for (const ch of persona.email) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const r = rng(h);
+  const noise = (base) => Math.round(base * (1 + (r() - 0.5) * 0.06));
+
+  const data = {};
+  const missing = new Set(persona.missingMonths || []);
+  months.forEach(({ yr, mo, idx }) => {
+    if (!data[yr]) data[yr] = {};
+    if (!data[yr][mo]) data[yr][mo] = { earn:{}, exp:{}, inv:{} };
+    if (missing.has(idx)) return;
+
+    for (const sec of ["earn","exp","inv"]) {
+      const base = persona.monthly[sec] || {};
+      for (const [k, v] of Object.entries(base)) {
+        const value = noise(v);
+        if (value > 0) data[yr][mo][sec][k] = String(value);
+      }
+    }
+
+    const patch = persona.seasonality?.[`${yr}-${mo}`];
+    if (patch) {
+      for (const sec of ["earn","exp","inv"]) {
+        const sp = patch[sec] || {};
+        for (const [k, delta] of Object.entries(sp)) {
+          const cur = parseFloat(data[yr][mo][sec][k] || 0);
+          const after = Math.max(0, Math.round(cur + delta));
+          if (after > 0) data[yr][mo][sec][k] = String(after);
+          else delete data[yr][mo][sec][k];
+        }
+      }
+    }
+  });
+
+  return data;
+}
+
+
+// ─── Seed one persona to localStorage, then jump to the app ───────────────
+async function seedPersona(p) {
+  const t = buildTemplate(p.cfg.displayName, p.married, p.cfg.spouseName, p.cfg.country);
+  // Apply optional extraCats (e.g., add PPF + BLR plot to the Saurabh/Lakshmi Canada persona)
+  if (p.extraCats) {
+    for (const sec of ["earn","exp","inv"]) {
+      if (p.extraCats[sec]) t[sec] = [...t[sec], ...p.extraCats[sec]];
+    }
+  }
+  const cats = { earn: t.earn, exp: t.exp, inv: t.inv };
+  const data = gen12months(p);
+  const e = p.email;
+
+  localStorage.setItem(`aaFam6_${e}`,    JSON.stringify(data));
+  localStorage.setItem(`aaFamCats6_${e}`, JSON.stringify(cats));
+  localStorage.setItem(`aaFamPort6_${e}`, JSON.stringify(p.portfolio || []));
+  localStorage.setItem(`aaFamLims6_${e}`, JSON.stringify(p.limits || {}));
+  localStorage.setItem(`aaFamCfg6_${e}`,  JSON.stringify(p.cfg));
+  localStorage.setItem(`aaFamOnb_${e}`,   JSON.stringify(true));
+  // Pre-fill the login form for convenience (last user)
+  localStorage.setItem("aaFamLastUser", JSON.stringify(e));
+  // Capacitor Preferences also reads this on web from a different prefix
+  localStorage.setItem("CapacitorStorage.aaFamLastUser", e);
+
+  toast(`Seeded ${e} — opening app. Login: ${e} / welcome@234`);
+  setTimeout(() => { location.href = "/"; }, 700);
+}
+
+
+// ─── UI ───────────────────────────────────────────────────────────────────
+function render() {
+  const root = document.getElementById("cards");
+  root.innerHTML = "";
+  PERSONAS.forEach(p => {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `
+      <div class="flag">${p.flag}</div>
+      <h3>${p.cfg.displayName}${p.cfg.spouseName ? " &amp; " + p.cfg.spouseName : ""}</h3>
+      <div class="meta">${p.role}</div>
+      <div class="blurb">${p.blurb}</div>
+      <div class="meta">${p.email}</div>
+      <div class="row">
+        <button class="seed">Seed &amp; open</button>
+        <button class="copy" title="Copy email">📋</button>
+      </div>
+    `;
+    card.querySelector(".seed").onclick = () => seedPersona(p);
+    card.querySelector(".copy").onclick = () => { navigator.clipboard.writeText(p.email); toast("Email copied"); };
+    root.appendChild(card);
+  });
+  updateStatus();
+}
+
+function clearAll() {
+  if (!confirm("Remove all seeded persona data from localStorage?")) return;
+  const prefixes = ["aaFam6_","aaFamCats6_","aaFamPort6_","aaFamLims6_","aaFamCfg6_","aaFamOnb_","aaFamPwd_"];
+  PERSONAS.forEach(p => prefixes.forEach(pre => localStorage.removeItem(pre + p.email)));
+  localStorage.removeItem("aaFamLastUser");
+  localStorage.removeItem("CapacitorStorage.aaFamLastUser");
+  toast("Cleared seeded personas.");
+  updateStatus();
+}
+
+function updateStatus() {
+  const seeded = PERSONAS.filter(p => localStorage.getItem(`aaFam6_${p.email}`)).length;
+  document.getElementById("status").textContent = seeded ? `${seeded} of ${PERSONAS.length} personas currently seeded.` : "";
+}
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("on"), 2400);
+}
+
+render();
+</script>
+</body>
+</html>

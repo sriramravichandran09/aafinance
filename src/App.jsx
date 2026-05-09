@@ -16,7 +16,7 @@ const CATK_USER = (email) => `aaFamCats6_${email}`;
 const PK_USER   = (email) => `aaFamPort6_${email}`;
 const LIMK_USER = (email) => `aaFamLims6_${email}`;
 const CK_USER   = (email) => `aaFamCfg6_${email}`;
-const APP_VERSION = "2026.04.21.0048";
+const APP_VERSION = "2026.05.09.2142";
 
 const THEME_CSS = {
   dark: `:root{
@@ -65,79 +65,39 @@ const DEFAULT_CFG = {};
 
 // Maps category key → SVG icon code for CatIcon component
 const KEY_TO_ICON = {
-  // DCATS earn
-  saru_sal:"user",   sri_sal:"user",    emp_c:"building",   other_i:"plus",     cra:"landmark",
-  // DCATS exp
-  rent:"home",       hydro:"bolt",      daycare:"users",     sri_cc:"card",     saru_cc:"card",
-  debit:"wallet",    car_emi:"car",     car_xemi:"car",     car_ins:"shield",   misc:"package",   loan:"landmark",
-  // DCATS inv
-  sri_tfsa:"trending",  saru_tfsa:"trending", sri_fhsa:"key",    saru_fhsa:"key",
-  sri_rrsp:"lock",      saru_rrsp:"lock",     sri_eps:"chart",   saru_eps:"chart",
-  sri_ind:"globe",      saru_ind:"globe",     sri_sav:"coin",    saru_sav:"coin",
-  saru_ca:"leaf",       captain:"star",       gold:"coin",
-  sri_pen:"lock",       saru_pen:"lock",      saru_ppf:"file",   sri_ppf:"file",
-  sri_lic:"shield",     aarin_lic:"users",    sri_ins:"shield",  saru_ins:"shield",  blr_plot:"map",
-  // buildTemplate earn
-  earn_sal1:"user",  earn_sal2:"user",  earn_emp:"building", earn_other:"plus",  earn_cra:"landmark",
-  earn_rent_r:"home",
-  // buildTemplate exp
-  exp_rent:"home",   exp_hydro:"bolt",  exp_groc:"cart",    exp_cc1:"card",    exp_cc2:"card",
-  exp_car:"car",     exp_ins:"shield",  exp_misc:"package", exp_school:"users", exp_util:"bolt",
-  // buildTemplate inv
-  inv_tfsa1:"trending", inv_tfsa2:"trending", inv_rrsp1:"lock",  inv_rrsp2:"lock",
-  inv_fhsa1:"key",      inv_sav:"coin",       inv_ppf1:"file",   inv_ppf2:"file",
-  inv_mf:"chart",       inv_lic:"shield",     inv_nps:"lock",    inv_gold:"coin",
-  inv_401k1:"lock",     inv_401k2:"lock",     inv_ira1:"trending", inv_ira2:"trending",
-  inv_hsa:"health",     inv_brok:"chart",     inv_isa1:"trending", inv_isa2:"trending",
-  inv_pension:"lock",   inv_ret1:"lock",      inv_ret2:"lock",   inv_stock:"chart",
+  // earn
+  earn_sal1:"user",     earn_sal2:"user",     earn_emp:"building",  earn_other:"plus",
+  earn_cra:"landmark",  earn_rent_r:"home",
+  // exp
+  exp_rent:"home",      exp_hydro:"bolt",     exp_groc:"cart",      exp_cc1:"card",
+  exp_cc2:"card",       exp_car:"car",        exp_ins:"shield",     exp_misc:"package",
+  exp_school:"users",   exp_util:"bolt",
+  // inv
+  inv_tfsa1:"trending", inv_tfsa2:"trending", inv_rrsp1:"lock",     inv_rrsp2:"lock",
+  inv_fhsa1:"key",      inv_sav:"coin",       inv_ppf1:"file",      inv_ppf2:"file",
+  inv_mf:"chart",       inv_lic:"shield",     inv_nps:"lock",       inv_gold:"coin",
+  inv_401k1:"lock",     inv_401k2:"lock",     inv_ira1:"trending",  inv_ira2:"trending",
+  inv_hsa:"health",     inv_brok:"chart",     inv_isa1:"trending",  inv_isa2:"trending",
+  inv_pension:"lock",   inv_ret1:"lock",      inv_ret2:"lock",      inv_stock:"chart",
 };
 
+// Generic fallback categories — used only when a user has no saved categories yet
+// (i.e. before onboarding completes). buildTemplate() is the source of truth for
+// real category sets. The `o` field tags ownership for self/spouse disambiguation.
 const DCATS = {
   earn: [
-    { k:"saru_sal", n:"Spouse Salary",           i:"user",     lim:null },
-    { k:"sri_sal",  n:"My Salary",               i:"user",     lim:null },
-    { k:"emp_c",    n:"Emp Contribution",         i:"building", lim:null },
-    { k:"other_i",  n:"Other Income",             i:"plus",     lim:null },
-    { k:"cra",      n:"Canada CRA Amt",           i:"landmark", lim:null },
+    { k:"earn_sal1",  n:"Salary",            i:"user",     lim:null, o:"self" },
+    { k:"earn_other", n:"Other Income",      i:"plus",     lim:null, o:null  },
   ],
   exp: [
-    { k:"rent",     n:"Rent",                     i:"home",     lim:null },
-    { k:"hydro",    n:"Hydro Bill",               i:"bolt",     lim:null },
-    { k:"daycare",  n:"Day Care",                 i:"users",    lim:null },
-    { k:"sri_cc",   n:"My Credit Card",           i:"card",     lim:null },
-    { k:"saru_cc",  n:"Spouse Credit Card",       i:"card",     lim:null },
-    { k:"debit",    n:"Debit Card",               i:"wallet",   lim:null },
-    { k:"car_emi",  n:"Car EMI",                  i:"car",      lim:null },
-    { k:"car_xemi", n:"Car Extra EMI",            i:"car",      lim:null },
-    { k:"car_ins",  n:"Car Insurance",            i:"shield",   lim:null },
-    { k:"misc",     n:"Miscellaneous",            i:"package",  lim:null },
-    { k:"loan",     n:"Loan",                     i:"landmark", lim:null },
+    { k:"exp_rent",   n:"Rent / Mortgage",   i:"home",     lim:null, o:null  },
+    { k:"exp_groc",   n:"Groceries",         i:"cart",     lim:null, o:null  },
+    { k:"exp_util",   n:"Utilities",         i:"bolt",     lim:null, o:null  },
+    { k:"exp_cc1",    n:"Credit Card",       i:"card",     lim:null, o:"self" },
+    { k:"exp_misc",   n:"Miscellaneous",     i:"package",  lim:null, o:null  },
   ],
   inv: [
-    { k:"sri_tfsa",   n:"My TFSA",                i:"trending", lim:7000  },
-    { k:"saru_tfsa",  n:"Spouse TFSA",            i:"trending", lim:7000  },
-    { k:"sri_fhsa",   n:"My FHSA",                i:"key",      lim:8000  },
-    { k:"saru_fhsa",  n:"Spouse FHSA",            i:"key",      lim:8000  },
-    { k:"sri_rrsp",   n:"My RRSP",                i:"lock",     lim:37000 },
-    { k:"saru_rrsp",  n:"Spouse RRSP",            i:"lock",     lim:27000 },
-    { k:"sri_eps",    n:"My Profit Sharing",       i:"chart",    lim:null  },
-    { k:"saru_eps",   n:"Spouse Profit Sharing",   i:"chart",    lim:null  },
-    { k:"sri_ind",    n:"My Indian Stocks",        i:"globe",    lim:null  },
-    { k:"saru_ind",   n:"Spouse Indian Stocks",    i:"globe",    lim:null  },
-    { k:"sri_sav",    n:"My Savings Acct",         i:"coin",     lim:null  },
-    { k:"saru_sav",   n:"Spouse Savings Acct",     i:"coin",     lim:null  },
-    { k:"saru_ca",    n:"Spouse Canada Stocks",    i:"leaf",     lim:null  },
-    { k:"captain",    n:"Captain Chitti Investment",i:"star",    lim:null  },
-    { k:"gold",       n:"Gold",                    i:"coin",     lim:null  },
-    { k:"sri_pen",    n:"My Pension",              i:"lock",     lim:null  },
-    { k:"saru_pen",   n:"Spouse Pension",          i:"lock",     lim:null  },
-    { k:"saru_ppf",   n:"Spouse PPF – Year:2034",  i:"file",     lim:null  },
-    { k:"sri_ppf",    n:"My PPF – Year:2034",      i:"file",     lim:null  },
-    { k:"sri_lic",    n:"My LIC – Year:2048",      i:"shield",   lim:null  },
-    { k:"aarin_lic",  n:"Child LIC – Year:2048",   i:"users",    lim:null  },
-    { k:"sri_ins",    n:"My Insurance",            i:"shield",   lim:null  },
-    { k:"saru_ins",   n:"Spouse Insurance",        i:"shield",   lim:null  },
-    { k:"blr_plot",   n:"BLR Plot",               i:"map",      lim:null  },
+    { k:"inv_sav",    n:"Savings",           i:"coin",     lim:null, o:null  },
   ],
 };
 
@@ -221,19 +181,30 @@ function yrSum(data, y, sec) {
   return t;
 }
 
-// RRSP contribution period: March of startYr → February of startYr+1
-// Jan/Feb belong to the PREVIOUS year's RRSP period
-function rrspYearRange(yr, mo) {
-  const startYr = mo <= 1 ? yr - 1 : yr;
-  return { startYr, endYr: startYr + 1 };
+// Fiscal-year start month derived from base currency:
+//   CAD → March (RRSP convention),  INR → April,  others → January.
+// Returning a number (0–11) keeps callers simple.
+function fyStartMonth() {
+  const c = (_baseCur || "CAD").toUpperCase();
+  if (c === "CAD") return 2;
+  if (c === "INR") return 3;
+  return 0;
 }
 
-// Sum contributions for sec/k from March of the RRSP period start
+// Contribution period: fyStartMonth(startYr) → (fyStartMonth-1)(startYr+1).
+// Months before fyStartMonth belong to the PREVIOUS year's period.
+function rrspYearRange(yr, mo) {
+  const startMo = fyStartMonth();
+  const startYr = mo < startMo ? yr - 1 : yr;
+  return { startYr, endYr: startYr + 1, startMo };
+}
+
+// Sum contributions for sec/k from the start of the fiscal period
 // UP TO (not including) the current month — tells you what's left to contribute this month
 function rrspContributed(data, yr, mo, sec, k) {
-  const { startYr } = rrspYearRange(yr, mo);
+  const { startYr, startMo } = rrspYearRange(yr, mo);
   let total = 0;
-  let curYr = startYr, curMo = 2; // start at March (index 2)
+  let curYr = startYr, curMo = startMo;
   while (curYr < yr || (curYr === yr && curMo < mo)) {
     total += parseFloat(getMD(data, curYr, curMo)?.[sec]?.[k] || 0) || 0;
     curMo++;
@@ -486,122 +457,122 @@ function buildTemplate(name, married, spouseName, country) {
   const templates = {
     Canada: {
       earn: [
-        { k:"earn_sal1",  n:`${A} Salary`,         i:"user",     lim:null },
-        ...(married ? [{ k:"earn_sal2", n:`${sp} Salary`,   i:"user",     lim:null }] : []),
-        { k:"earn_emp",   n:"Employer Contrib.",    i:"building", lim:null },
-        { k:"earn_other", n:"Other Income",         i:"plus",     lim:null },
-        { k:"earn_cra",   n:"CRA / Tax Refund",     i:"landmark", lim:null },
+        { k:"earn_sal1",  n:`${A} Salary`,         i:"user",     lim:null, o:"self"   },
+        ...(married ? [{ k:"earn_sal2", n:`${sp} Salary`,   i:"user",     lim:null, o:"spouse" }] : []),
+        { k:"earn_emp",   n:"Employer Contrib.",    i:"building", lim:null, o:null     },
+        { k:"earn_other", n:"Other Income",         i:"plus",     lim:null, o:null     },
+        { k:"earn_cra",   n:"CRA / Tax Refund",     i:"landmark", lim:null, o:null     },
       ],
       exp: [
-        { k:"exp_rent",   n:"Rent / Mortgage",      i:"home",     lim:null },
-        { k:"exp_hydro",  n:"Hydro / Utilities",    i:"bolt",     lim:null },
-        { k:"exp_groc",   n:"Groceries",            i:"cart",     lim:null },
-        { k:"exp_cc1",    n:`${A} Credit Card`,     i:"card",     lim:null },
-        ...(married ? [{ k:"exp_cc2", n:`${sp} Credit Card`, i:"card", lim:null }] : []),
-        { k:"exp_car",    n:"Car / Transport",      i:"car",      lim:null },
-        { k:"exp_ins",    n:"Insurance",            i:"shield",   lim:null },
-        { k:"exp_misc",   n:"Miscellaneous",        i:"package",  lim:null },
+        { k:"exp_rent",   n:"Rent / Mortgage",      i:"home",     lim:null, o:null     },
+        { k:"exp_hydro",  n:"Hydro / Utilities",    i:"bolt",     lim:null, o:null     },
+        { k:"exp_groc",   n:"Groceries",            i:"cart",     lim:null, o:null     },
+        { k:"exp_cc1",    n:`${A} Credit Card`,     i:"card",     lim:null, o:"self"   },
+        ...(married ? [{ k:"exp_cc2", n:`${sp} Credit Card`, i:"card", lim:null, o:"spouse" }] : []),
+        { k:"exp_car",    n:"Car / Transport",      i:"car",      lim:null, o:null     },
+        { k:"exp_ins",    n:"Insurance",            i:"shield",   lim:null, o:null     },
+        { k:"exp_misc",   n:"Miscellaneous",        i:"package",  lim:null, o:null     },
       ],
       inv: [
-        { k:"inv_tfsa1",  n:`${A} TFSA`,            i:"trending", lim:7000  },
-        ...(married ? [{ k:"inv_tfsa2", n:`${sp} TFSA`,   i:"trending", lim:7000  }] : []),
-        { k:"inv_rrsp1",  n:`${A} RRSP`,            i:"lock",     lim:31560 },
-        ...(married ? [{ k:"inv_rrsp2", n:`${sp} RRSP`,   i:"lock",     lim:31560 }] : []),
-        { k:"inv_fhsa1",  n:`${A} FHSA`,            i:"key",      lim:8000  },
-        { k:"inv_sav",    n:"Savings",              i:"coin",     lim:null  },
+        { k:"inv_tfsa1",  n:`${A} TFSA`,            i:"trending", lim:7000,  o:"self"   },
+        ...(married ? [{ k:"inv_tfsa2", n:`${sp} TFSA`,   i:"trending", lim:7000,  o:"spouse" }] : []),
+        { k:"inv_rrsp1",  n:`${A} RRSP`,            i:"lock",     lim:31560, o:"self"   },
+        ...(married ? [{ k:"inv_rrsp2", n:`${sp} RRSP`,   i:"lock",     lim:31560, o:"spouse" }] : []),
+        { k:"inv_fhsa1",  n:`${A} FHSA`,            i:"key",      lim:8000,  o:"self"   },
+        { k:"inv_sav",    n:"Savings",              i:"coin",     lim:null,  o:null     },
       ],
     },
     India: {
       earn: [
-        { k:"earn_sal1",  n:`${A} Salary`,          i:"user",     lim:null },
-        ...(married ? [{ k:"earn_sal2", n:`${sp} Salary`,   i:"user",     lim:null }] : []),
-        { k:"earn_other", n:"Other Income",         i:"plus",     lim:null },
-        { k:"earn_rent_r",n:"Rental Income",        i:"home",     lim:null },
+        { k:"earn_sal1",  n:`${A} Salary`,          i:"user",     lim:null, o:"self"   },
+        ...(married ? [{ k:"earn_sal2", n:`${sp} Salary`,   i:"user",     lim:null, o:"spouse" }] : []),
+        { k:"earn_other", n:"Other Income",         i:"plus",     lim:null, o:null     },
+        { k:"earn_rent_r",n:"Rental Income",        i:"home",     lim:null, o:null     },
       ],
       exp: [
-        { k:"exp_rent",   n:"Rent / EMI",           i:"home",     lim:null },
-        { k:"exp_groc",   n:"Groceries",            i:"cart",     lim:null },
-        { k:"exp_cc1",    n:`${A} Credit Card`,     i:"card",     lim:null },
-        ...(married ? [{ k:"exp_cc2", n:`${sp} Credit Card`, i:"card", lim:null }] : []),
-        { k:"exp_school", n:"School / Daycare",     i:"users",    lim:null },
-        { k:"exp_util",   n:"Utilities",            i:"bolt",     lim:null },
-        { k:"exp_misc",   n:"Miscellaneous",        i:"package",  lim:null },
+        { k:"exp_rent",   n:"Rent / EMI",           i:"home",     lim:null, o:null     },
+        { k:"exp_groc",   n:"Groceries",            i:"cart",     lim:null, o:null     },
+        { k:"exp_cc1",    n:`${A} Credit Card`,     i:"card",     lim:null, o:"self"   },
+        ...(married ? [{ k:"exp_cc2", n:`${sp} Credit Card`, i:"card", lim:null, o:"spouse" }] : []),
+        { k:"exp_school", n:"School / Daycare",     i:"users",    lim:null, o:null     },
+        { k:"exp_util",   n:"Utilities",            i:"bolt",     lim:null, o:null     },
+        { k:"exp_misc",   n:"Miscellaneous",        i:"package",  lim:null, o:null     },
       ],
       inv: [
-        { k:"inv_ppf1",   n:`${A} PPF`,             i:"file",     lim:150000 },
-        ...(married ? [{ k:"inv_ppf2", n:`${sp} PPF`,     i:"file",     lim:150000 }] : []),
-        { k:"inv_mf",     n:"Mutual Funds",         i:"chart",    lim:null   },
-        { k:"inv_lic",    n:"LIC / Insurance",      i:"shield",   lim:null   },
-        { k:"inv_nps",    n:"NPS",                  i:"lock",     lim:null   },
-        { k:"inv_gold",   n:"Gold",                 i:"coin",     lim:null   },
-        { k:"inv_sav",    n:"Savings",              i:"coin",     lim:null   },
+        { k:"inv_ppf1",   n:`${A} PPF`,             i:"file",     lim:150000, o:"self"   },
+        ...(married ? [{ k:"inv_ppf2", n:`${sp} PPF`,     i:"file",     lim:150000, o:"spouse" }] : []),
+        { k:"inv_mf",     n:"Mutual Funds",         i:"chart",    lim:null,   o:null     },
+        { k:"inv_lic",    n:"LIC / Insurance",      i:"shield",   lim:null,   o:null     },
+        { k:"inv_nps",    n:"NPS",                  i:"lock",     lim:null,   o:null     },
+        { k:"inv_gold",   n:"Gold",                 i:"coin",     lim:null,   o:null     },
+        { k:"inv_sav",    n:"Savings",              i:"coin",     lim:null,   o:null     },
       ],
     },
     USA: {
       earn: [
-        { k:"earn_sal1",  n:`${A} Salary`,          i:"user",     lim:null  },
-        ...(married ? [{ k:"earn_sal2", n:`${sp} Salary`,  i:"user",     lim:null }] : []),
-        { k:"earn_other", n:"Other Income",         i:"plus",     lim:null  },
+        { k:"earn_sal1",  n:`${A} Salary`,          i:"user",     lim:null, o:"self"   },
+        ...(married ? [{ k:"earn_sal2", n:`${sp} Salary`,  i:"user",     lim:null, o:"spouse" }] : []),
+        { k:"earn_other", n:"Other Income",         i:"plus",     lim:null, o:null     },
       ],
       exp: [
-        { k:"exp_rent",   n:"Rent / Mortgage",      i:"home",     lim:null },
-        { k:"exp_groc",   n:"Groceries",            i:"cart",     lim:null },
-        { k:"exp_cc1",    n:`${A} Credit Card`,     i:"card",     lim:null },
-        ...(married ? [{ k:"exp_cc2", n:`${sp} Credit Card`, i:"card", lim:null }] : []),
-        { k:"exp_car",    n:"Car / Transport",      i:"car",      lim:null },
-        { k:"exp_ins",    n:"Insurance",            i:"shield",   lim:null },
-        { k:"exp_misc",   n:"Miscellaneous",        i:"package",  lim:null },
+        { k:"exp_rent",   n:"Rent / Mortgage",      i:"home",     lim:null, o:null     },
+        { k:"exp_groc",   n:"Groceries",            i:"cart",     lim:null, o:null     },
+        { k:"exp_cc1",    n:`${A} Credit Card`,     i:"card",     lim:null, o:"self"   },
+        ...(married ? [{ k:"exp_cc2", n:`${sp} Credit Card`, i:"card", lim:null, o:"spouse" }] : []),
+        { k:"exp_car",    n:"Car / Transport",      i:"car",      lim:null, o:null     },
+        { k:"exp_ins",    n:"Insurance",            i:"shield",   lim:null, o:null     },
+        { k:"exp_misc",   n:"Miscellaneous",        i:"package",  lim:null, o:null     },
       ],
       inv: [
-        { k:"inv_401k1",  n:`${A} 401(k)`,          i:"lock",     lim:23000 },
-        ...(married ? [{ k:"inv_401k2", n:`${sp} 401(k)`,  i:"lock",     lim:23000 }] : []),
-        { k:"inv_ira1",   n:`${A} Roth IRA`,        i:"trending", lim:7000  },
-        ...(married ? [{ k:"inv_ira2",  n:`${sp} Roth IRA`, i:"trending", lim:7000  }] : []),
-        { k:"inv_hsa",    n:"HSA",                  i:"health",   lim:4150  },
-        { k:"inv_brok",   n:"Brokerage",            i:"chart",    lim:null  },
-        { k:"inv_sav",    n:"Savings",              i:"coin",     lim:null  },
+        { k:"inv_401k1",  n:`${A} 401(k)`,          i:"lock",     lim:23000, o:"self"   },
+        ...(married ? [{ k:"inv_401k2", n:`${sp} 401(k)`,  i:"lock",     lim:23000, o:"spouse" }] : []),
+        { k:"inv_ira1",   n:`${A} Roth IRA`,        i:"trending", lim:7000,  o:"self"   },
+        ...(married ? [{ k:"inv_ira2",  n:`${sp} Roth IRA`, i:"trending", lim:7000,  o:"spouse" }] : []),
+        { k:"inv_hsa",    n:"HSA",                  i:"health",   lim:4150,  o:null     },
+        { k:"inv_brok",   n:"Brokerage",            i:"chart",    lim:null,  o:null     },
+        { k:"inv_sav",    n:"Savings",              i:"coin",     lim:null,  o:null     },
       ],
     },
     UK: {
       earn: [
-        { k:"earn_sal1",  n:`${A} Salary`,          i:"user",     lim:null },
-        ...(married ? [{ k:"earn_sal2", n:`${sp} Salary`,  i:"user",     lim:null }] : []),
-        { k:"earn_other", n:"Other Income",         i:"plus",     lim:null },
+        { k:"earn_sal1",  n:`${A} Salary`,          i:"user",     lim:null, o:"self"   },
+        ...(married ? [{ k:"earn_sal2", n:`${sp} Salary`,  i:"user",     lim:null, o:"spouse" }] : []),
+        { k:"earn_other", n:"Other Income",         i:"plus",     lim:null, o:null     },
       ],
       exp: [
-        { k:"exp_rent",   n:"Rent / Mortgage",      i:"home",     lim:null },
-        { k:"exp_groc",   n:"Groceries",            i:"cart",     lim:null },
-        { k:"exp_cc1",    n:`${A} Credit Card`,     i:"card",     lim:null },
-        ...(married ? [{ k:"exp_cc2", n:`${sp} Credit Card`, i:"card", lim:null }] : []),
-        { k:"exp_util",   n:"Utilities",            i:"bolt",     lim:null },
-        { k:"exp_misc",   n:"Miscellaneous",        i:"package",  lim:null },
+        { k:"exp_rent",   n:"Rent / Mortgage",      i:"home",     lim:null, o:null     },
+        { k:"exp_groc",   n:"Groceries",            i:"cart",     lim:null, o:null     },
+        { k:"exp_cc1",    n:`${A} Credit Card`,     i:"card",     lim:null, o:"self"   },
+        ...(married ? [{ k:"exp_cc2", n:`${sp} Credit Card`, i:"card", lim:null, o:"spouse" }] : []),
+        { k:"exp_util",   n:"Utilities",            i:"bolt",     lim:null, o:null     },
+        { k:"exp_misc",   n:"Miscellaneous",        i:"package",  lim:null, o:null     },
       ],
       inv: [
-        { k:"inv_isa1",   n:`${A} ISA`,             i:"trending", lim:20000 },
-        ...(married ? [{ k:"inv_isa2", n:`${sp} ISA`,     i:"trending", lim:20000 }] : []),
-        { k:"inv_pension",n:"Pension",              i:"lock",     lim:null  },
-        { k:"inv_sav",    n:"Savings",              i:"coin",     lim:null  },
+        { k:"inv_isa1",   n:`${A} ISA`,             i:"trending", lim:20000, o:"self"   },
+        ...(married ? [{ k:"inv_isa2", n:`${sp} ISA`,     i:"trending", lim:20000, o:"spouse" }] : []),
+        { k:"inv_pension",n:"Pension",              i:"lock",     lim:null,  o:null     },
+        { k:"inv_sav",    n:"Savings",              i:"coin",     lim:null,  o:null     },
       ],
     },
     Other: {
       earn: [
-        { k:"earn_sal1",  n:`${A} Salary`,          i:"user",     lim:null },
-        ...(married ? [{ k:"earn_sal2", n:`${sp} Salary`,  i:"user",     lim:null }] : []),
-        { k:"earn_other", n:"Other Income",         i:"plus",     lim:null },
+        { k:"earn_sal1",  n:`${A} Salary`,          i:"user",     lim:null, o:"self"   },
+        ...(married ? [{ k:"earn_sal2", n:`${sp} Salary`,  i:"user",     lim:null, o:"spouse" }] : []),
+        { k:"earn_other", n:"Other Income",         i:"plus",     lim:null, o:null     },
       ],
       exp: [
-        { k:"exp_rent",   n:"Rent / Mortgage",      i:"home",     lim:null },
-        { k:"exp_groc",   n:"Groceries",            i:"cart",     lim:null },
-        { k:"exp_cc1",    n:`${A} Credit Card`,     i:"card",     lim:null },
-        ...(married ? [{ k:"exp_cc2", n:`${sp} Credit Card`, i:"card", lim:null }] : []),
-        { k:"exp_util",   n:"Utilities",            i:"bolt",     lim:null },
-        { k:"exp_misc",   n:"Miscellaneous",        i:"📦",  lim:null },
+        { k:"exp_rent",   n:"Rent / Mortgage",      i:"home",     lim:null, o:null     },
+        { k:"exp_groc",   n:"Groceries",            i:"cart",     lim:null, o:null     },
+        { k:"exp_cc1",    n:`${A} Credit Card`,     i:"card",     lim:null, o:"self"   },
+        ...(married ? [{ k:"exp_cc2", n:`${sp} Credit Card`, i:"card", lim:null, o:"spouse" }] : []),
+        { k:"exp_util",   n:"Utilities",            i:"bolt",     lim:null, o:null     },
+        { k:"exp_misc",   n:"Miscellaneous",        i:"package", lim:null, o:null     },
       ],
       inv: [
-        { k:"inv_ret1",   n:`${A} Retirement`,      i:"lock",    lim:null },
-        ...(married ? [{ k:"inv_ret2", n:`${sp} Retirement`, i:"lock", lim:null }] : []),
-        { k:"inv_sav",    n:"Savings",              i:"coin",    lim:null },
-        { k:"inv_stock",  n:"Stocks / Funds",       i:"chart",   lim:null },
+        { k:"inv_ret1",   n:`${A} Retirement`,      i:"lock",    lim:null, o:"self"   },
+        ...(married ? [{ k:"inv_ret2", n:`${sp} Retirement`, i:"lock", lim:null, o:"spouse" }] : []),
+        { k:"inv_sav",    n:"Savings",              i:"coin",    lim:null, o:null     },
+        { k:"inv_stock",  n:"Stocks / Funds",       i:"chart",   lim:null, o:null     },
       ],
     },
   };
@@ -653,13 +624,67 @@ function evaluateInsights(data, cats, yr, mo) {
     }
   }
 
+  // 5: Spending spike vs trailing 3-month average (>30% over)
+  if (mo >= 3) {
+    const exNow = secSum(data, yr, mo, "exp");
+    const avg3  = (secSum(data, yr, mo-1, "exp") + secSum(data, yr, mo-2, "exp") + secSum(data, yr, mo-3, "exp")) / 3;
+    if (avg3 > 0 && exNow > avg3 * 1.3 && daysElapsed >= 20) {
+      const pct = Math.round(((exNow - avg3) / avg3) * 100);
+      return { type:"spend_spike", msg:`${MONTHS[mo]} spending is ${pct}% above your 3-month average (${fS(exNow)} vs ${fS(avg3)} typical).` };
+    }
+  }
+
+  // 6: Savings rate dropped sharply this month (>10pp drop)
+  if (mo >= 1) {
+    const earnNow = secSum(data, yr, mo, "earn");
+    const earnPrev = secSum(data, yr, mo-1, "earn");
+    if (earnNow > 0 && earnPrev > 0) {
+      const sNow  = (earnNow - secSum(data, yr, mo, "exp"))  / earnNow;
+      const sPrev = (earnPrev - secSum(data, yr, mo-1, "exp")) / earnPrev;
+      if (sPrev - sNow > 0.10 && daysElapsed >= 25) {
+        return { type:"savings_drop", msg:`Savings rate dropped from ${Math.round(sPrev*100)}% last month to ${Math.round(sNow*100)}% this month.` };
+      }
+    }
+  }
+
+  // 7: Contribution room remaining — flag in last 2 months of fiscal year
+  const fyr = rrspYearRange(yr, mo);
+  const monthsLeft = (fyr.startMo + 12 - mo - 1) % 12 + 1; // months remaining incl this one
+  if (monthsLeft <= 2) {
+    for (const c of (cats?.inv || [])) {
+      const eff = getEffectiveLim(c, yr, mo, {});
+      if (!eff) continue;
+      const used = rrspContributed(data, yr, mo, "inv", c.k) + parseFloat(getMD(data, yr, mo)?.inv?.[c.k] || 0);
+      const remaining = eff - used;
+      if (remaining > 0 && remaining / eff > 0.25) {
+        return { type:"room_left", msg:`Heads up — **${c.n}** still has ${fS(remaining)} of contribution room with ${monthsLeft} month${monthsLeft===1?"":"s"} left.` };
+      }
+    }
+  }
+
+  // 8: A category jumped >50% vs last month (top single mover)
+  if (mo >= 1) {
+    let biggest = null;
+    for (const c of (cats?.exp || [])) {
+      const now  = parseFloat(getMD(data, yr, mo)?.exp?.[c.k] || 0);
+      const prev = parseFloat(getMD(data, yr, mo-1)?.exp?.[c.k] || 0);
+      if (prev > 50 && now > prev * 1.5) {
+        const delta = now - prev;
+        if (!biggest || delta > biggest.delta) biggest = { c, prev, now, delta };
+      }
+    }
+    if (biggest && daysElapsed >= 15) {
+      return { type:"cat_jump", msg:`**${biggest.c.n}** jumped from ${fS(biggest.prev)} to ${fS(biggest.now)} — ${fS(biggest.delta)} more than last month.` };
+    }
+  }
+
   return null;
 }
 
 // ─── INSIGHT POPUP ────────────────────────────────────────────────────────────
 function InsightPopup({ insight, onDismiss }) {
   if (!insight) return null;
-  const icons = { no_entries:"📝", same_income:"📊", cc_increase:"💳", no_invest:"📈" };
+  const icons = { no_entries:"📝", same_income:"📊", cc_increase:"💳", no_invest:"📈", spend_spike:"⚠️", savings_drop:"📉", room_left:"🏦", cat_jump:"🚨" };
   return (
     <div
       style={{ position:"fixed", inset:0, zIndex:900, display:"flex", alignItems:"flex-end", justifyContent:"center", padding:"0 16px 36px", background:"rgba(0,0,0,.3)" }}
@@ -751,7 +776,7 @@ function LoginScreen({ onLogin }) {
       const isFirst    = !storedHash;
       const valid      = storedHash ? (inputHash === storedHash) : (inputHash === defaultHash);
       if (!valid) {
-        setErr("Incorrect password. Contact admin if you cannot log in.");
+        setErr(storedHash ? "Incorrect password." : `First-time sign-in uses "${DEFAULT_PWD}". You'll set your own password right after.`);
         setLoading(false);
         return;
       }
@@ -822,7 +847,7 @@ function LoginScreen({ onLogin }) {
       </button>
 
       <div style={{ fontSize:11, color:"var(--aa-text4)", marginTop:24, textAlign:"center", lineHeight:1.9 }}>
-        New user? Contact admin for access
+        First time? Sign in with password <strong>{DEFAULT_PWD}</strong> and set your own.
       </div>
     </div>
   );
@@ -997,6 +1022,76 @@ function OnboardingScreen({ user, onComplete, onSkip }) {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+// ─── SET PASSWORD SCREEN ─────────────────────────────────────────────────────
+// Shown to first-time users after they sign in with the default password.
+// They cannot reach the app until they pick their own.
+function SetPasswordScreen({ user, displayName, onDone }) {
+  const [pwd1,    setPwd1]    = useState("");
+  const [pwd2,    setPwd2]    = useState("");
+  const [show,    setShow]    = useState(false);
+  const [err,     setErr]     = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function handleSave() {
+    setErr("");
+    if (pwd1.length < 6) { setErr("Use at least 6 characters."); return; }
+    if (pwd1 === DEFAULT_PWD) { setErr("Pick something different from the default."); return; }
+    if (pwd1 !== pwd2) { setErr("Passwords don't match."); return; }
+    setLoading(true);
+    try {
+      const hash = await hashPwd(pwd1);
+      await Preferences.set({ key: PWD_KEY_USER(user), value: hash });
+      onDone();
+    } catch {
+      setErr("Couldn't save password — please retry.");
+      setLoading(false);
+    }
+  }
+
+  const iStyle = (hasErr) => ({
+    width:"100%", padding:"15px 18px", borderRadius:14,
+    border:`1px solid ${hasErr ? "#e05068" : "var(--aa-border2)"}`,
+    background:"var(--aa-input)", color:"var(--aa-text)", fontSize:16,
+    fontFamily:"'Inter',system-ui,sans-serif", outline:"none",
+    marginBottom:10, boxSizing:"border-box", fontWeight:500,
+    WebkitAppearance:"none", appearance:"none",
+  });
+
+  return (
+    <div style={{ display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", minHeight:"100vh", padding:"40px 32px", background:"var(--aa-bg)" }}>
+      <div style={{ fontSize:34, marginBottom:12 }}>🔐</div>
+      <div style={{ fontSize:22, fontWeight:800, color:"var(--aa-text)", marginBottom:6, textAlign:"center" }}>
+        Set your password
+      </div>
+      <div style={{ fontSize:13, color:"var(--aa-text2)", marginBottom:24, textAlign:"center", lineHeight:1.6, maxWidth:320 }}>
+        {displayName ? `${displayName}, p` : "P"}ick something only you know. We never see it — it stays on this device.
+      </div>
+
+      <input type={show?"text":"password"} placeholder="New password" value={pwd1}
+        onChange={e => { setPwd1(e.target.value); setErr(""); }}
+        autoCapitalize="none" autoCorrect="off" autoComplete="new-password"
+        style={iStyle(!!err)} />
+
+      <input type={show?"text":"password"} placeholder="Confirm password" value={pwd2}
+        onChange={e => { setPwd2(e.target.value); setErr(""); }}
+        onKeyDown={e => { if (e.key === "Enter") handleSave(); }}
+        autoCapitalize="none" autoCorrect="off" autoComplete="new-password"
+        style={iStyle(!!err)} />
+
+      <div onClick={() => setShow(v => !v)} style={{ alignSelf:"flex-start", fontSize:12, color:"var(--aa-text3)", cursor:"pointer", marginBottom:14 }}>
+        {show ? "🙈 Hide" : "👁 Show"} password
+      </div>
+
+      {err && <div style={{ color:"#e05068", fontSize:12, marginBottom:8, alignSelf:"flex-start", fontWeight:500 }}>{err}</div>}
+
+      <button onClick={handleSave} disabled={loading}
+        style={{ width:"100%", padding:"15px 0", borderRadius:14, border:"none", cursor: loading ? "default" : "pointer", fontSize:15, fontWeight:700, color:"#000", background:"linear-gradient(135deg,#00c878,#00b06a)", fontFamily:"'Inter',system-ui,sans-serif", opacity: loading ? .7 : 1 }}>
+        {loading ? "Saving…" : "Save & continue →"}
+      </button>
     </div>
   );
 }
@@ -1950,7 +2045,8 @@ const CURRENCY_MARKET_DEFAULTS = {
   AED: { market:"DFM", tickerEx:"EMAAR", nameEx:"Emaar Properties" },
 };
 
-function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, onClear, user, theme, onToggleTheme, onFetchFX, showToast }) {
+function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, onClear, onExport, onImport, user, theme, onToggleTheme, onFetchFX, showToast }) {
+  const importInputRef = useRef(null);
   const [editCfg,        setEditCfg]        = useState(false);
   const [bioEnabled,     setBioEnabled]     = useState(false);
   const [bioAvail,       setBioAvail]       = useState(false);
@@ -2270,8 +2366,44 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, o
         </div>
       )}
 
+      <SLabel>Auto-lock</SLabel>
+      <Card style={{ padding:"4px 14px", marginBottom:8 }}>
+        <div style={{ padding:"11px 0" }}>
+          <div style={{ fontSize:13, fontWeight:600, marginBottom:2 }}>Lock app after inactivity</div>
+          <div style={{ fontSize:11, color:"var(--aa-text3)", marginBottom:10 }}>
+            Re-auth required if the app sits idle this long.
+          </div>
+          <div style={{ display:"flex", flexWrap:"wrap", gap:6 }}>
+            {[[5,"5 min"],[15,"15 min"],[30,"30 min"],[60,"1 hour"],[0,"Never"]].map(([m,label]) => {
+              const cur = cfg?.inactivityMin ?? 20;
+              const on = cur === m;
+              return (
+                <button key={m} onClick={() => onSaveCfg({ ...cfg, inactivityMin: m })}
+                  style={{ padding:"7px 12px", borderRadius:9, border:`1.5px solid ${on?"var(--aa-acc-inv)":"var(--aa-border2)"}`, background: on?"rgba(59,139,240,.10)":"transparent", color: on?"var(--aa-acc-inv)":"var(--aa-text2)", fontSize:12, fontWeight:on?700:500, cursor:"pointer", fontFamily:"inherit" }}>
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </Card>
+
       <SLabel>Data</SLabel>
-      <Card style={{ padding:"4px 14px" }}>
+      <Card style={{ padding:"4px 14px", marginBottom:8 }}>
+        <SettingRow label="Export backup" sub="Download a JSON snapshot of all your data" right={
+          <button onClick={onExport} style={{ background:"transparent", border:"1px solid var(--aa-border2)", borderRadius:8, padding:"6px 14px", color:"var(--aa-text2)", fontSize:12, fontWeight:600, cursor:"pointer", fontFamily:"inherit" }}>Export</button>
+        } />
+        <SettingRow label="Restore from backup" sub="Replace local data with a previously-exported file" right={
+          <>
+            <input ref={importInputRef} type="file" accept="application/json,.json"
+              onChange={e => { const f = e.target.files?.[0]; if (f) onImport(f); e.target.value=""; }}
+              style={{ display:"none" }} />
+            <button onClick={() => importInputRef.current?.click()}
+              style={{ background:"transparent", border:"1px solid var(--aa-border2)", borderRadius:8, padding:"6px 14px", color:"var(--aa-text2)", fontSize:12, fontWeight:600, cursor:"pointer", fontFamily:"inherit" }}>
+              Restore
+            </button>
+          </>
+        } />
         <SettingRow label="Clear all local data" sub="Cannot be undone" right={
           <button onClick={onClear} style={{ background:"rgba(224,80,104,.08)", border:"1px solid rgba(224,80,104,.22)", borderRadius:8, padding:"6px 12px", color:"var(--aa-acc-exp)", fontSize:12, fontWeight:600, cursor:"pointer", fontFamily:"inherit" }}>Clear</button>
         } />
@@ -3012,6 +3144,15 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
   // Build personalized examples from actual categories
   const myEx     = displayName.toLowerCase().split(" ")[0];
   const spouseEx = spouseName ? spouseName.toLowerCase().split(" ")[0] : null;
+
+  // Ownership helpers — prefer the explicit `o` field on each category;
+  // fall back to legacy name-prefix matching for users who saved data before
+  // the `o` field existed.
+  const _isSpouseCat = (c) => c?.o === "spouse"
+    || (c && c.o === undefined && spouseEx && c.k.toLowerCase().startsWith(spouseEx));
+  const _isSelfCat   = (c) => c?.o === "self"
+    || (c && c.o === undefined && myEx && c.k.toLowerCase().startsWith(myEx));
+
   const _eName = (c) => c ? c.n.toLowerCase().split(/\s+/).filter(w => w.length > 1).slice(-1)[0] || c.k.split("_")[0] : null;
   const earnCats = cats.earn || [], expCats = cats.exp || [], invCats = cats.inv || [];
   const salCat  = earnCats.find(c => /salary|income|pay|wage/i.test(c.n)) || earnCats[0];
@@ -3021,10 +3162,8 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
   const salName = _eName(salCat) || "salary";
   const expName = _eName(expCat) || "rent";
   const invName = _eName(invCat) || "invest";
-  const salPrefix = salCat && spouseEx && salCat.k.startsWith(spouseEx) ? spouseEx + " " : "";
-  const invPrefix = invCat && myEx && invCat.k.startsWith(myEx) ? myEx + " " : "";
-  const salEx = `${salPrefix}${salName} 4500`;
-  const invEx = `${invPrefix}${invName} 1000`;
+  const salEx = `${salName} 4500`;
+  const invEx = `${invName} 1000`;
   // Dynamic account chips from actual investment categories (TFSA, PPF, RRSP, etc.)
   const acctChips = invCats
     .filter(c => /tfsa|rrsp|fhsa|ppf|lic|401k|isa|pension|nps|epf|ulip/i.test(c.n))
@@ -3053,19 +3192,31 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
     ];
     shuffledChips.current = _shuffleSeeded(chipPool, seed);
   }
-  const CHIPS_PER_PAGE = 4;
+  const CHIPS_PER_PAGE = 3;
+
+  // Tracks the user's most recent data write so "undo" can revert it.
+  const lastWriteRef = useRef(null);
+
+  // Wraps a data write so we capture the previous value first — used by every
+  // bot action that mutates entries.
+  function _commitWrite(yr2, mo2, sec, k, newVal, label) {
+    const prev = String(getMD(data, yr2, mo2)?.[sec]?.[k] ?? "");
+    lastWriteRef.current = { yr: yr2, mo: mo2, sec, k, prev, label };
+    onSetDataFor(yr2, mo2, sec, k, newVal);
+  }
 
   useEffect(() => {
-    const greeting = {
-      role: "ai", isGreeting: true,
-      text: `Hey ${displayName}! 👋 I'm **ZyncBot**, your ZyncFin assistant.\n\nI can:\n• **Add entries** — "${salEx}" or "${expName} 2300"\n• **Change values** — "change ${expName} to 2360" or "set ${invEx}"\n• **Query** — "how much is ${_eName(expCat2) || expName}?" or "${invName} balance"\n• **Analyze** — "how am I doing?" or "show expenses"\n• **Trends** — "spending trend" or "6 month overview"\n• **Delete** — "clear ${expName}" or "undo ${invName}"\n• **Limits** — ${invCat ? `"${invName} room"` : `"show investments"`}\n• **Just chat** — say hi or ask for a joke 😄`,
-      ts: Date.now(),
-    };
+    const greetedKey = `aaFamGreeted_${user}`;
+    const alreadyGreeted = ls.get(greetedKey);
+    const longText = `Hey ${displayName}! 👋 I'm **ZyncBot**, your ZyncFin assistant.\n\nI can:\n• **Add entries** — "${salEx}" or "${expName} 2300"\n• **Change values** — "change ${expName} to 2360" or "set ${invEx}"\n• **Query** — "how much is ${_eName(expCat2) || expName}?" or "${invName} balance"\n• **Analyze** — "how am I doing?" or "show expenses"\n• **Trends** — "spending trend" or "6 month overview"\n• **Delete** — "clear ${expName}" or "undo ${invName}"\n• **Limits** — ${invCat ? `"${invName} room"` : `"show investments"`}\n• **Undo** — say "undo" to revert your last entry\n• **Just chat** — say hi or ask for a joke 😄`;
+    const shortText = `Hey ${displayName} 👋 — what can I help with? Try "${expName} 2300", "how am I doing?", or "undo".`;
+    const greeting = { role:"ai", isGreeting:true, text: alreadyGreeted ? shortText : longText, ts: Date.now() };
     onSetMessages(prev => {
       const existing = prev || [];
-      if (existing.some(m => m.isGreeting)) return existing; // already greeted
+      if (existing.some(m => m.isGreeting)) return existing; // already greeted in this session
       return [greeting, ...existing];
     });
+    if (!alreadyGreeted) ls.set(greetedKey, true);
   }, []);
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
@@ -3081,8 +3232,28 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
     const _hasPersonPrefix = (myEx && new RegExp(`\\b${myEx}\\b`).test(lower)) ||
                              (spouseEx && new RegExp(`\\b${spouseEx}\\b`).test(lower));
 
+    // ── Undo last write — short, single-word command, runs before pending-slot logic
+    if (!pendingSlot && /^(undo|undo last|undo that|revert|revert last)\s*\.?$/i.test(text.trim())) {
+      const u = lastWriteRef.current;
+      if (!u) return { text: `Nothing recent to undo.` };
+      lastWriteRef.current = null;
+      const lab = u.label || "that entry";
+      const monLabel = MONTHS_FULL[u.mo] + " " + u.yr;
+      const prevDisplay = u.prev === "" || u.prev === "0" ? "(empty)" : fC(parseFloat(u.prev) || 0);
+      return {
+        text: `↩️ Reverted **${lab}** for ${monLabel} back to ${prevDisplay}.`,
+        action: () => onSetDataFor(u.yr, u.mo, u.sec, u.k, u.prev),
+      };
+    }
+
     // ── Pending slot resolution
     if (pendingSlot) {
+      // ── Exit / cancel any pending conversation
+      if (/^(no|exit|cancel|stop|quit|back|leave|nevermind|nope|abort|bye|done|end)$/i.test(text.trim())) {
+        setPendingSlot(null);
+        return { text: `Okay, cancelled! What else can I help you with?` };
+      }
+
       // ── Portfolio: ticker step
       if (pendingSlot.type === "port_ticker") {
         const ticker = text.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 5);
@@ -3102,19 +3273,25 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
         if (!pos) return { text: `How many shares of **${ticker}**? e.g. "25 shares at 60"` };
         setPendingSlot({ type: "port_market", ticker, pos, avg });
         const priceStr = avg > 0 ? ` @ ${avg}` : "";
-        return { text: `**${pos} shares** of **${ticker}**${priceStr}.\n\nIs this from **Canada (CAD/TSE)** or **India (INR/NSE)**?\n\nReply: "canada", "india", "us", or "other".` };
+        const userCur  = (cfg?.baseCur || "CAD").toUpperCase();
+        const userMkt  = CURRENCY_MARKET_DEFAULTS[userCur]?.market || "TSE";
+        const curName  = { CAD:"Canada", INR:"India", USD:"US", GBP:"UK", AUD:"Australia", SGD:"Singapore", AED:"UAE" }[userCur] || userCur;
+        return { text: `**${pos} shares** of **${ticker}**${priceStr}.\n\nWhich market? Default is **${curName} (${userCur}/${userMkt})** — reply **"yes"** to use it, or pick another:\n\n"canada", "india", "us", "uk", or "other".` };
       }
 
       // ── Portfolio: market / currency step
       if (pendingSlot.type === "port_market") {
         const { ticker, pos, avg } = pendingSlot;
+        const userCur = (cfg?.baseCur || "CAD").toUpperCase();
+        const userMkt = CURRENCY_MARKET_DEFAULTS[userCur]?.market || "TSE";
         let cur, market;
         if (/\b(india|inr|nse|bse|rupee|indian)\b/.test(lower))        { cur = "INR"; market = "NSE"; }
-        else if (/\b(canada|cad|tse|tsx|canadian|yes)\b/.test(lower))  { cur = "CAD"; market = "TSE"; }
+        else if (/\b(canada|cad|tse|tsx|canadian)\b/.test(lower))      { cur = "CAD"; market = "TSE"; }
         else if (/\b(us|usa|usd|nyse|nasdaq|american)\b/.test(lower))  { cur = "USD"; market = "NYSE"; }
         else if (/\b(uk|gbp|lse|british)\b/.test(lower))               { cur = "GBP"; market = "LSE"; }
-        else if (/\b(no|other|skip|global|intl)\b/.test(lower))        { cur = "INR"; market = "NSE"; }
-        else return { text: `Please reply: **"canada"** (CAD/TSE), **"india"** (INR/NSE), **"us"** (USD/NYSE), or **"other"**.` };
+        else if (/\b(yes|y|yep|default|same|primary|home)\b/.test(lower)) { cur = userCur; market = userMkt; }
+        else if (/\b(no|other|skip|global|intl)\b/.test(lower))        { cur = userCur; market = userMkt; }
+        else return { text: `Please reply: **"yes"** (default ${userCur}/${userMkt}), **"canada"**, **"india"**, **"us"**, **"uk"**, or **"other"**.` };
         setPendingSlot(null);
         const symMap = { INR:"₹", USD:"$", GBP:"£", CAD:"CA$" };
         const sym = symMap[cur] || "";
@@ -3213,7 +3390,7 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
         let chosen = null;
         const lc = lower;
         if (spName && (lc.includes(spName.toLowerCase()) || /\b(spouse|wife|husband|her|his|partner)\b/.test(lc)))
-          chosen = candidates.find(c => c.k.startsWith(spouseEx || "saru"));
+          chosen = candidates.find(_isSpouseCat);
         if (!chosen && (lc.includes(myName.toLowerCase()) || /\b(my|me|mine|i\b|myself|own)\b/.test(lc)))
           chosen = candidates[candidates.length - 1]; // fallback to non-spouse
         if (!chosen && /^(1|first|a|me|my|mine)$/.test(lc)) chosen = candidates[0];
@@ -3226,14 +3403,62 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
         const pLabel    = MONTHS_FULL[pMo] + " " + pYr;
         if (pReplace === true || pReplace === false && existing === 0) {
           const newVal = pReplace === false ? Math.round((existing + amount)*100)/100 : amount;
-          return { text: `✅ Set **${chosen.n}** to **${fC(newVal)}** for ${pLabel}.`, action: () => onSetDataFor(pYr, pMo, chosen.sec, chosen.k, String(newVal)) };
+          return { text: `✅ Set **${chosen.n}** to **${fC(newVal)}** for ${pLabel}.`, action: () => _commitWrite(pYr, pMo, chosen.sec, chosen.k, String(newVal), chosen.n) };
         }
         if (existing === 0) {
-          return { text: `✅ Added **${fC(amount)}** to **${chosen.n}** for ${pLabel}.`, action: () => onSetDataFor(pYr, pMo, chosen.sec, chosen.k, String(amount)) };
+          return { text: `✅ Added **${fC(amount)}** to **${chosen.n}** for ${pLabel}.`, action: () => _commitWrite(pYr, pMo, chosen.sec, chosen.k, String(amount), chosen.n) };
         }
         // Existing value — ask replace/add
         setPendingSlot({ catMatch: chosen, amount, tYr: pYr, tMo: pMo });
         return { text: `**${chosen.n}** already has **${fC(existing)}** for ${pLabel}.\n\nReply **"replace"** to set to ${fC(amount)}, **"add"** to total ${fC(existing + amount)}, or **"cancel"**.` };
+      }
+
+      // ── Low-confidence category confirmation
+      if (pendingSlot.type === "confirm_cat") {
+        const { catMatch: cm, entry: e, tYr: pYr, tMo: pMo } = pendingSlot;
+        const moLabel2 = MONTHS_FULL[pMo] + " " + pYr;
+        if (/^(no|nope|wrong|incorrect|nevermind|never mind|n)$/.test(text.trim().toLowerCase())) {
+          setPendingSlot(null);
+          return { text: `Okay, cancelled. Try a more specific name next time.` };
+        }
+        if (/^(yes|y|yep|yeah|sure|ok|okay|right|correct|confirm)$/.test(text.trim().toLowerCase()) ||
+            /\b(yes|that.?s right|correct|confirm)\b/.test(lower)) {
+          setPendingSlot(null);
+          const existing = parseFloat(getMD(data, pYr, pMo)?.[cm.sec]?.[cm.k] || 0);
+          const secLabel = { earn:"Income", exp:"Expenses", inv:"Investments" }[cm.sec];
+          const earn2 = secSum(data, pYr, pMo, "earn");
+          if (e.isDelete) {
+            if (existing === 0) return { text: `**${cm.n}** already has no entry for ${moLabel2}.` };
+            const newTot = secSum(data, pYr, pMo, cm.sec) - existing;
+            return {
+              text: _generateEntryReply({ verb:"delete", catName:cm.n, amount:0, existing, newVal:0, newTot, secLabel, moLabel: moLabel2, tMo: pMo, mo, tYr: pYr, yr, earn: earn2 }),
+              action: () => _commitWrite(pYr, pMo, cm.sec, cm.k, "0", cm.n),
+            };
+          }
+          if (e.isSubtract) {
+            if (existing === 0) return { text: `**${cm.n}** has no entry for ${moLabel2} to reduce.` };
+            const newVal = Math.max(0, Math.round((existing - e.amount) * 100) / 100);
+            const newTot = secSum(data, pYr, pMo, cm.sec) - existing + newVal;
+            return { text: _generateEntryReply({ verb:"subtract", catName:cm.n, amount:e.amount, existing, newVal, newTot, secLabel, moLabel: moLabel2, tMo: pMo, mo, tYr: pYr, yr, earn: earn2 }), action: () => _commitWrite(pYr, pMo, cm.sec, cm.k, String(newVal), cm.n) };
+          }
+          if (e.isReplace === true) {
+            const newTot = secSum(data, pYr, pMo, cm.sec) - existing + e.amount;
+            const lim = getEffectiveLim(cm, pYr, pMo, lims);
+            const contrib = lim != null ? rrspContributed(data, pYr, pMo, cm.sec, cm.k) : null;
+            return { text: _generateEntryReply({ verb:"replace", catName:cm.n, amount:e.amount, existing, newVal:e.amount, newTot, secLabel, moLabel: moLabel2, tMo: pMo, mo, tYr: pYr, yr, earn: earn2, lim, contrib }), action: () => _commitWrite(pYr, pMo, cm.sec, cm.k, String(e.amount), cm.n) };
+          }
+          if (e.isReplace === false || existing === 0) {
+            const newVal = Math.round((existing + e.amount) * 100) / 100;
+            const newTot = secSum(data, pYr, pMo, cm.sec) + e.amount;
+            const lim = getEffectiveLim(cm, pYr, pMo, lims);
+            const contrib = lim != null ? rrspContributed(data, pYr, pMo, cm.sec, cm.k) : null;
+            return { text: _generateEntryReply({ verb:"add", catName:cm.n, amount:e.amount, existing, newVal, newTot, secLabel, moLabel: moLabel2, tMo: pMo, mo, tYr: pYr, yr, earn: earn2, lim, contrib }), action: () => _commitWrite(pYr, pMo, cm.sec, cm.k, String(newVal), cm.n) };
+          }
+          setPendingSlot({ catMatch: cm, amount: e.amount, tYr: pYr, tMo: pMo });
+          return { text: `Found **${cm.n}** with **${fC(existing)}** for ${moLabel2}.\n\nDid you mean to:\n• **Replace** it → set to ${fC(e.amount)}\n• **Add** it → total becomes ${fC(Math.round((existing + e.amount)*100)/100)}\n\nReply "replace" or "add" (or "cancel")` };
+        }
+        const verb = e.isDelete ? "clear it" : e.isSubtract ? `reduce by ${fC(e.amount)}` : e.isReplace ? `replace with ${fC(e.amount)}` : `log ${fC(e.amount)}`;
+        return { text: `Did you mean **${cm.n}**? Reply **"yes"** to ${verb}, or **"no"** to cancel.` };
       }
 
       // ── Replace-or-add clarification
@@ -3243,7 +3468,7 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
           /^(r|replace|yes replace|set it|change it)$/.test(lower)) {
         setPendingSlot(null);
         const secLabel = { earn:"Income", exp:"Expenses", inv:"Investments" }[catMatch.sec];
-        return { text: `✅ Replaced **${catMatch.n}** with **${fC(amount)}** for ${pLabel}.\n\n${pLabel} ${secLabel}: **${fC(secSum(data,pYr,pMo,catMatch.sec) - parseFloat(getMD(data,pYr,pMo)?.[catMatch.sec]?.[catMatch.k]||0) + amount)}**`, action: () => onSetDataFor(pYr, pMo, catMatch.sec, catMatch.k, String(amount)) };
+        return { text: `✅ Replaced **${catMatch.n}** with **${fC(amount)}** for ${pLabel}.\n\n${pLabel} ${secLabel}: **${fC(secSum(data,pYr,pMo,catMatch.sec) - parseFloat(getMD(data,pYr,pMo)?.[catMatch.sec]?.[catMatch.k]||0) + amount)}**`, action: () => _commitWrite(pYr, pMo, catMatch.sec, catMatch.k, String(amount), catMatch.n) };
       }
       if (/\b(add|accumulate|both|combine|plus|on top|include|yes add)\b/.test(lower) ||
           /^(a|add it|add|yes|combine)$/.test(lower)) {
@@ -3251,7 +3476,7 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
         const existing = parseFloat(getMD(data,pYr,pMo)?.[catMatch.sec]?.[catMatch.k]||0);
         const newVal   = Math.round((existing + amount)*100)/100;
         const secLabel = { earn:"Income", exp:"Expenses", inv:"Investments" }[catMatch.sec];
-        return { text: `✅ Added **${fC(amount)}** to **${catMatch.n}**.\n${fC(existing)} → **${fC(newVal)}**\n\n${pLabel} ${secLabel}: **${fC(secSum(data,pYr,pMo,catMatch.sec) + amount)}**`, action: () => onSetDataFor(pYr, pMo, catMatch.sec, catMatch.k, String(newVal)) };
+        return { text: `✅ Added **${fC(amount)}** to **${catMatch.n}**.\n${fC(existing)} → **${fC(newVal)}**\n\n${pLabel} ${secLabel}: **${fC(secSum(data,pYr,pMo,catMatch.sec) + amount)}**`, action: () => _commitWrite(pYr, pMo, catMatch.sec, catMatch.k, String(newVal), catMatch.n) };
       }
       if (/\b(cancel|no|nevermind|never mind|skip|ignore)\b/.test(lower)) {
         setPendingSlot(null);
@@ -3563,7 +3788,7 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
       let myEarn = 0, spEarn = 0, sharedEarn = 0;
       (cats.earn || []).forEach(c => {
         const v = parseFloat(pmd?.earn?.[c.k] || 0);
-        if (spouseEx && c.k.toLowerCase().startsWith(spouseEx)) spEarn += v;
+        if (_isSpouseCat(c)) spEarn += v;
         else if (myEx && c.k.toLowerCase().startsWith(myEx)) myEarn += v;
         else sharedEarn += v;
       });
@@ -3579,6 +3804,47 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
       if (myEarn === 0 && spEarn === 0) msg += `\n⚠️ No person-specific income logged for ${moLabel} yet.`;
       else msg += myEarn === spEarn ? `\n📊 Equal contribution!` : `\n📊 **${leader}** earns more this month.`;
       return { text: msg };
+    }
+
+    // ── Explain change: "what changed", "why did expenses go up", "biggest movers"
+    if ((/\b(what changed|what's changed|whats changed|what is different|what's different|explain (the )?change|why (did|is|are) .* (up|down|higher|lower|more|less|spike|jump|drop|fall)|why (am i|i am) (spending|earning|saving)|biggest (movers|changes|swings)|top movers)\b/.test(lower) ||
+         /\b(spending|expenses|income|investments|earnings) (up|down|higher|lower|spike|jump|drop|fall)\b/.test(lower)) &&
+        !/\b(add|log|record|set)\b/.test(lower)) {
+      const prevMo = tMo === 0 ? 11 : tMo - 1;
+      const prevYr = tMo === 0 ? tYr - 1 : tYr;
+      const prevLabel = MONTHS_FULL[prevMo] + " " + prevYr;
+      const sec = /\b(income|earn|salary|revenue|earning)\b/.test(lower) ? "earn" :
+                  /\b(invest|saving|investment)\b/.test(lower) ? "inv" : "exp";
+      const secLabel = { earn:"Income", exp:"Expenses", inv:"Investments" }[sec];
+      const emoji   = { earn:"💰", exp:"🛒", inv:"📈" }[sec];
+      const movers = [];
+      (cats[sec] || []).forEach(c => {
+        const now  = parseFloat(getMD(data, tYr, tMo)?.[sec]?.[c.k] || 0);
+        const prev = parseFloat(getMD(data, prevYr, prevMo)?.[sec]?.[c.k] || 0);
+        const delta = now - prev;
+        if (Math.abs(delta) >= 1) movers.push({ name:c.n, now, prev, delta });
+      });
+      const nowTot  = secSum(data, tYr, tMo, sec);
+      const prevTot = secSum(data, prevYr, prevMo, sec);
+      const totDelta = nowTot - prevTot;
+      if (!movers.length && Math.abs(totDelta) < 1) {
+        return { text: `No notable change in ${secLabel.toLowerCase()} between ${prevLabel} and ${moLabel}.` };
+      }
+      movers.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+      const ups   = movers.filter(m => m.delta > 0).slice(0, 3);
+      const downs = movers.filter(m => m.delta < 0).slice(0, 3);
+      const arrow = totDelta > 0 ? "📈" : totDelta < 0 ? "📉" : "➖";
+      let msg = `${emoji} **${secLabel} change — ${prevLabel} → ${moLabel}**\n\n`;
+      msg += `${arrow} Total: ${fC(prevTot)} → **${fC(nowTot)}** (${totDelta >= 0 ? "+" : ""}${fC(totDelta)})\n`;
+      if (ups.length) {
+        msg += `\n**Up:**\n`;
+        ups.forEach(m => { msg += `• ${m.name}: ${fC(m.prev)} → ${fC(m.now)} (+${fC(m.delta)})\n`; });
+      }
+      if (downs.length) {
+        msg += `\n**Down:**\n`;
+        downs.forEach(m => { msg += `• ${m.name}: ${fC(m.prev)} → ${fC(m.now)} (${fC(m.delta)})\n`; });
+      }
+      return { text: msg.trim() };
     }
 
     // ── Top N categories: "top 3 expenses", "biggest expenses", "where is my money going"
@@ -4017,18 +4283,18 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
         if (taxIncome<=300000) taxAmt=0; else if (taxIncome<=600000) taxAmt=(taxIncome-300000)*.05;
         else if (taxIncome<=900000) taxAmt=15000+(taxIncome-600000)*.10; else if (taxIncome<=1200000) taxAmt=45000+(taxIncome-900000)*.15;
         else if (taxIncome<=1500000) taxAmt=90000+(taxIncome-1200000)*.20; else taxAmt=150000+(taxIncome-1500000)*.30;
-        taxAmt=taxAmt*1.04; regionNote=`India (New Tax Regime + 4% cess)`;
+        taxAmt=taxAmt*1.04; regionNote=`India — 2024 New Tax Regime + 4% cess (verify current rates)`;
       } else if (isCA) {
         if (taxIncome<=55867) taxAmt=taxIncome*.15; else if (taxIncome<=111733) taxAmt=8380+(taxIncome-55867)*.205;
         else if (taxIncome<=154906) taxAmt=19879+(taxIncome-111733)*.26; else if (taxIncome<=220000) taxAmt=31105+(taxIncome-154906)*.29;
-        else taxAmt=50099+(taxIncome-220000)*.33; regionNote=`Canada Federal (+ provincial applies)`;
+        else taxAmt=50099+(taxIncome-220000)*.33; regionNote=`Canada Federal — 2024 brackets (+ provincial applies, verify current rates)`;
       } else if (isUS) {
         if (taxIncome<=11600) taxAmt=taxIncome*.10; else if (taxIncome<=47150) taxAmt=1160+(taxIncome-11600)*.12;
         else if (taxIncome<=100525) taxAmt=5426+(taxIncome-47150)*.22; else if (taxIncome<=191950) taxAmt=17169+(taxIncome-100525)*.24;
-        else taxAmt=39110+(taxIncome-191950)*.32; regionNote=`US Federal (single filer, 2024 brackets)`;
+        else taxAmt=39110+(taxIncome-191950)*.32; regionNote=`US Federal — 2024 brackets, single filer (verify current rates)`;
       } else { taxAmt=taxIncome*.20; regionNote=`Generic ~20% estimate (configure region for accuracy)`; }
       const effRate = Math.round((taxAmt/taxIncome)*100);
-      return { text: `📑 **Tax Estimate — ${tYr}**\n\nEstimated annual income: **${fS(taxIncome)}**\nEstimated tax: **${fS(taxAmt)}** (${effRate}% effective)\nMonthly equivalent: **${fS(taxAmt/12)}/month**\n\n📍 ${regionNote}\n\n⚠️ Rough estimate only — consult a tax advisor for accuracy.` };
+      return { text: `📑 **Tax Estimate — ${tYr}**\n\nEstimated annual income: **${fS(taxIncome)}**\nEstimated tax: **${fS(taxAmt)}** (${effRate}% effective)\nMonthly equivalent: **${fS(taxAmt/12)}/month**\n\n📍 ${regionNote}\n\n⚠️ Brackets shown are 2024 rates and may be outdated. Consult a tax advisor for accuracy.` };
     }
 
     // ── Cash / net balance query
@@ -4111,23 +4377,27 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
         if (topMatches.length >= 2) {
           const top2 = topMatches.slice(0, 2);
           const scoresClose = top2[1]._score >= top2[0]._score * 0.75;
-          // Detect user vs spouse split: one key has spouse prefix, other doesn't
-          const spPfx = spouseEx; // e.g. "saru"
-          const myPfx = myEx;     // e.g. "sri"
-          const hasSpouseVariant = top2.some(c => spPfx && c.k.startsWith(spPfx));
-          const hasMyVariant     = top2.some(c => myPfx && (c.k.startsWith(myPfx) || !c.k.startsWith(spPfx||"__none__")));
+          const hasSpouseVariant = top2.some(_isSpouseCat);
+          const hasMyVariant     = top2.some(c => _isSelfCat(c) || (!_isSpouseCat(c) && c.o !== "spouse"));
           // Only ask if user didn't already name a person and both variants exist
-          const alreadyNamed = (spPfx && intentLower.includes(spPfx)) || (myPfx && intentLower.includes(myPfx));
-          if (scoresClose && hasSpouseVariant && hasMyVariant && !alreadyNamed) {
-            const myLabel  = top2.find(c => !spPfx || !c.k.startsWith(spPfx))?.n || displayName;
-            const spLabel  = top2.find(c => spPfx && c.k.startsWith(spPfx))?.n || spouseName;
+          const alreadyNamed = (spouseEx && intentLower.includes(spouseEx)) || (myEx && intentLower.includes(myEx));
+          if (scoresClose && spouseName && hasSpouseVariant && hasMyVariant && !alreadyNamed) {
+            const myLabel  = top2.find(c => !_isSpouseCat(c))?.n || displayName;
+            const spLabel  = top2.find(_isSpouseCat)?.n || spouseName;
             setPendingSlot({ type:"disambig", candidates: top2, amount: entry.amount, tYr, tMo, isReplace: entry.isReplace });
-            return { text: `Whose **${entry.categoryHint}** — **${displayName}** (${myLabel}) or **${spouseName || "Spouse"}** (${spLabel})?\n\nReply with the name or say "mine" / "spouse".` };
+            return { text: `Whose **${entry.categoryHint}** — **${displayName}** (${myLabel}) or **${spouseName}** (${spLabel})?\n\nReply with the name or say "mine" / "spouse".` };
           }
         }
       }
 
       const catMatch = _findCategoryForChat(entry.categoryHint, cats);
+
+      // Low-confidence — confirm before mutating to avoid silent typo writes
+      if (catMatch && catMatch._score < 3 && (entry.isDelete || entry.amount > 0)) {
+        const verb = entry.isDelete ? "clear it" : entry.isSubtract ? `reduce by ${fC(entry.amount)}` : entry.isReplace ? `replace with ${fC(entry.amount)}` : `log ${fC(entry.amount)}`;
+        setPendingSlot({ type:"confirm_cat", catMatch, entry, tYr, tMo });
+        return { text: `Did you mean **${catMatch.n}**? Reply **"yes"** to ${verb}, or **"no"** to cancel.` };
+      }
 
       // Delete
       if (entry.isDelete) {
@@ -4138,7 +4408,7 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
           const newTot = secSum(data, tYr, tMo, catMatch.sec) - existing;
           return {
             text: _generateEntryReply({ verb:"delete", catName:catMatch.n, amount:0, existing, newVal:0, newTot, secLabel, moLabel, tMo, mo, tYr, yr, earn }),
-            action: () => onSetDataFor(tYr, tMo, catMatch.sec, catMatch.k, "0"),
+            action: () => _commitWrite(tYr, tMo, catMatch.sec, catMatch.k, "0", catMatch.n),
           };
         }
         return { text: `I couldn't find that category to clear. Try "clear rent" or "undo sri salary".` };
@@ -4151,7 +4421,7 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
         if (existing === 0) return { text: `**${catMatch.n}** has no entry for ${moLabel} to reduce.` };
         const newVal = Math.max(0, Math.round((existing - entry.amount) * 100) / 100);
         const newTot = secSum(data, tYr, tMo, catMatch.sec) - existing + newVal;
-        return { text: _generateEntryReply({ verb:"subtract", catName:catMatch.n, amount:entry.amount, existing, newVal, newTot, secLabel, moLabel, tMo, mo, tYr, yr, earn }), action: () => onSetDataFor(tYr, tMo, catMatch.sec, catMatch.k, String(newVal)) };
+        return { text: _generateEntryReply({ verb:"subtract", catName:catMatch.n, amount:entry.amount, existing, newVal, newTot, secLabel, moLabel, tMo, mo, tYr, yr, earn }), action: () => _commitWrite(tYr, tMo, catMatch.sec, catMatch.k, String(newVal), catMatch.n) };
       }
       if (entry.isSubtract) return { text: `I couldn't find that category to reduce. Try "reduce 500 from rent" or "minus 500 credit card".` };
 
@@ -4165,7 +4435,7 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
           const newTot = secSum(data, tYr, tMo, catMatch.sec) - existing + entry.amount;
           const lim = getEffectiveLim(catMatch, tYr, tMo, lims);
           const contrib = lim != null ? rrspContributed(data, tYr, tMo, catMatch.sec, catMatch.k) : null;
-          return { text: _generateEntryReply({ verb:"replace", catName:catMatch.n, amount:entry.amount, existing, newVal:entry.amount, newTot, secLabel, moLabel, tMo, mo, tYr, yr, earn, lim, contrib }), action: () => onSetDataFor(tYr, tMo, catMatch.sec, catMatch.k, String(entry.amount)) };
+          return { text: _generateEntryReply({ verb:"replace", catName:catMatch.n, amount:entry.amount, existing, newVal:entry.amount, newTot, secLabel, moLabel, tMo, mo, tYr, yr, earn, lim, contrib }), action: () => _commitWrite(tYr, tMo, catMatch.sec, catMatch.k, String(entry.amount), catMatch.n) };
         }
 
         // Explicit add (add/log/got/received…)
@@ -4174,7 +4444,7 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
           const newTot = secSum(data, tYr, tMo, catMatch.sec) + entry.amount;
           const lim = getEffectiveLim(catMatch, tYr, tMo, lims);
           const contrib = lim != null ? rrspContributed(data, tYr, tMo, catMatch.sec, catMatch.k) : null;
-          return { text: _generateEntryReply({ verb:"add", catName:catMatch.n, amount:entry.amount, existing, newVal, newTot, secLabel, moLabel, tMo, mo, tYr, yr, earn, lim, contrib }), action: () => onSetDataFor(tYr, tMo, catMatch.sec, catMatch.k, String(newVal)) };
+          return { text: _generateEntryReply({ verb:"add", catName:catMatch.n, amount:entry.amount, existing, newVal, newTot, secLabel, moLabel, tMo, mo, tYr, yr, earn, lim, contrib }), action: () => _commitWrite(tYr, tMo, catMatch.sec, catMatch.k, String(newVal), catMatch.n) };
         }
 
         // Ambiguous — existing value present, ask user
@@ -4252,6 +4522,10 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
   function handleSendText(text) {
     if (!text.trim()) return;
     setInput("");
+    if (/^(clear|clear chat|clear messages|clear history)$/i.test(text.trim())) {
+      onSetMessages([]);
+      return;
+    }
     const result = processAndSend(text.trim());
     onSetMessages(prev => [
       ...(prev || []),
@@ -4262,10 +4536,15 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
   }
 
   const contextChips =
-    pendingSlot?.type === "port_ticker"       ? ["AAPL", "KILO", "RELIANCE", "NIFTY50"] :
-    pendingSlot?.type === "port_shares"       ? ["10 shares at 50", "25 shares at 200", "100 shares at 15"] :
-    pendingSlot?.type === "port_market"       ? ["Canada", "India", "US", "Other"] :
-    pendingSlot?.type === "cat_name"          ? ["Side Hustle", "Gym", "Loan", "Freelance"] :
+    pendingSlot?.type === "port_ticker"       ? ["AAPL", "RELIANCE", "Exit"] :
+    pendingSlot?.type === "port_shares"       ? ["10 shares at 50", "25 shares at 200", "Exit"] :
+    pendingSlot?.type === "port_market"       ? (() => {
+      const uc = (cfg?.baseCur || "CAD").toUpperCase();
+      const all = [["CAD","Canada"],["INR","India"],["USD","US"],["GBP","UK"]];
+      const others = all.filter(([c]) => c !== uc).slice(0, 2).map(([,name]) => name);
+      return ["Yes", ...others];
+    })() :
+    pendingSlot?.type === "cat_name"          ? ["Side Hustle", "Gym", "Exit"] :
     pendingSlot?.type === "cat_sec"           ? ["Earn", "Spend", "Invest"] :
     pendingSlot?.type === "disambig"          ? ["Mine", "Spouse", "Cancel"] :
     pendingSlot?.type === "cat_delete_confirm"? ["Yes, delete", "No, keep it"] :
@@ -4483,20 +4762,24 @@ export default function App() {
   _baseCur = cfg?.baseCur || "CAD";
   _convCur = cfg?.convCur || "INR";
 
-  // Inactivity lock — 20 min of no interaction
+  // Inactivity lock — duration is user-configurable (cfg.inactivityMin, default 20).
+  // 0 disables auto-locking.
   useEffect(() => {
     if (screen !== "app") return;
+    const minutes = cfg?.inactivityMin ?? 20;
+    if (!minutes) return;
+    const ms = minutes * 60 * 1000;
     let timer;
     function bump() {
       clearTimeout(timer);
       saveSession({ lastActive: Date.now() });
-      timer = setTimeout(() => setScreen("lock"), INACTIVITY_MS);
+      timer = setTimeout(() => setScreen("lock"), ms);
     }
     const evts = ["mousedown","touchstart","keydown","pointerdown","scroll"];
     evts.forEach(e => window.addEventListener(e, bump, { passive:true }));
     bump();
     return () => { clearTimeout(timer); evts.forEach(e => window.removeEventListener(e, bump)); };
-  }, [screen]);
+  }, [screen, cfg?.inactivityMin]);
 
   // Lock when tab has been in background for >2 min
   useEffect(() => {
@@ -4522,7 +4805,7 @@ export default function App() {
     if (ls.get(seenKey)) return;
     const found = evaluateInsights(data, cats, yr, mo);
     if (found) {
-      const icons = { no_entries:"📝", same_income:"📊", cc_increase:"💳", no_invest:"📈" };
+      const icons = { no_entries:"📝", same_income:"📊", cc_increase:"💳", no_invest:"📈", spend_spike:"⚠️", savings_drop:"📉", room_left:"🏦", cat_jump:"🚨" };
       const icon  = icons[found.type] || "💡";
       setChatMessages(prev => [
         ...(prev || []),
@@ -4588,11 +4871,18 @@ export default function App() {
     // data
     setData(ls.get(SK_USER(email)) || {});
 
-    // cats — apply lim overrides from DCATS so limits never get stuck
+    // cats — apply lim overrides from DCATS so limits never get stuck;
+    // also backfill the `o` (owner) field for older categories that pre-date it
     const savedCats = ls.get(CATK_USER(email));
     if (savedCats) {
       const limMap = Object.fromEntries([...DCATS.earn,...DCATS.exp,...DCATS.inv].map(c => [c.k, c.lim]));
-      const fix = arr => arr.map(c => ({ ...c, lim: limMap[c.k] !== undefined ? limMap[c.k] : c.lim }));
+      const inferOwner = (c) => {
+        if (c.o !== undefined) return c.o;
+        // Paired keys (sal1/sal2, cc1/cc2, tfsa1/tfsa2, rrsp1/rrsp2, ppf1/ppf2, ...)
+        if (/[12]$/.test(c.k)) return c.k.endsWith("2") ? "spouse" : "self";
+        return null;
+      };
+      const fix = arr => arr.map(c => ({ ...c, lim: limMap[c.k] !== undefined ? limMap[c.k] : c.lim, o: inferOwner(c) }));
       setCats({ earn: fix(savedCats.earn || DCATS.earn), exp: fix(savedCats.exp || DCATS.exp), inv: fix(savedCats.inv || DCATS.inv) });
     } else {
       setCats({ earn:[...DCATS.earn], exp:[...DCATS.exp], inv:[...DCATS.inv] });
@@ -4606,12 +4896,20 @@ export default function App() {
     setLiveFetchTs(px?._ts || null);
   }
 
+  // First-time logins must pick a password before entering the app —
+  // we route them through "setpwd" first, then onboarding, then the app.
+  const [needsPwdSet, setNeedsPwdSet] = useState(false);
+
   function handleLogin(email, isFirstLogin) {
     loadUserData(email);
     saveSession({ user: email, lastActive: Date.now() });
     setUser(email);
     setTab("home");
-    // New users go through onboarding first
+    if (isFirstLogin) {
+      setNeedsPwdSet(true);
+      setScreen("setpwd");
+      return;
+    }
     const onboarded = ls.get(`aaFamOnb_${email}`);
     if (!onboarded) {
       setScreen("onboard");
@@ -4620,12 +4918,20 @@ export default function App() {
     Preferences.set({ key: LAST_EMAIL_KEY, value: email });
     if (ls.get(UPDATE_SEEN_KEY) !== APP_VERSION) setShowUpdate(true);
     setScreen("app");
-    if (isFirstLogin) setTimeout(() => showToast("Welcome! Set your own password in Settings → Security"), 600);
+  }
+
+  function handlePwdSetDone() {
+    setNeedsPwdSet(false);
+    Preferences.set({ key: LAST_EMAIL_KEY, value: user });
+    showToast("Password set ✓");
+    const onboarded = ls.get(`aaFamOnb_${user}`);
+    setScreen(onboarded ? "app" : "onboard");
+    if (onboarded && ls.get(UPDATE_SEEN_KEY) !== APP_VERSION) setShowUpdate(true);
   }
 
   function handleOnboardComplete(name, template, country, spouseName) {
     const baseCur = COUNTRY_CURRENCIES[country] || "CAD";
-    setCfg(prev => ({ ...prev, displayName: name.trim() || prev?.displayName, baseCur, spouseName: spouseName || "" }));
+    setCfg(prev => ({ ...prev, displayName: name.trim() || prev?.displayName, baseCur, country, spouseName: spouseName || "" }));
     setCats({ earn: template.earn, exp: template.exp, inv: template.inv });
     ls.set(`aaFamOnb_${user}`, true);
     Preferences.set({ key: LAST_EMAIL_KEY, value: user });
@@ -4636,6 +4942,49 @@ export default function App() {
     saveSession({ lastActive: Date.now() });
     if (ls.get(UPDATE_SEEN_KEY) !== APP_VERSION) setShowUpdate(true);
     setScreen("app");
+  }
+
+  // Export everything for the current user as a single JSON blob.
+  // We only export user-scoped data — never password hashes or device-only state.
+  function handleExportData() {
+    const payload = {
+      app: "ZyncFin",
+      version: APP_VERSION,
+      exportedAt: new Date().toISOString(),
+      user,
+      cfg, data, cats, port, lims,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type:"application/json" });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement("a");
+    a.href = url;
+    a.download = `zyncfin-${user.replace(/[^a-z0-9._-]/gi,"_")}-${new Date().toISOString().slice(0,10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast("Backup downloaded ✓");
+  }
+
+  function handleImportData(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const j = JSON.parse(String(reader.result));
+        if (j.app !== "ZyncFin" || !j.cfg || !j.data || !j.cats) throw new Error("not a ZyncFin backup");
+        if (!confirm("Import will replace your current data on this device. Continue?")) return;
+        if (j.cfg)  setCfg({ ...DEFAULT_CFG, ...j.cfg });
+        if (j.data) setData(j.data);
+        if (j.cats) setCats({ earn: j.cats.earn || [], exp: j.cats.exp || [], inv: j.cats.inv || [] });
+        if (j.port) setPort(j.port);
+        if (j.lims) setLims(j.lims);
+        showToast("Backup restored ✓");
+      } catch (e) {
+        showToast("Invalid backup file");
+      }
+    };
+    reader.onerror = () => showToast("Couldn't read file");
+    reader.readAsText(file);
   }
 
   function handleLogout() {
@@ -4849,6 +5198,7 @@ export default function App() {
   if (screen === "loading") return <div style={{ display:"flex", alignItems:"center", justifyContent:"center", height:"100vh", background:"#07080f" }} />;
   if (screen === "login")  return <LoginScreen onLogin={handleLogin} />;
   if (screen === "lock")   return <LockScreen user={user} displayName={cfg?.displayName} onUnlock={handleUnlock} onLogout={handleLogout} />;
+  if (screen === "setpwd") return <SetPasswordScreen user={user} displayName={cfg?.displayName} onDone={handlePwdSetDone} />;
   if (screen === "onboard") return <OnboardingScreen user={user} onComplete={handleOnboardComplete} onSkip={() => { ls.set(`aaFamOnb_${user}`, true); setScreen("app"); }} />;
 
   return (
@@ -4911,6 +5261,8 @@ export default function App() {
           onSaveCfg={f => { setCfg(f); showToast("Config saved ✓"); }}
           onLogout={() => { if (confirm("Sign out?")) handleLogout(); }}
           onClear={() => { if (confirm("Delete ALL local data?")) { setData({}); setCats({ earn:[...DCATS.earn], exp:[...DCATS.exp], inv:[...DCATS.inv] }); setPort([]); setLims({}); showToast("Data cleared"); } }}
+          onExport={handleExportData}
+          onImport={handleImportData}
           user={user}
           theme={theme}
           onToggleTheme={t => setTheme(t)}
