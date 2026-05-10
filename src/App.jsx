@@ -16,7 +16,7 @@ const CATK_USER = (email) => `aaFamCats6_${email}`;
 const PK_USER   = (email) => `aaFamPort6_${email}`;
 const LIMK_USER = (email) => `aaFamLims6_${email}`;
 const CK_USER   = (email) => `aaFamCfg6_${email}`;
-const APP_VERSION = "2026.05.09.2142";
+const APP_VERSION = "2026.05.10.0316";
 
 const THEME_CSS = {
   dark: `:root{
@@ -3392,7 +3392,7 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
         if (spName && (lc.includes(spName.toLowerCase()) || /\b(spouse|wife|husband|her|his|partner)\b/.test(lc)))
           chosen = candidates.find(_isSpouseCat);
         if (!chosen && (lc.includes(myName.toLowerCase()) || /\b(my|me|mine|i\b|myself|own)\b/.test(lc)))
-          chosen = candidates[candidates.length - 1]; // fallback to non-spouse
+          chosen = candidates.find(c => _isSelfCat(c) || !_isSpouseCat(c)) || candidates[0];
         if (!chosen && /^(1|first|a|me|my|mine)$/.test(lc)) chosen = candidates[0];
         if (!chosen && /^(2|second|b|spouse|her|his)$/.test(lc)) chosen = candidates[1];
         if (!chosen) return { text: `Please reply with **"${myName}"** or **"${spName || "spouse"}"** to pick whose entry to update.` };
@@ -4371,26 +4371,49 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
       : lower;
     const entry = _parseEntryIntent(intentLower);
     if (entry) {
-      // Check for person-ambiguous categories (e.g., "salary 500" with both My Salary and Spouse Salary)
-      if (!entry.isDelete && entry.categoryHint) {
+      let catMatch = null;
+      if (entry.categoryHint) {
         const topMatches = _scoredCategories(entry.categoryHint, cats);
-        if (topMatches.length >= 2) {
+        const explicitSpouse = !!(spouseEx && new RegExp(`\\b${spouseEx}\\b`).test(intentLower));
+        // Self detection: user's first name, or bare possessive ("my/me/mine/myself") —
+        // intentLower has already had "my wife/husband/spouse" → spouseEx, so a remaining
+        // "my" is unambiguously self-referential.
+        const explicitSelf   = !!(
+          (myEx && new RegExp(`\\b${myEx}\\b`).test(intentLower)) ||
+          (!explicitSpouse && /\b(my|me|mine|myself)\b/.test(intentLower))
+        );
+
+        if (explicitSpouse && !explicitSelf) {
+          // User named the spouse — must route to a spouse-owned cat
+          const spouseHit = topMatches.find(_isSpouseCat);
+          if (spouseHit) {
+            catMatch = spouseHit;
+          } else if (topMatches.length > 0) {
+            const sec = topMatches[0].sec;
+            const secLabel = { earn:"Earnings", exp:"Expenses", inv:"Investments" }[sec];
+            return { text: `I don't see a **${spouseName}**-specific category matching "**${entry.categoryHint}**".\n\nAdd **"${spouseName} ${topMatches[0].n}"** under the **${secLabel}** tab (+ button), then try again.` };
+          }
+        } else if (explicitSelf && !explicitSpouse) {
+          // User named themselves — prefer self/owner-less cat
+          catMatch = topMatches.find(c => _isSelfCat(c) || !_isSpouseCat(c)) || topMatches[0] || null;
+        } else if (!entry.isDelete && topMatches.length >= 2) {
+          // Neither name mentioned — prompt only if both variants exist and scores are close
           const top2 = topMatches.slice(0, 2);
           const scoresClose = top2[1]._score >= top2[0]._score * 0.75;
           const hasSpouseVariant = top2.some(_isSpouseCat);
           const hasMyVariant     = top2.some(c => _isSelfCat(c) || (!_isSpouseCat(c) && c.o !== "spouse"));
-          // Only ask if user didn't already name a person and both variants exist
-          const alreadyNamed = (spouseEx && intentLower.includes(spouseEx)) || (myEx && intentLower.includes(myEx));
-          if (scoresClose && spouseName && hasSpouseVariant && hasMyVariant && !alreadyNamed) {
+          if (scoresClose && spouseName && hasSpouseVariant && hasMyVariant) {
             const myLabel  = top2.find(c => !_isSpouseCat(c))?.n || displayName;
             const spLabel  = top2.find(_isSpouseCat)?.n || spouseName;
             setPendingSlot({ type:"disambig", candidates: top2, amount: entry.amount, tYr, tMo, isReplace: entry.isReplace });
             return { text: `Whose **${entry.categoryHint}** — **${displayName}** (${myLabel}) or **${spouseName}** (${spLabel})?\n\nReply with the name or say "mine" / "spouse".` };
           }
+          catMatch = topMatches[0];
+        } else if (topMatches.length > 0) {
+          catMatch = topMatches[0];
         }
       }
-
-      const catMatch = _findCategoryForChat(entry.categoryHint, cats);
+      if (!catMatch) catMatch = _findCategoryForChat(entry.categoryHint, cats);
 
       // Low-confidence — confirm before mutating to avoid silent typo writes
       if (catMatch && catMatch._score < 3 && (entry.isDelete || entry.amount > 0)) {
