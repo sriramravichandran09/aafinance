@@ -4,6 +4,7 @@ const config: CapacitorConfig = {
   appId: 'com.zyncfin.app',
   appName: 'ZyncFin',
   webDir: 'dist',
+  version: '1.0.1',
   server: {
     androidScheme: 'https',
   },
