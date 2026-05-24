@@ -30,11 +30,11 @@ function decodeIdTokenEmail(idToken) {
   } catch { return null; }
 }
 
-export async function signInWithGoogle() {
+export async function signInWithGoogle({ forcePrompt = true } = {}) {
   await ensureInit();
   const res = await SocialLogin.login({
     provider: "google",
-    options: { scopes: SCOPES, forcePrompt: false },
+    options: { scopes: SCOPES, forcePrompt },
   });
   const r = res.result;
   if (r.responseType !== "online") throw new Error("Unexpected Google response type");
@@ -60,6 +60,15 @@ export async function refreshGoogleAccessToken() {
     const token = typeof r.accessToken === "string" ? r.accessToken : r.accessToken?.token;
     return token || null;
   } catch { return null; }
+}
+
+// Returns true if a Google session can be silently restored on the device.
+export async function isGoogleSessionAlive() {
+  await ensureInit();
+  try {
+    const res = await SocialLogin.isLoggedIn({ provider: "google" });
+    return !!res?.isLoggedIn;
+  } catch { return false; }
 }
 
 export async function signOutGoogle() {

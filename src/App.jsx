@@ -5,7 +5,7 @@ import { Preferences } from "@capacitor/preferences";
 import { StatusBar, Style } from "@capacitor/status-bar";
 import { SplashScreen } from "@capacitor/splash-screen";
 import { BiometricAuth, BiometryType } from "@aparajita/capacitor-biometric-auth";
-import { signInWithGoogle, signOutGoogle } from "./auth/googleAuth";
+import { signInWithGoogle, signOutGoogle, refreshGoogleAccessToken } from "./auth/googleAuth";
 import { downloadSnapshot, uploadSnapshot } from "./sync/driveSync";
 import { gatherSnapshot, applySnapshot, hasLocalData, snapshotFingerprint } from "./sync/dataSnapshot";
 
@@ -19,7 +19,7 @@ const CATK_USER = (email) => `aaFamCats6_${email}`;
 const PK_USER   = (email) => `aaFamPort6_${email}`;
 const LIMK_USER = (email) => `aaFamLims6_${email}`;
 const CK_USER   = (email) => `aaFamCfg6_${email}`;
-const APP_VERSION = "2026.05.24.1942";
+const APP_VERSION = "2026.05.24.2015";
 
 const THEME_CSS = {
   dark: `:root{
@@ -4621,6 +4621,73 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
   );
 }
 
+// ─── FACE ID UNLOCK SCREEN ────────────────────────────────────────────────────
+function BioUnlockScreen({ email, onUnlock, onFallback }) {
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const triedRef = useRef(false);
+
+  async function tryUnlock() {
+    if (busy) return;
+    setErr("");
+    setBusy(true);
+    try { await onUnlock(); }
+    catch { setErr("Face ID failed. Try again, or sign in with Google."); }
+    finally { setBusy(false); }
+  }
+
+  // Auto-prompt on mount (iOS shows Face ID immediately)
+  useEffect(() => {
+    if (triedRef.current) return;
+    triedRef.current = true;
+    tryUnlock();
+  }, []); // eslint-disable-line
+
+  return (
+    <div style={{ display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", minHeight:"100vh", padding:"40px 32px", background:"var(--aa-bg)" }}>
+      <div style={{ width:64, height:64, borderRadius:18, background:"#0d1f16", border:"1px solid rgba(0,200,120,.22)", display:"flex", alignItems:"center", justifyContent:"center", marginBottom:20 }}>
+        <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+          <path d="M8 8 L28 8 L8 28 L28 28" stroke="#00c878" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      </div>
+      <div style={{ fontSize:24, fontWeight:800, color:"var(--aa-text)", marginBottom:6 }}>Welcome back</div>
+      <div style={{ fontSize:13, color:"var(--aa-text3)", marginBottom:28, textAlign:"center" }}>{email}</div>
+
+      <button onClick={tryUnlock} disabled={busy}
+        style={{ width:"100%", maxWidth:320, padding:"14px 0", borderRadius:14, border:"none", cursor: busy ? "default" : "pointer", fontSize:15, fontWeight:700, color:"#000", background:"linear-gradient(135deg,#00c878,#00b06a)", marginBottom:12, opacity: busy ? .7 : 1 }}>
+        {busy ? "Unlocking…" : "Unlock with Face ID"}
+      </button>
+
+      <button onClick={onFallback}
+        style={{ width:"100%", maxWidth:320, padding:"12px 0", borderRadius:14, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:13, fontWeight:600, color:"var(--aa-text2)", background:"transparent" }}>
+        Sign in with Google instead
+      </button>
+
+      {err && <div style={{ color:"#e05068", fontSize:12, marginTop:14, textAlign:"center", maxWidth:320 }}>{err}</div>}
+    </div>
+  );
+}
+
+// ─── FACE ID ENROLLMENT PROMPT ────────────────────────────────────────────────
+function BioEnrollModal({ onConfirm }) {
+  return (
+    <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.6)", display:"flex", alignItems:"center", justifyContent:"center", padding:24, zIndex:400 }}>
+      <div style={{ background:"var(--aa-bg)", border:"1px solid var(--aa-border2)", borderRadius:18, padding:24, maxWidth:340, width:"100%", fontFamily:"'Inter',system-ui,sans-serif" }}>
+        <div style={{ fontSize:18, fontWeight:800, color:"var(--aa-text)", marginBottom:8 }}>Use Face ID next time?</div>
+        <div style={{ fontSize:13, color:"var(--aa-text3)", lineHeight:1.55, marginBottom:20 }}>
+          Skip signing in with Google every time. You can disable this later in Settings.
+        </div>
+        <button onClick={() => onConfirm(true)} style={{ width:"100%", padding:"13px 0", borderRadius:12, border:"none", cursor:"pointer", fontSize:14, fontWeight:700, color:"#000", background:"linear-gradient(135deg,#00c878,#00b06a)", marginBottom:10, fontFamily:"inherit" }}>
+          Enable Face ID
+        </button>
+        <button onClick={() => onConfirm(false)} style={{ width:"100%", padding:"13px 0", borderRadius:12, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:14, fontWeight:600, color:"var(--aa-text)", background:"transparent", fontFamily:"inherit" }}>
+          Not now
+        </button>
+      </div>
+    </div>
+  );
+}
+
 // ─── SYNC CONFLICT MODAL ──────────────────────────────────────────────────────
 function SyncConflictModal({ conflict, onResolve }) {
   const fmt = (ts) => ts ? new Date(ts).toLocaleString() : "unknown time";
@@ -4691,6 +4758,10 @@ export default function App() {
   const [conflict, setConflict] = useState(null);
   // Guard so the first auto-upload doesn't fire from the snapshot we just pulled
   const skipNextUploadRef = useRef(false);
+  // Email of the user who's enrolled in Face ID quick-unlock on this device (null if not enrolled)
+  const [bioEmail, setBioEmail] = useState(null);
+  // Show a "would you like to enable Face ID?" prompt after a successful Google login on a fresh device
+  const [showBioEnroll, setShowBioEnroll] = useState(false);
 
   // persist — all keyed per user so multiple users on the same device stay isolated
   useEffect(() => { if (user) ls.set(SK_USER(user), data); }, [data, user]);
@@ -4716,15 +4787,25 @@ export default function App() {
     return () => clearTimeout(t);
   }, [data, cats, port, lims, cfg, user, googleToken, screen]);
 
-  // Boot: hide splash, then go straight to the Google login screen.
-  // Drive sync requires a fresh access token, so we always start at login;
-  // a returning user just taps "Continue with Google" and Google's SDK
-  // silently signs them in if they're already authenticated on the device.
+  // Boot: hide splash, then route to Face ID unlock if enrolled, else Google login.
   useEffect(() => {
-    if (Capacitor.isNativePlatform()) {
-      SplashScreen.hide({ fadeOutDuration: 300 }).catch(() => {});
+    async function boot() {
+      if (Capacitor.isNativePlatform()) {
+        SplashScreen.hide({ fadeOutDuration: 300 }).catch(() => {});
+      }
+      try {
+        const { value: enrolledEmail } = await Preferences.get({ key: "aaFamBioEmail" });
+        if (enrolledEmail) {
+          setBioEmail(enrolledEmail);
+          setUser(enrolledEmail);
+          loadUserData(enrolledEmail);
+          setScreen("biolock");
+          return;
+        }
+      } catch {}
+      setScreen("login");
     }
-    setScreen("login");
+    boot();
   }, []);
 
   // Inject CSS variables for current theme (resolves 'system' via matchMedia)
@@ -4865,10 +4946,77 @@ export default function App() {
     saveSession({ user: email, lastActive: Date.now() });
     Preferences.set({ key: LAST_EMAIL_KEY, value: email });
     loadUserData(email);
+    maybeOfferBioEnroll(email);
     const onboarded = ls.get(`aaFamOnb_${email}`);
     if (!onboarded) { setScreen("onboard"); return; }
     if (ls.get(UPDATE_SEEN_KEY) !== APP_VERSION) setShowUpdate(true);
     setScreen("app");
+  }
+
+  // After a successful Google sign-in, offer Face ID quick-unlock once per device per email.
+  async function maybeOfferBioEnroll(email) {
+    try {
+      if (bioEmail === email) return; // already enrolled
+      const { value: asked } = await Preferences.get({ key: `aaFamBioAsked_${email}` });
+      if (asked === "true") return;
+      const info = await BiometricAuth.checkBiometry();
+      if (!info?.isAvailable) return;
+      setShowBioEnroll(true);
+    } catch { /* biometric not available — silently skip */ }
+  }
+
+  async function confirmBioEnroll(enable) {
+    setShowBioEnroll(false);
+    await Preferences.set({ key: `aaFamBioAsked_${user}`, value: "true" });
+    if (!enable) return;
+    try {
+      // Prompt once now so iOS records the user's consent for Face ID use.
+      await BiometricAuth.authenticate({
+        reason: "Enable Face ID for ZyncFin",
+        cancelTitle: "Cancel",
+        allowDeviceCredential: true,
+        iosFallbackTitle: "Use Passcode",
+      });
+      await Preferences.set({ key: "aaFamBioEmail", value: user });
+      setBioEmail(user);
+      showToast("Face ID quick unlock enabled ✓");
+    } catch {
+      showToast("Face ID setup cancelled");
+    }
+  }
+
+  async function handleBioUnlock() {
+    if (!bioEmail) return;
+    try {
+      await BiometricAuth.authenticate({
+        reason: "Unlock ZyncFin",
+        cancelTitle: "Cancel",
+        allowDeviceCredential: true,
+        iosFallbackTitle: "Use Passcode",
+      });
+    } catch (e) {
+      console.warn("Face ID failed:", e);
+      throw e;
+    }
+    // Try to silently refresh the Google access token for Drive sync.
+    // If it fails (revoked, expired, etc.) the user can still use the app — Drive sync just won't fire.
+    const token = await refreshGoogleAccessToken();
+    if (token) setGoogleToken(token);
+    saveSession({ user: bioEmail, lastActive: Date.now() });
+    const onboarded = ls.get(`aaFamOnb_${bioEmail}`);
+    setScreen(onboarded ? "app" : "onboard");
+    if (onboarded && ls.get(UPDATE_SEEN_KEY) !== APP_VERSION) setShowUpdate(true);
+    if (!token) showToast("Drive sync paused — sign in again from Settings to reconnect");
+  }
+
+  function handleBioFallbackToGoogle() {
+    setScreen("login");
+  }
+
+  async function disableBioUnlock() {
+    await Preferences.remove({ key: "aaFamBioEmail" });
+    setBioEmail(null);
+    showToast("Face ID quick unlock disabled");
   }
 
   async function handleLogin({ email, accessToken }) {
@@ -4968,6 +5116,9 @@ export default function App() {
     clearSession();
     setGoogleToken(null);
     setConflict(null);
+    Preferences.remove({ key: "aaFamBioEmail" });
+    setBioEmail(null);
+    setShowBioEnroll(false);
     // Reset all in-memory state so the next user starts clean
     setUser("");
     setTab("home");
@@ -5176,6 +5327,7 @@ export default function App() {
 
   if (screen === "loading") return <div style={{ display:"flex", alignItems:"center", justifyContent:"center", height:"100vh", background:"#07080f" }} />;
   if (conflict) return <SyncConflictModal conflict={conflict} onResolve={resolveConflict} />;
+  if (screen === "biolock") return <BioUnlockScreen email={bioEmail} onUnlock={handleBioUnlock} onFallback={handleBioFallbackToGoogle} />;
   if (screen === "login")  return <LoginScreen onLogin={handleLogin} />;
   if (screen === "onboard") return <OnboardingScreen user={user} onComplete={handleOnboardComplete} onSkip={() => { ls.set(`aaFamOnb_${user}`, true); setScreen("app"); }} />;
 
@@ -5297,6 +5449,9 @@ export default function App() {
 
       {/* TOAST */}
       <Toast msg={toastMsg} />
+
+      {/* FACE ID ENROLL PROMPT — after first successful Google sign-in */}
+      {showBioEnroll && <BioEnrollModal onConfirm={confirmBioEnroll} />}
     </div>
   );
 }

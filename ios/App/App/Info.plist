@@ -47,6 +47,8 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSFaceIDUsageDescription</key>
+	<string>ZyncFin uses Face ID to quickly unlock the app without signing in to Google every time.</string>
 	<key>GIDClientID</key>
 	<string>92991304266-sj012tm0eq0rrnpc0ssdr4lr7d6lhsv8.apps.googleusercontent.com</string>
 	<key>GIDServerClientID</key>
