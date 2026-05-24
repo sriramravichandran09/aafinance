@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from "recharts";
 import { Capacitor } from "@capacitor/core";
 import { Preferences } from "@capacitor/preferences";
@@ -9,6 +9,7 @@ import { signInWithGoogle, signOutGoogle, refreshGoogleAccessToken } from "./aut
 import { downloadSnapshot, uploadSnapshot } from "./sync/driveSync";
 import { gatherSnapshot, applySnapshot, hasLocalData, snapshotFingerprint } from "./sync/dataSnapshot";
 import { inviteFamilyMember, listIncomingFamilyShares, downloadFamilyFile, listOwnedFamilyMembers, removeFamilyMember, pushFamilyFile, releaseFamilyLock, isLockHeldBy, isLockStale, LOCK_STALE_MS } from "./sync/familyShare";
+import { diffPayload, applyPending, countPending } from "./sync/mergeSnapshot";
 
 // ─── CONSTANTS ───────────────────────────────────────────────────────────────
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -23,7 +24,7 @@ const CATK_USER = (email, ws) => `aaFamCats6_${email}${wsSuffix(ws)}`;
 const PK_USER   = (email, ws) => `aaFamPort6_${email}${wsSuffix(ws)}`;
 const LIMK_USER = (email, ws) => `aaFamLims6_${email}${wsSuffix(ws)}`;
 const CK_USER   = (email, ws) => `aaFamCfg6_${email}${wsSuffix(ws)}`;
-const APP_VERSION = "2026.05.24.2057";
+const APP_VERSION = "2026.05.24.2109";
 
 const THEME_CSS = {
   dark: `:root{
@@ -4882,7 +4883,7 @@ function BioEnrollModal({ onConfirm }) {
 }
 
 // ─── FAMILY MODE BANNER ───────────────────────────────────────────────────────
-function FamilyBanner({ user, remote, onBecomeEditor, onReleaseEditor, onRefresh }) {
+function FamilyBanner({ user, remote, pendingCount = 0, onBecomeEditor, onReleaseEditor, onRefresh }) {
   const editor = remote?.lock?.editor || null;
   const heartbeatAt = remote?.lock?.heartbeatAt || remote?.lock?.acquiredAt || null;
   const isMe = editor && editor.toLowerCase() === (user || "").toLowerCase();
@@ -4897,8 +4898,8 @@ function FamilyBanner({ user, remote, onBecomeEditor, onReleaseEditor, onRefresh
     button = <button onClick={onReleaseEditor} style={btnStyle("#e05068")}>Release</button>;
   } else if (hasEditor) {
     color = "rgba(251,188,4,.10)";
-    banner = `👀 Viewer · ${editor} is editing — your changes will sync on top when you take over`;
-    button = <button onClick={onBecomeEditor} style={btnStyle("#1A73E8")}>Take over</button>;
+    banner = `👀 Viewer · ${editor} is editing — your changes are kept locally and sync when you take over`;
+    button = <button onClick={onBecomeEditor} style={btnStyle("#1A73E8")}>{pendingCount > 0 ? "Apply & take over" : "Take over"}</button>;
   } else if (editor && stale) {
     color = "rgba(251,188,4,.10)";
     banner = `👀 Viewer · ${editor}'s lock is stale (no activity)`;
@@ -4913,7 +4914,10 @@ function FamilyBanner({ user, remote, onBecomeEditor, onReleaseEditor, onRefresh
     <div style={{ background: color, borderBottom:"1px solid var(--aa-border)", padding:"8px 14px", display:"flex", alignItems:"center", gap:8, fontSize:11, color:"var(--aa-text2)", flexShrink:0 }}>
       <div style={{ flex:1, lineHeight:1.4 }}>
         {banner}
-        <div style={{ fontSize:9, color:"var(--aa-text3)", marginTop:1 }}>Last sync {lastSync} · <span onClick={onRefresh} style={{ color:"var(--aa-acc-inv)", cursor:"pointer", textDecoration:"underline" }}>refresh</span></div>
+        <div style={{ fontSize:9, color:"var(--aa-text3)", marginTop:1 }}>
+          Last sync {lastSync} · <span onClick={onRefresh} style={{ color:"var(--aa-acc-inv)", cursor:"pointer", textDecoration:"underline" }}>refresh</span>
+          {pendingCount > 0 && <span style={{ marginLeft:6, color:"#FBBC04", fontWeight:700 }}>· {pendingCount} pending</span>}
+        </div>
       </div>
       {button}
     </div>
@@ -5003,10 +5007,21 @@ export default function App() {
   const [workspace, setWorkspace] = useState({ kind: "solo" });
   // Latest pulled snapshot for the family workspace, used to render lock/editor state in the banner.
   const [familyRemote, setFamilyRemote] = useState(null);
+  // Last "clean" remote snapshot the viewer pulled (no overlay applied). Used as the diff base
+  // to compute pending viewer edits that should survive subsequent pulls.
+  const [familyBase, setFamilyBase] = useState(null);
   // List of family workspaces this user can access — { ownerEmail, fileId, role }
   const [availableFamilies, setAvailableFamilies] = useState([]);
   // Top-bar workspace dropdown
   const [wsMenuOpen, setWsMenuOpen] = useState(false);
+
+  // How many local viewer edits are pending since the last clean pull from the editor.
+  // 0 when in solo mode, when no base exists, or when the user holds the editor lock.
+  const familyPendingCount = useMemo(() => {
+    if (workspace.kind !== "family" || !familyBase || isLockHeldBy(familyRemote, user)) return 0;
+    const current = gatherSnapshot(user, workspace);
+    return countPending(diffPayload(current.payload, familyBase.payload));
+  }, [workspace, familyBase, familyRemote, user, data, cats, port, lims, cfg]);
 
   // persist — all keyed per user + workspace so each workspace lives in its own slot
   useEffect(() => { if (user) ls.set(SK_USER(user, workspace), data); }, [data, user, workspace]);
@@ -5370,17 +5385,28 @@ export default function App() {
 
   // ─── FAMILY WORKSPACE HELPERS ────────────────────────────────────────────────
   // Pull the latest family file. Returns the parsed snapshot or null on failure.
+  // For viewers, computes the diff (pending viewer edits) between their current local state and
+  // the last clean base, applies the new remote, then re-overlays the pending edits on top.
   async function pullFamily(ws) {
     if (!googleToken || ws?.kind !== "family") return null;
     try {
       const snap = await downloadFamilyFile(googleToken, ws.fileId);
       if (snap) {
         setFamilyRemote(snap);
-        // Viewer (non-editor) — overwrite local family workspace with remote data
         if (!isLockHeldBy(snap, user)) {
+          // Viewer: preserve any local edits made since the last pull
+          const current = gatherSnapshot(user, ws);
+          const pending = familyBase ? diffPayload(current.payload, familyBase.payload) : null;
+          const overlayed = pending
+            ? { ...snap, payload: applyPending(snap.payload, pending) }
+            : snap;
           skipNextUploadRef.current = true;
-          applySnapshot(user, snap, ws);
+          applySnapshot(user, overlayed, ws);
           loadUserData(user, ws);
+          setFamilyBase(snap); // base = the pristine remote, no overlay
+        } else {
+          // Editor: their pushes are the source of truth, so no base needed
+          setFamilyBase(null);
         }
       }
       return snap;
@@ -5396,14 +5422,13 @@ export default function App() {
       try { await releaseFamilyLock(googleToken, workspace.fileId, user); } catch {}
     }
     setFamilyRemote(null);
+    setFamilyBase(null);
     setWorkspace(newWs);
     skipNextUploadRef.current = true;
     if (newWs.kind === "family") {
       const remote = await pullFamily(newWs);
-      if (remote) {
-        applySnapshot(user, remote, newWs);
-      }
-      loadUserData(user, newWs);
+      // After workspace switch: load whatever pullFamily put into storage (or local-only if no remote)
+      if (!remote) loadUserData(user, newWs);
     } else {
       loadUserData(user, newWs);
     }
@@ -5419,16 +5444,19 @@ export default function App() {
         setFamilyRemote(latest);
         return;
       }
-      // Pull remote first so our edits build on the latest data
-      if (latest) {
-        applySnapshot(user, latest, workspace);
-        loadUserData(user, workspace);
-      }
-      // Push back with our lock claimed
+      // Carry any pending viewer edits forward when becoming editor
+      const current = gatherSnapshot(user, workspace);
+      const pending = familyBase ? diffPayload(current.payload, familyBase.payload) : null;
+      const overlayed = latest && pending
+        ? { ...latest, payload: applyPending(latest.payload, pending) }
+        : (latest || current);
+      applySnapshot(user, overlayed, workspace);
+      loadUserData(user, workspace);
       const snap = gatherSnapshot(user, workspace);
       const merged = await pushFamilyFile(googleToken, workspace.fileId, snap, { email: user, acquireIfFree: true });
       setFamilyRemote(merged);
-      showToast("You're now the editor ✓");
+      setFamilyBase(null); // pending now baked in
+      showToast(pending ? "You're now the editor · pending edits applied ✓" : "You're now the editor ✓");
     } catch (e) {
       console.warn("Acquire failed:", e);
       showToast(e?.code === "LOCK_HELD" ? `${e.heldBy} is editing` : "Couldn't acquire editor role");
@@ -5773,6 +5801,7 @@ export default function App() {
         <FamilyBanner
           user={user}
           remote={familyRemote}
+          pendingCount={familyPendingCount}
           onBecomeEditor={becomeEditor}
           onReleaseEditor={releaseEditor}
           onRefresh={() => pullFamily(workspace)}
