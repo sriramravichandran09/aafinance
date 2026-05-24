@@ -19,7 +19,7 @@ const CATK_USER = (email) => `aaFamCats6_${email}`;
 const PK_USER   = (email) => `aaFamPort6_${email}`;
 const LIMK_USER = (email) => `aaFamLims6_${email}`;
 const CK_USER   = (email) => `aaFamCfg6_${email}`;
-const APP_VERSION = "2026.05.24.2015";
+const APP_VERSION = "2026.05.24.2026";
 
 const THEME_CSS = {
   dark: `:root{
@@ -797,6 +797,13 @@ function LoginScreen({ onLogin }) {
       </button>
 
       {err && <div style={{ color:"#e05068", fontSize:12, marginTop:14, textAlign:"center", fontWeight:500 }}>{err}</div>}
+
+      {loading && (
+        <button onClick={() => { setLoading(false); setErr(""); }}
+          style={{ marginTop:14, background:"transparent", border:"none", color:"var(--aa-text3)", fontSize:12, textDecoration:"underline", cursor:"pointer", fontFamily:"inherit" }}>
+          Cancel and try again
+        </button>
+      )}
 
       <div style={{ fontSize:11, color:"var(--aa-text4)", marginTop:24, textAlign:"center", lineHeight:1.7 }}>
         Your finance data syncs privately to a hidden folder in your Google Drive.

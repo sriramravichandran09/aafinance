@@ -30,12 +30,16 @@ function decodeIdTokenEmail(idToken) {
   } catch { return null; }
 }
 
-export async function signInWithGoogle({ forcePrompt = true } = {}) {
+export async function signInWithGoogle({ forcePrompt = true, timeoutMs = 90000 } = {}) {
   await ensureInit();
-  const res = await SocialLogin.login({
+  const loginPromise = SocialLogin.login({
     provider: "google",
     options: { scopes: SCOPES, forcePrompt },
   });
+  const timeoutPromise = new Promise((_, reject) =>
+    setTimeout(() => reject(new Error("Sign-in timed out — please try again")), timeoutMs)
+  );
+  const res = await Promise.race([loginPromise, timeoutPromise]);
   const r = res.result;
   if (r.responseType !== "online") throw new Error("Unexpected Google response type");
   const email = r.profile?.email || decodeIdTokenEmail(r.idToken || "");
