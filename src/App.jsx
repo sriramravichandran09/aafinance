@@ -19,7 +19,7 @@ const CATK_USER = (email) => `aaFamCats6_${email}`;
 const PK_USER   = (email) => `aaFamPort6_${email}`;
 const LIMK_USER = (email) => `aaFamLims6_${email}`;
 const CK_USER   = (email) => `aaFamCfg6_${email}`;
-const APP_VERSION = "2026.05.24.1921";
+const APP_VERSION = "2026.05.24.1942";
 
 const THEME_CSS = {
   dark: `:root{
@@ -4684,6 +4684,13 @@ export default function App() {
   const [showUpdate, setShowUpdate] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [chatMessages, setChatMessages] = useState([]);
+  // Google access token for Drive sync. Kept in memory only — refreshed on every login.
+  const [googleToken, setGoogleToken] = useState(null);
+  // When local + Drive snapshots disagree on sign-in, we pause here for the user to choose.
+  // { email, accessToken, remote, localTs, remoteTs }
+  const [conflict, setConflict] = useState(null);
+  // Guard so the first auto-upload doesn't fire from the snapshot we just pulled
+  const skipNextUploadRef = useRef(false);
 
   // persist — all keyed per user so multiple users on the same device stay isolated
   useEffect(() => { if (user) ls.set(SK_USER(user), data); }, [data, user]);
@@ -4851,14 +4858,6 @@ export default function App() {
     setLivePrices(px || {});
     setLiveFetchTs(px?._ts || null);
   }
-
-  // Google access token for Drive sync. Kept in memory only — refreshed on every login.
-  const [googleToken, setGoogleToken] = useState(null);
-  // When local + Drive snapshots disagree on sign-in, we pause here for the user to choose.
-  // { email, accessToken, remote, localTs, remoteTs }
-  const [conflict, setConflict] = useState(null);
-  // Guard so the first auto-upload doesn't fire from the snapshot we just pulled
-  const skipNextUploadRef = useRef(false);
 
   function finishLogin(email) {
     setUser(email);
