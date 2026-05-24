@@ -5,6 +5,9 @@ import { Preferences } from "@capacitor/preferences";
 import { StatusBar, Style } from "@capacitor/status-bar";
 import { SplashScreen } from "@capacitor/splash-screen";
 import { BiometricAuth, BiometryType } from "@aparajita/capacitor-biometric-auth";
+import { signInWithGoogle, signOutGoogle } from "./auth/googleAuth";
+import { downloadSnapshot, uploadSnapshot } from "./sync/driveSync";
+import { gatherSnapshot, applySnapshot, hasLocalData, snapshotFingerprint } from "./sync/dataSnapshot";
 
 // ─── CONSTANTS ───────────────────────────────────────────────────────────────
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -16,7 +19,7 @@ const CATK_USER = (email) => `aaFamCats6_${email}`;
 const PK_USER   = (email) => `aaFamPort6_${email}`;
 const LIMK_USER = (email) => `aaFamLims6_${email}`;
 const CK_USER   = (email) => `aaFamCfg6_${email}`;
-const APP_VERSION = "2026.05.10.0316";
+const APP_VERSION = "2026.05.24.1921";
 
 const THEME_CSS = {
   dark: `:root{
@@ -751,56 +754,21 @@ function UpdatePopup({ onDismiss }) {
 const LAST_EMAIL_KEY = "aaFamLastUser";
 
 function LoginScreen({ onLogin }) {
-  const [username,   setUsername]   = useState("");
-  const [password,   setPassword]   = useState("");
-  const [rememberMe, setRememberMe] = useState(false);
-  const [showPwd,    setShowPwd]    = useState(false);
-  const [err,        setErr]        = useState("");
-  const [loading,    setLoading]    = useState(false);
+  const [err,     setErr]     = useState("");
+  const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    Preferences.get({ key: LAST_EMAIL_KEY }).then(({ value }) => { if (value) setUsername(value); });
-  }, []);
-
-  async function handleContinue() {
-    const u = username.trim().toLowerCase();
-    const p = password.trim();
-    if (!u) { setErr("Enter your username"); return; }
-    if (!p) { setErr("Enter your password"); return; }
-    setLoading(true);
+  async function handleGoogle() {
     setErr("");
+    setLoading(true);
     try {
-      const { value: storedHash } = await Preferences.get({ key: PWD_KEY_USER(u) });
-      const inputHash  = await hashPwd(p);
-      const defaultHash = await hashPwd(DEFAULT_PWD);
-      const isFirst    = !storedHash;
-      const valid      = storedHash ? (inputHash === storedHash) : (inputHash === defaultHash);
-      if (!valid) {
-        setErr(storedHash ? "Incorrect password." : `First-time sign-in uses "${DEFAULT_PWD}". You'll set your own password right after.`);
-        setLoading(false);
-        return;
-      }
-      if (rememberMe) {
-        await Preferences.set({ key: REMEMBER_ME_KEY(u), value: "true" });
-      } else {
-        await Preferences.remove({ key: REMEMBER_ME_KEY(u) });
-      }
-      await Preferences.set({ key: LAST_EMAIL_KEY, value: u });
-      onLogin(u, isFirst);
-    } catch {
-      setErr("Login error — please try again");
+      const acct = await signInWithGoogle();
+      await onLogin(acct);
+    } catch (e) {
+      console.error("Google sign-in failed:", e);
+      setErr(e?.message || "Sign-in failed — please try again");
+      setLoading(false);
     }
-    setLoading(false);
   }
-
-  const iStyle = (hasErr) => ({
-    width:"100%", padding:"15px 18px", borderRadius:14,
-    border:`1px solid ${hasErr ? "#e05068" : "var(--aa-border2)"}`,
-    background:"var(--aa-input)", color:"var(--aa-text)", fontSize:16,
-    fontFamily:"'Inter',system-ui,sans-serif", outline:"none",
-    marginBottom:10, boxSizing:"border-box", fontWeight:500,
-    WebkitAppearance:"none", appearance:"none",
-  });
 
   return (
     <div style={{ display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", minHeight:"100vh", padding:"40px 32px", background:"var(--aa-bg)", position:"relative" }}>
@@ -817,37 +785,21 @@ function LoginScreen({ onLogin }) {
         Your private finance tracker
       </div>
 
-      <input type="text" placeholder="Username" value={username}
-        onChange={e => { setUsername(e.target.value); setErr(""); }}
-        onKeyDown={e => { if (e.key === "Enter") handleContinue(); }}
-        autoCapitalize="none" autoCorrect="off" autoComplete="username"
-        style={iStyle(false)} />
-
-      <input type="text" placeholder="Password"
-        value={password}
-        onChange={e => { setPassword(e.target.value); setErr(""); }}
-        onKeyDown={e => { if (e.key === "Enter") handleContinue(); }}
-        autoCapitalize="none" autoCorrect="off" autoComplete="off"
-        style={iStyle(!!err)}
-      />
-
-      {err && <div style={{ color:"#e05068", fontSize:12, marginBottom:8, alignSelf:"flex-start", fontWeight:500 }}>{err}</div>}
-
-      {/* Remember me */}
-      <div style={{ display:"flex", alignItems:"center", gap:10, width:"100%", marginBottom:20, cursor:"pointer" }} onClick={() => setRememberMe(v => !v)}>
-        <div style={{ width:20, height:20, borderRadius:6, border:`2px solid ${rememberMe ? "#00c878" : "var(--aa-border2)"}`, background: rememberMe ? "#00c878" : "transparent", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, transition:"all .15s" }}>
-          {rememberMe && <span style={{ fontSize:11, color:"#000", fontWeight:900 }}>✓</span>}
-        </div>
-        <span style={{ fontSize:13, color:"var(--aa-text2)" }}>Remember me on this device</span>
-      </div>
-
-      <button onClick={handleContinue} disabled={loading}
-        style={{ width:"100%", padding:"15px 0", borderRadius:14, border:"none", cursor: loading ? "default" : "pointer", fontSize:15, fontWeight:700, color:"#000", background:"linear-gradient(135deg,#00c878,#00b06a)", fontFamily:"'Inter',system-ui,sans-serif", opacity: loading ? .7 : 1 }}>
-        {loading ? "Signing in…" : "Sign In →"}
+      <button onClick={handleGoogle} disabled={loading}
+        style={{ width:"100%", padding:"14px 0", borderRadius:14, border:"1px solid var(--aa-border2)", cursor: loading ? "default" : "pointer", fontSize:15, fontWeight:600, color:"#1f2937", background:"#fff", fontFamily:"'Inter',system-ui,sans-serif", opacity: loading ? .7 : 1, display:"flex", alignItems:"center", justifyContent:"center", gap:10 }}>
+        <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+          <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3c-1.6 4.6-6 8-11.3 8-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 5.1 29.3 3 24 3 12.4 3 3 12.4 3 24s9.4 21 21 21 21-9.4 21-21c0-1.2-.1-2.3-.4-3.5z"/>
+          <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 16.1 19 13 24 13c3 0 5.8 1.1 7.9 3l5.7-5.7C34 5.1 29.3 3 24 3 16 3 9.1 7.6 6.3 14.7z"/>
+          <path fill="#4CAF50" d="M24 45c5.2 0 9.9-2 13.5-5.3l-6.2-5.2C29.3 35.9 26.8 37 24 37c-5.3 0-9.7-3.4-11.3-8l-6.5 5C9 41.4 16 45 24 45z"/>
+          <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.1-4 5.5l6.2 5.2C41 36.3 45 30.8 45 24c0-1.2-.1-2.3-1.4-3.5z"/>
+        </svg>
+        {loading ? "Signing in…" : "Continue with Google"}
       </button>
 
-      <div style={{ fontSize:11, color:"var(--aa-text4)", marginTop:24, textAlign:"center", lineHeight:1.9 }}>
-        First time? Sign in with password <strong>{DEFAULT_PWD}</strong> and set your own.
+      {err && <div style={{ color:"#e05068", fontSize:12, marginTop:14, textAlign:"center", fontWeight:500 }}>{err}</div>}
+
+      <div style={{ fontSize:11, color:"var(--aa-text4)", marginTop:24, textAlign:"center", lineHeight:1.7 }}>
+        Your finance data syncs privately to a hidden folder in your Google Drive.
       </div>
     </div>
   );
@@ -4669,6 +4621,40 @@ function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims,
   );
 }
 
+// ─── SYNC CONFLICT MODAL ──────────────────────────────────────────────────────
+function SyncConflictModal({ conflict, onResolve }) {
+  const fmt = (ts) => ts ? new Date(ts).toLocaleString() : "unknown time";
+  return (
+    <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.6)", display:"flex", alignItems:"center", justifyContent:"center", padding:24, zIndex:300 }}>
+      <div style={{ background:"var(--aa-bg)", border:"1px solid var(--aa-border2)", borderRadius:18, padding:24, maxWidth:380, width:"100%", fontFamily:"'Inter',system-ui,sans-serif" }}>
+        <div style={{ fontSize:18, fontWeight:800, color:"var(--aa-text)", marginBottom:8 }}>Choose which data to use</div>
+        <div style={{ fontSize:13, color:"var(--aa-text3)", lineHeight:1.55, marginBottom:18 }}>
+          Your Google Drive backup and the data on this device don't match.
+        </div>
+        <div style={{ display:"grid", gap:10, marginBottom:18 }}>
+          <div style={{ padding:12, border:"1px solid var(--aa-border2)", borderRadius:12 }}>
+            <div style={{ fontSize:12, color:"var(--aa-text3)", fontWeight:600 }}>This device</div>
+            <div style={{ fontSize:13, color:"var(--aa-text)", marginTop:2 }}>Last synced: {fmt(conflict.localTs)}</div>
+          </div>
+          <div style={{ padding:12, border:"1px solid var(--aa-border2)", borderRadius:12 }}>
+            <div style={{ fontSize:12, color:"var(--aa-text3)", fontWeight:600 }}>Google Drive backup</div>
+            <div style={{ fontSize:13, color:"var(--aa-text)", marginTop:2 }}>Last updated: {fmt(conflict.remoteTs)}</div>
+          </div>
+        </div>
+        <button onClick={() => onResolve("remote")} style={{ width:"100%", padding:"13px 0", borderRadius:12, border:"none", cursor:"pointer", fontSize:14, fontWeight:700, color:"#000", background:"linear-gradient(135deg,#00c878,#00b06a)", marginBottom:10, fontFamily:"inherit" }}>
+          Use Drive backup
+        </button>
+        <button onClick={() => onResolve("local")} style={{ width:"100%", padding:"13px 0", borderRadius:12, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:14, fontWeight:600, color:"var(--aa-text)", background:"transparent", fontFamily:"inherit" }}>
+          Keep this device's data
+        </button>
+        <div style={{ fontSize:11, color:"var(--aa-text4)", marginTop:14, textAlign:"center", lineHeight:1.6 }}>
+          Whichever you pick will overwrite the other.
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ─── ROOT APP ─────────────────────────────────────────────────────────────────
 export default function App() {
   const [screen, setScreen] = useState("loading");
@@ -4706,56 +4692,33 @@ export default function App() {
   useEffect(() => { if (user) ls.set(LIMK_USER(user), lims); }, [lims, user]);
   useEffect(() => { if (user) ls.set(CK_USER(user), cfg); }, [cfg, user]);
 
-  // Boot: async session load from Preferences + native shell init
+  // Debounced auto-upload to Google Drive whenever user data changes.
+  // Fires 4s after the last change, only while signed in to the app + Drive.
   useEffect(() => {
-    async function boot() {
+    if (!user || !googleToken || screen !== "app") return;
+    if (skipNextUploadRef.current) { skipNextUploadRef.current = false; return; }
+    const t = setTimeout(async () => {
       try {
-        if (Capacitor.isNativePlatform()) {
-          SplashScreen.hide({ fadeOutDuration: 300 });
-        }
-        const s = await getSession();
-        if (!s?.user) {
-          // Check "remember me" for last known user
-          const { value: lastEmail } = await Preferences.get({ key: LAST_EMAIL_KEY });
-          if (lastEmail) {
-            const { value: remember } = await Preferences.get({ key: REMEMBER_ME_KEY(lastEmail) });
-            if (remember === "true") {
-              setUser(lastEmail);
-              loadUserData(lastEmail);
-              await saveSession({ user: lastEmail, lastActive: Date.now() });
-              setScreen("app");
-              return;
-            }
-          }
-          setScreen("login");
-          return;
-        }
-        const idle = Date.now() - (s.lastActive || 0);
-        if (idle > INACTIVITY_MS) {
-          await clearSession();
-          const { value: rem } = await Preferences.get({ key: REMEMBER_ME_KEY(s.user) });
-          if (rem === "true") {
-            setUser(s.user);
-            loadUserData(s.user);
-            await saveSession({ user: s.user, lastActive: Date.now() });
-            setScreen("lock");
-            return;
-          }
-          setScreen("login");
-          return;
-        }
-        const email = s.user;
-        setUser(email);
-        loadUserData(email);
-        Preferences.set({ key: LAST_EMAIL_KEY, value: email });
-        setScreen(idle < 2 * 60 * 1000 ? "app" : "lock");
+        const snap = gatherSnapshot(user);
+        await uploadSnapshot(googleToken, snap);
+        ls.set(`aaFamLastSync_${user}`, snap.lastModifiedAt);
       } catch (e) {
-        console.error("Boot error:", e);
-        setScreen("login");
+        console.warn("Drive upload failed:", e);
       }
+    }, 4000);
+    return () => clearTimeout(t);
+  }, [data, cats, port, lims, cfg, user, googleToken, screen]);
+
+  // Boot: hide splash, then go straight to the Google login screen.
+  // Drive sync requires a fresh access token, so we always start at login;
+  // a returning user just taps "Continue with Google" and Google's SDK
+  // silently signs them in if they're already authenticated on the device.
+  useEffect(() => {
+    if (Capacitor.isNativePlatform()) {
+      SplashScreen.hide({ fadeOutDuration: 300 }).catch(() => {});
     }
-    boot();
-  }, []); // eslint-disable-line
+    setScreen("login");
+  }, []);
 
   // Inject CSS variables for current theme (resolves 'system' via matchMedia)
   // Also syncs the native status bar style on iOS/Android
@@ -4785,36 +4748,6 @@ export default function App() {
   _baseCur = cfg?.baseCur || "CAD";
   _convCur = cfg?.convCur || "INR";
 
-  // Inactivity lock — duration is user-configurable (cfg.inactivityMin, default 20).
-  // 0 disables auto-locking.
-  useEffect(() => {
-    if (screen !== "app") return;
-    const minutes = cfg?.inactivityMin ?? 20;
-    if (!minutes) return;
-    const ms = minutes * 60 * 1000;
-    let timer;
-    function bump() {
-      clearTimeout(timer);
-      saveSession({ lastActive: Date.now() });
-      timer = setTimeout(() => setScreen("lock"), ms);
-    }
-    const evts = ["mousedown","touchstart","keydown","pointerdown","scroll"];
-    evts.forEach(e => window.addEventListener(e, bump, { passive:true }));
-    bump();
-    return () => { clearTimeout(timer); evts.forEach(e => window.removeEventListener(e, bump)); };
-  }, [screen, cfg?.inactivityMin]);
-
-  // Lock when tab has been in background for >2 min
-  useEffect(() => {
-    let hiddenAt = null;
-    function onVis() {
-      if (document.hidden) { hiddenAt = Date.now(); return; }
-      if (screen === "app" && hiddenAt && Date.now() - hiddenAt > 2 * 60 * 1000) setScreen("lock");
-      hiddenAt = null;
-    }
-    document.addEventListener("visibilitychange", onVis);
-    return () => document.removeEventListener("visibilitychange", onVis);
-  }, [screen]);
 
 
   // FX — fetch once per day, cache in localStorage
@@ -4919,37 +4852,64 @@ export default function App() {
     setLiveFetchTs(px?._ts || null);
   }
 
-  // First-time logins must pick a password before entering the app —
-  // we route them through "setpwd" first, then onboarding, then the app.
-  const [needsPwdSet, setNeedsPwdSet] = useState(false);
+  // Google access token for Drive sync. Kept in memory only — refreshed on every login.
+  const [googleToken, setGoogleToken] = useState(null);
+  // When local + Drive snapshots disagree on sign-in, we pause here for the user to choose.
+  // { email, accessToken, remote, localTs, remoteTs }
+  const [conflict, setConflict] = useState(null);
+  // Guard so the first auto-upload doesn't fire from the snapshot we just pulled
+  const skipNextUploadRef = useRef(false);
 
-  function handleLogin(email, isFirstLogin) {
-    loadUserData(email);
-    saveSession({ user: email, lastActive: Date.now() });
+  function finishLogin(email) {
     setUser(email);
     setTab("home");
-    if (isFirstLogin) {
-      setNeedsPwdSet(true);
-      setScreen("setpwd");
-      return;
-    }
-    const onboarded = ls.get(`aaFamOnb_${email}`);
-    if (!onboarded) {
-      setScreen("onboard");
-      return;
-    }
+    saveSession({ user: email, lastActive: Date.now() });
     Preferences.set({ key: LAST_EMAIL_KEY, value: email });
+    loadUserData(email);
+    const onboarded = ls.get(`aaFamOnb_${email}`);
+    if (!onboarded) { setScreen("onboard"); return; }
     if (ls.get(UPDATE_SEEN_KEY) !== APP_VERSION) setShowUpdate(true);
     setScreen("app");
   }
 
-  function handlePwdSetDone() {
-    setNeedsPwdSet(false);
-    Preferences.set({ key: LAST_EMAIL_KEY, value: user });
-    showToast("Password set ✓");
-    const onboarded = ls.get(`aaFamOnb_${user}`);
-    setScreen(onboarded ? "app" : "onboard");
-    if (onboarded && ls.get(UPDATE_SEEN_KEY) !== APP_VERSION) setShowUpdate(true);
+  async function handleLogin({ email, accessToken }) {
+    setGoogleToken(accessToken);
+    let remote = null;
+    try { remote = await downloadSnapshot(accessToken); }
+    catch (e) { console.warn("Drive download failed:", e); showToast("Couldn't reach Drive — using local data"); }
+
+    const localExists = hasLocalData(email);
+    if (remote && localExists) {
+      const localFp = snapshotFingerprint(gatherSnapshot(email));
+      const remoteFp = snapshotFingerprint(remote);
+      if (localFp !== remoteFp) {
+        setConflict({
+          email, accessToken, remote,
+          localTs: Number(ls.get(`aaFamLastSync_${email}`)) || null,
+          remoteTs: remote.lastModifiedAt || null,
+        });
+        return;
+      }
+    }
+    if (remote && !localExists) {
+      applySnapshot(email, remote);
+      skipNextUploadRef.current = true;
+      ls.set(`aaFamLastSync_${email}`, remote.lastModifiedAt || Date.now());
+    }
+    finishLogin(email);
+  }
+
+  function resolveConflict(choice) {
+    if (!conflict) return;
+    const { email, remote } = conflict;
+    if (choice === "remote") {
+      applySnapshot(email, remote);
+      skipNextUploadRef.current = true;
+      ls.set(`aaFamLastSync_${email}`, remote.lastModifiedAt || Date.now());
+    }
+    // "local" → keep what's on disk; the auto-upload effect will push it shortly
+    setConflict(null);
+    finishLogin(email);
   }
 
   function handleOnboardComplete(name, template, country, spouseName) {
@@ -4958,12 +4918,6 @@ export default function App() {
     setCats({ earn: template.earn, exp: template.exp, inv: template.inv });
     ls.set(`aaFamOnb_${user}`, true);
     Preferences.set({ key: LAST_EMAIL_KEY, value: user });
-    setScreen("app");
-  }
-
-  function handleUnlock() {
-    saveSession({ lastActive: Date.now() });
-    if (ls.get(UPDATE_SEEN_KEY) !== APP_VERSION) setShowUpdate(true);
     setScreen("app");
   }
 
@@ -5011,7 +4965,10 @@ export default function App() {
   }
 
   function handleLogout() {
+    signOutGoogle();
     clearSession();
+    setGoogleToken(null);
+    setConflict(null);
     // Reset all in-memory state so the next user starts clean
     setUser("");
     setTab("home");
@@ -5219,9 +5176,8 @@ export default function App() {
   }
 
   if (screen === "loading") return <div style={{ display:"flex", alignItems:"center", justifyContent:"center", height:"100vh", background:"#07080f" }} />;
+  if (conflict) return <SyncConflictModal conflict={conflict} onResolve={resolveConflict} />;
   if (screen === "login")  return <LoginScreen onLogin={handleLogin} />;
-  if (screen === "lock")   return <LockScreen user={user} displayName={cfg?.displayName} onUnlock={handleUnlock} onLogout={handleLogout} />;
-  if (screen === "setpwd") return <SetPasswordScreen user={user} displayName={cfg?.displayName} onDone={handlePwdSetDone} />;
   if (screen === "onboard") return <OnboardingScreen user={user} onComplete={handleOnboardComplete} onSkip={() => { ls.set(`aaFamOnb_${user}`, true); setScreen("app"); }} />;
 
   return (
