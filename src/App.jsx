@@ -8,18 +8,22 @@ import { BiometricAuth, BiometryType } from "@aparajita/capacitor-biometric-auth
 import { signInWithGoogle, signOutGoogle, refreshGoogleAccessToken } from "./auth/googleAuth";
 import { downloadSnapshot, uploadSnapshot } from "./sync/driveSync";
 import { gatherSnapshot, applySnapshot, hasLocalData, snapshotFingerprint } from "./sync/dataSnapshot";
+import { inviteFamilyMember, listIncomingFamilyShares, downloadFamilyFile, listOwnedFamilyMembers, removeFamilyMember, pushFamilyFile, releaseFamilyLock, isLockHeldBy, isLockStale, LOCK_STALE_MS } from "./sync/familyShare";
 
 // ─── CONSTANTS ───────────────────────────────────────────────────────────────
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const MONTHS_FULL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const NOW = new Date();
 const CK = "aaFamCfg6", FXK = "aaFamFx6", THEME_K = "aaFamTheme";
-const SK_USER   = (email) => `aaFam6_${email}`;
-const CATK_USER = (email) => `aaFamCats6_${email}`;
-const PK_USER   = (email) => `aaFamPort6_${email}`;
-const LIMK_USER = (email) => `aaFamLims6_${email}`;
-const CK_USER   = (email) => `aaFamCfg6_${email}`;
-const APP_VERSION = "2026.05.24.2026";
+// Workspace-aware per-user keys. Solo: `aaFam6_<email>`. Family: same + `_fam_<owner>`.
+// Each workspace's data lives in its own localStorage slot so switching doesn't clobber.
+function wsSuffix(ws) { return ws && ws.kind === "family" && ws.ownerEmail ? `_fam_${ws.ownerEmail}` : ""; }
+const SK_USER   = (email, ws) => `aaFam6_${email}${wsSuffix(ws)}`;
+const CATK_USER = (email, ws) => `aaFamCats6_${email}${wsSuffix(ws)}`;
+const PK_USER   = (email, ws) => `aaFamPort6_${email}${wsSuffix(ws)}`;
+const LIMK_USER = (email, ws) => `aaFamLims6_${email}${wsSuffix(ws)}`;
+const CK_USER   = (email, ws) => `aaFamCfg6_${email}${wsSuffix(ws)}`;
+const APP_VERSION = "2026.05.24.2057";
 
 const THEME_CSS = {
   dark: `:root{
@@ -750,6 +754,33 @@ function UpdatePopup({ onDismiss }) {
   );
 }
 
+// ─── BRAND MARK (app icon, scaled-down) ──────────────────────────────────────
+function BrandMark({ size = 72, style = {} }) {
+  return (
+    <div style={{ width:size, height:size, borderRadius:size*0.22, overflow:"hidden", boxShadow:"0 6px 20px rgba(0,0,0,.18)", ...style }}>
+      <svg viewBox="0 0 1024 1024" width={size} height={size} xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="bm-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#ffffff"/>
+            <stop offset="100%" stopColor="#f1f3f4"/>
+          </linearGradient>
+          <linearGradient id="bm-b1" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stopColor="#4285F4"/><stop offset="100%" stopColor="#1A73E8"/></linearGradient>
+          <linearGradient id="bm-b2" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stopColor="#EA4335"/><stop offset="100%" stopColor="#C5221F"/></linearGradient>
+          <linearGradient id="bm-b3" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stopColor="#FBBC04"/><stop offset="100%" stopColor="#F9A825"/></linearGradient>
+          <linearGradient id="bm-b4" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stopColor="#34A853"/><stop offset="100%" stopColor="#1E8E3E"/></linearGradient>
+        </defs>
+        <rect width="1024" height="1024" fill="url(#bm-bg)"/>
+        <rect x="186" y="520" width="118" height="240" rx="38" ry="38" fill="url(#bm-b1)"/>
+        <rect x="336" y="420" width="118" height="340" rx="38" ry="38" fill="url(#bm-b2)"/>
+        <rect x="486" y="320" width="118" height="440" rx="38" ry="38" fill="url(#bm-b3)"/>
+        <rect x="636" y="220" width="118" height="540" rx="38" ry="38" fill="url(#bm-b4)"/>
+        <circle cx="820" cy="250" r="120" fill="#ffffff"/>
+        <text x="820" y="250" fontFamily="-apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" fontSize="170" fontWeight="900" fill="#1E8E3E" textAnchor="middle" dominantBaseline="central">$</text>
+      </svg>
+    </div>
+  );
+}
+
 // ─── LOGIN SCREEN ─────────────────────────────────────────────────────────────
 const LAST_EMAIL_KEY = "aaFamLastUser";
 
@@ -775,11 +806,7 @@ function LoginScreen({ onLogin }) {
       <div style={{ position:"absolute", top:-100, left:"50%", transform:"translateX(-50%)", width:360, height:360, background:"radial-gradient(circle,rgba(0,200,120,.06) 0%,transparent 70%)", pointerEvents:"none" }} />
 
       {/* Brand mark */}
-      <div style={{ width:64, height:64, borderRadius:18, background:"#0d1f16", border:"1px solid rgba(0,200,120,.22)", display:"flex", alignItems:"center", justifyContent:"center", marginBottom:20, boxShadow:"0 4px 24px rgba(0,200,120,.15)" }}>
-        <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
-          <path d="M8 8 L28 8 L8 28 L28 28" stroke="#00c878" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
-      </div>
+      <BrandMark size={72} style={{ marginBottom:20 }} />
       <div style={{ fontSize:30, fontWeight:900, letterSpacing:"-1px", color:"var(--aa-text)", marginBottom:4 }}>ZyncFin</div>
       <div style={{ fontSize:12, color:"var(--aa-text3)", marginBottom:32, textAlign:"center", lineHeight:1.6 }}>
         Your private finance tracker
@@ -2004,7 +2031,167 @@ const CURRENCY_MARKET_DEFAULTS = {
   AED: { market:"DFM", tickerEx:"EMAAR", nameEx:"Emaar Properties" },
 };
 
-function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, onClear, onExport, onImport, user, theme, onToggleTheme, onFetchFX, showToast }) {
+function FamilySharingCard({ user, googleToken, onReloadUserData, showToast, onSwitchWorkspace, onRefreshAvailable }) {
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteRole, setInviteRole]   = useState("editor");
+  const [busy, setBusy]               = useState(false);
+  const [members, setMembers]         = useState([]);
+  const [familyFileId, setFamilyFileId] = useState(null);
+  const [incoming, setIncoming]       = useState([]);
+  const [loading, setLoading]         = useState(true);
+  const [error, setError]             = useState("");
+
+  async function refresh() {
+    if (!googleToken) { setLoading(false); return; }
+    setLoading(true);
+    setError("");
+    try {
+      const [owned, inbound] = await Promise.all([
+        listOwnedFamilyMembers(googleToken),
+        listIncomingFamilyShares(googleToken),
+      ]);
+      setFamilyFileId(owned.fileId);
+      setMembers(owned.members);
+      setIncoming(inbound);
+    } catch (e) {
+      console.warn("Family list failed:", e);
+      setError("Couldn't reach Drive. Try again.");
+    }
+    setLoading(false);
+  }
+  useEffect(() => { refresh(); }, [googleToken]); // eslint-disable-line
+
+  async function handleInvite() {
+    const em = inviteEmail.trim().toLowerCase();
+    if (!em || !em.includes("@")) { setError("Enter a valid email"); return; }
+    if (em === user) { setError("That's your own email"); return; }
+    setBusy(true); setError("");
+    try {
+      const snap = gatherSnapshot(user);
+      await inviteFamilyMember(googleToken, snap, em, inviteRole);
+      setInviteEmail("");
+      showToast(`Invited ${em} ✓`);
+      await refresh();
+      onRefreshAvailable?.();
+    } catch (e) {
+      console.error("Invite failed:", e);
+      setError(e?.message?.includes("403") ? "Drive denied the request — re-sign in to grant sharing permission." : "Invite failed. Try again.");
+    }
+    setBusy(false);
+  }
+
+  async function handleRemove(memberId, email) {
+    if (!confirm(`Stop sharing with ${email}?`)) return;
+    setBusy(true);
+    try {
+      await removeFamilyMember(googleToken, familyFileId, memberId);
+      showToast(`Removed ${email}`);
+      await refresh();
+    } catch (e) {
+      console.error("Remove failed:", e);
+      showToast("Couldn't remove member");
+    }
+    setBusy(false);
+  }
+
+  async function handleApplyIncoming(share) {
+    setBusy(true);
+    try {
+      await onSwitchWorkspace?.({ kind: "family", ownerEmail: share.ownerEmail, fileId: share.fileId });
+      showToast(`Switched to ${share.ownerEmail}'s family workspace ✓`);
+    } catch (e) {
+      console.error("Switch failed:", e);
+      showToast("Couldn't open shared workspace");
+    }
+    setBusy(false);
+  }
+
+  const ipt = { flex:1, padding:"9px 11px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:10, color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none" };
+
+  if (!googleToken) {
+    return (
+      <Card style={{ padding:"14px", marginBottom:8 }}>
+        <div style={{ fontSize:12, color:"var(--aa-text3)" }}>Sign in with Google to use family sharing.</div>
+      </Card>
+    );
+  }
+
+  return (
+    <Card style={{ padding:"14px", marginBottom:8 }}>
+      <div style={{ fontSize:12, color:"var(--aa-text3)", marginBottom:10, lineHeight:1.5 }}>
+        Share your finance data with your spouse or a family member via Google Drive. Editors can update, viewers can only read.
+      </div>
+
+      {/* Invite form */}
+      <div style={{ display:"flex", gap:6, marginBottom:8 }}>
+        <input type="email" inputMode="email" placeholder="spouse@example.com"
+          value={inviteEmail} autoCapitalize="none" autoCorrect="off"
+          onChange={e => { setInviteEmail(e.target.value); setError(""); }}
+          style={ipt} />
+        <select value={inviteRole} onChange={e => setInviteRole(e.target.value)} style={{ ..._selStyle, flex:"0 0 88px" }}>
+          <option value="editor">Editor</option>
+          <option value="viewer">Viewer</option>
+        </select>
+      </div>
+      <button onClick={handleInvite} disabled={busy}
+        style={{ width:"100%", padding:"10px 0", borderRadius:10, border:"none", cursor: busy ? "default" : "pointer", fontSize:13, fontWeight:700, color:"#000", background:"linear-gradient(135deg,#00c878,#00b06a)", fontFamily:"inherit", opacity: busy ? .7 : 1, marginBottom:8 }}>
+        {busy ? "Working…" : "Invite via Google Drive"}
+      </button>
+
+      {error && <div style={{ color:"#e05068", fontSize:11, marginBottom:8 }}>{error}</div>}
+
+      {/* Members of your workspace */}
+      {loading ? (
+        <div style={{ fontSize:11, color:"var(--aa-text3)" }}>Loading…</div>
+      ) : (
+        <>
+          {members.length > 0 && (
+            <div style={{ marginTop:8 }}>
+              <div style={{ fontSize:11, fontWeight:700, color:"var(--aa-text3)", marginBottom:6, letterSpacing:".5px", textTransform:"uppercase" }}>People with access</div>
+              {members.map(m => (
+                <div key={m.id} style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:"7px 0", borderBottom:"1px solid rgba(255,255,255,.04)" }}>
+                  <div>
+                    <div style={{ fontSize:13, color:"var(--aa-text)" }}>{m.email}</div>
+                    <div style={{ fontSize:10, color:"var(--aa-text3)", marginTop:1, textTransform:"capitalize" }}>{m.role === "writer" ? "Editor" : "Viewer"}</div>
+                  </div>
+                  <button onClick={() => handleRemove(m.id, m.email)} disabled={busy}
+                    style={{ background:"transparent", border:"1px solid rgba(224,80,104,.3)", borderRadius:8, padding:"4px 10px", color:"#e05068", fontSize:11, fontWeight:600, cursor: busy ? "default" : "pointer", fontFamily:"inherit" }}>
+                    Remove
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Workspaces shared WITH you */}
+          {incoming.length > 0 && (
+            <div style={{ marginTop:14 }}>
+              <div style={{ fontSize:11, fontWeight:700, color:"var(--aa-text3)", marginBottom:6, letterSpacing:".5px", textTransform:"uppercase" }}>Shared with you</div>
+              {incoming.map(s => (
+                <div key={s.fileId} style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:"7px 0", borderBottom:"1px solid rgba(255,255,255,.04)" }}>
+                  <div>
+                    <div style={{ fontSize:13, color:"var(--aa-text)" }}>{s.ownerName || s.ownerEmail}</div>
+                    <div style={{ fontSize:10, color:"var(--aa-text3)", marginTop:1 }}>{s.canEdit ? "Editor" : "Viewer"} · updated {s.modifiedTime ? new Date(s.modifiedTime).toLocaleDateString() : "—"}</div>
+                  </div>
+                  <button onClick={() => handleApplyIncoming(s)} disabled={busy}
+                    style={{ background:"rgba(59,139,240,.12)", border:"1px solid rgba(59,139,240,.3)", borderRadius:8, padding:"4px 10px", color:"var(--aa-acc-inv)", fontSize:11, fontWeight:700, cursor: busy ? "default" : "pointer", fontFamily:"inherit" }}>
+                    Apply
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {members.length === 0 && incoming.length === 0 && !error && (
+            <div style={{ fontSize:11, color:"var(--aa-text3)", marginTop:6 }}>Not sharing with anyone yet.</div>
+          )}
+        </>
+      )}
+    </Card>
+  );
+}
+
+function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, onClear, onExport, onImport, user, theme, onToggleTheme, onFetchFX, showToast, googleToken, onReloadUserData, onSwitchWorkspace, onRefreshAvailableFamilies }) {
   const importInputRef = useRef(null);
   const [editCfg,        setEditCfg]        = useState(false);
   const [bioEnabled,     setBioEnabled]     = useState(false);
@@ -2367,6 +2554,9 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, o
           <button onClick={onClear} style={{ background:"rgba(224,80,104,.08)", border:"1px solid rgba(224,80,104,.22)", borderRadius:8, padding:"6px 12px", color:"var(--aa-acc-exp)", fontSize:12, fontWeight:600, cursor:"pointer", fontFamily:"inherit" }}>Clear</button>
         } />
       </Card>
+
+      <SLabel>Family Sharing</SLabel>
+      <FamilySharingCard user={user} googleToken={googleToken} onReloadUserData={onReloadUserData} showToast={showToast} onSwitchWorkspace={onSwitchWorkspace} onRefreshAvailable={onRefreshAvailableFamilies} />
 
       <SLabel>Account</SLabel>
       <Card style={{ padding:"4px 14px", marginBottom:8 }}>
@@ -4652,11 +4842,7 @@ function BioUnlockScreen({ email, onUnlock, onFallback }) {
 
   return (
     <div style={{ display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", minHeight:"100vh", padding:"40px 32px", background:"var(--aa-bg)" }}>
-      <div style={{ width:64, height:64, borderRadius:18, background:"#0d1f16", border:"1px solid rgba(0,200,120,.22)", display:"flex", alignItems:"center", justifyContent:"center", marginBottom:20 }}>
-        <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
-          <path d="M8 8 L28 8 L8 28 L28 28" stroke="#00c878" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
-      </div>
+      <BrandMark size={72} style={{ marginBottom:20 }} />
       <div style={{ fontSize:24, fontWeight:800, color:"var(--aa-text)", marginBottom:6 }}>Welcome back</div>
       <div style={{ fontSize:13, color:"var(--aa-text3)", marginBottom:28, textAlign:"center" }}>{email}</div>
 
@@ -4693,6 +4879,48 @@ function BioEnrollModal({ onConfirm }) {
       </div>
     </div>
   );
+}
+
+// ─── FAMILY MODE BANNER ───────────────────────────────────────────────────────
+function FamilyBanner({ user, remote, onBecomeEditor, onReleaseEditor, onRefresh }) {
+  const editor = remote?.lock?.editor || null;
+  const heartbeatAt = remote?.lock?.heartbeatAt || remote?.lock?.acquiredAt || null;
+  const isMe = editor && editor.toLowerCase() === (user || "").toLowerCase();
+  const stale = editor && heartbeatAt && (Date.now() - heartbeatAt) > 30 * 60 * 1000;
+  const hasEditor = !!editor && !stale;
+  const lastSync = remote?.lastModifiedAt ? new Date(remote.lastModifiedAt).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }) : "—";
+
+  let banner, button, color;
+  if (isMe) {
+    color = "rgba(0,200,120,.10)";
+    banner = "✍️  You're editing — auto-saves every 10s";
+    button = <button onClick={onReleaseEditor} style={btnStyle("#e05068")}>Release</button>;
+  } else if (hasEditor) {
+    color = "rgba(251,188,4,.10)";
+    banner = `👀 Viewer · ${editor} is editing — your changes will sync on top when you take over`;
+    button = <button onClick={onBecomeEditor} style={btnStyle("#1A73E8")}>Take over</button>;
+  } else if (editor && stale) {
+    color = "rgba(251,188,4,.10)";
+    banner = `👀 Viewer · ${editor}'s lock is stale (no activity)`;
+    button = <button onClick={onBecomeEditor} style={btnStyle("#1A73E8")}>Become editor</button>;
+  } else {
+    color = "rgba(59,139,240,.08)";
+    banner = "👀 Viewer · No one is editing right now";
+    button = <button onClick={onBecomeEditor} style={btnStyle("#1A73E8")}>Become editor</button>;
+  }
+
+  return (
+    <div style={{ background: color, borderBottom:"1px solid var(--aa-border)", padding:"8px 14px", display:"flex", alignItems:"center", gap:8, fontSize:11, color:"var(--aa-text2)", flexShrink:0 }}>
+      <div style={{ flex:1, lineHeight:1.4 }}>
+        {banner}
+        <div style={{ fontSize:9, color:"var(--aa-text3)", marginTop:1 }}>Last sync {lastSync} · <span onClick={onRefresh} style={{ color:"var(--aa-acc-inv)", cursor:"pointer", textDecoration:"underline" }}>refresh</span></div>
+      </div>
+      {button}
+    </div>
+  );
+}
+function btnStyle(color) {
+  return { background:"transparent", border:`1px solid ${color}`, borderRadius:8, padding:"5px 10px", color, fontSize:11, fontWeight:700, cursor:"pointer", fontFamily:"inherit", flexShrink:0 };
 }
 
 // ─── SYNC CONFLICT MODAL ──────────────────────────────────────────────────────
@@ -4769,30 +4997,52 @@ export default function App() {
   const [bioEmail, setBioEmail] = useState(null);
   // Show a "would you like to enable Face ID?" prompt after a successful Google login on a fresh device
   const [showBioEnroll, setShowBioEnroll] = useState(false);
+  // Active workspace: { kind: "solo" } or { kind: "family", ownerEmail, fileId }.
+  // When in family mode, all per-user storage reads/writes route through `_fam_<ownerEmail>` keys
+  // and sync hits the shared Drive file instead of appData.
+  const [workspace, setWorkspace] = useState({ kind: "solo" });
+  // Latest pulled snapshot for the family workspace, used to render lock/editor state in the banner.
+  const [familyRemote, setFamilyRemote] = useState(null);
+  // List of family workspaces this user can access — { ownerEmail, fileId, role }
+  const [availableFamilies, setAvailableFamilies] = useState([]);
+  // Top-bar workspace dropdown
+  const [wsMenuOpen, setWsMenuOpen] = useState(false);
 
-  // persist — all keyed per user so multiple users on the same device stay isolated
-  useEffect(() => { if (user) ls.set(SK_USER(user), data); }, [data, user]);
-  useEffect(() => { if (user) ls.set(CATK_USER(user), cats); }, [cats, user]);
-  useEffect(() => { if (user) ls.set(PK_USER(user), port); }, [port, user]);
-  useEffect(() => { if (user) ls.set(LIMK_USER(user), lims); }, [lims, user]);
-  useEffect(() => { if (user) ls.set(CK_USER(user), cfg); }, [cfg, user]);
+  // persist — all keyed per user + workspace so each workspace lives in its own slot
+  useEffect(() => { if (user) ls.set(SK_USER(user, workspace), data); }, [data, user, workspace]);
+  useEffect(() => { if (user) ls.set(CATK_USER(user, workspace), cats); }, [cats, user, workspace]);
+  useEffect(() => { if (user) ls.set(PK_USER(user, workspace), port); }, [port, user, workspace]);
+  useEffect(() => { if (user) ls.set(LIMK_USER(user, workspace), lims); }, [lims, user, workspace]);
+  useEffect(() => { if (user) ls.set(CK_USER(user, workspace), cfg); }, [cfg, user, workspace]);
 
-  // Debounced auto-upload to Google Drive whenever user data changes.
-  // Fires 4s after the last change, only while signed in to the app + Drive.
+  // Debounced auto-upload to Drive whenever user data changes.
+  // Solo: always uploads to user's private appData snapshot (4s debounce).
+  // Family: only uploads if user holds the editor lock; longer debounce so we batch edits (10s).
   useEffect(() => {
     if (!user || !googleToken || screen !== "app") return;
     if (skipNextUploadRef.current) { skipNextUploadRef.current = false; return; }
+    const isFamily = workspace.kind === "family";
+    const holdsLock = isFamily && isLockHeldBy(familyRemote, user);
+    if (isFamily && !holdsLock) return; // viewers don't push
+    const delay = isFamily ? 10000 : 4000;
     const t = setTimeout(async () => {
       try {
-        const snap = gatherSnapshot(user);
-        await uploadSnapshot(googleToken, snap);
-        ls.set(`aaFamLastSync_${user}`, snap.lastModifiedAt);
+        if (isFamily) {
+          const snap = gatherSnapshot(user, workspace);
+          const merged = await pushFamilyFile(googleToken, workspace.fileId, snap, { email: user });
+          setFamilyRemote(merged);
+        } else {
+          const snap = gatherSnapshot(user);
+          await uploadSnapshot(googleToken, snap);
+          ls.set(`aaFamLastSync_${user}`, snap.lastModifiedAt);
+        }
       } catch (e) {
         console.warn("Drive upload failed:", e);
+        if (e?.code === "LOCK_HELD") showToast(`Editor changed — ${e.heldBy} is now editing`);
       }
-    }, 4000);
+    }, delay);
     return () => clearTimeout(t);
-  }, [data, cats, port, lims, cfg, user, googleToken, screen]);
+  }, [data, cats, port, lims, cfg, user, googleToken, screen, workspace, familyRemote]);
 
   // Boot: hide splash, then route to Face ID unlock if enrolled, else Google login.
   useEffect(() => {
@@ -4913,18 +5163,18 @@ export default function App() {
 
   function showToast(msg) { setToast(msg); setTimeout(() => setToast(""), 2400); }
 
-  function loadUserData(email) {
+  function loadUserData(email, ws = workspace) {
     // cfg
-    const savedCfg = ls.get(CK_USER(email)) || ls.get(CK);
+    const savedCfg = ls.get(CK_USER(email, ws)) || ls.get(CK);
     setCfg(savedCfg ? { ...DEFAULT_CFG, ...savedCfg } : DEFAULT_CFG);
-    ls.set(CK_USER(email), savedCfg || DEFAULT_CFG);
+    ls.set(CK_USER(email, ws), savedCfg || DEFAULT_CFG);
 
     // data
-    setData(ls.get(SK_USER(email)) || {});
+    setData(ls.get(SK_USER(email, ws)) || {});
 
     // cats — apply lim overrides from DCATS so limits never get stuck;
     // also backfill the `o` (owner) field for older categories that pre-date it
-    const savedCats = ls.get(CATK_USER(email));
+    const savedCats = ls.get(CATK_USER(email, ws));
     if (savedCats) {
       const limMap = Object.fromEntries([...DCATS.earn,...DCATS.exp,...DCATS.inv].map(c => [c.k, c.lim]));
       const inferOwner = (c) => {
@@ -4940,8 +5190,8 @@ export default function App() {
     }
 
     // portfolio, limits, live prices
-    setPort(ls.get(PK_USER(email)) || []);
-    setLims(ls.get(LIMK_USER(email)) || {});
+    setPort(ls.get(PK_USER(email, ws)) || []);
+    setLims(ls.get(LIMK_USER(email, ws)) || {});
     const px = ls.get(LIVE_PX_KEY);
     setLivePrices(px || {});
     setLiveFetchTs(px?._ts || null);
@@ -5118,11 +5368,135 @@ export default function App() {
     reader.readAsText(file);
   }
 
+  // ─── FAMILY WORKSPACE HELPERS ────────────────────────────────────────────────
+  // Pull the latest family file. Returns the parsed snapshot or null on failure.
+  async function pullFamily(ws) {
+    if (!googleToken || ws?.kind !== "family") return null;
+    try {
+      const snap = await downloadFamilyFile(googleToken, ws.fileId);
+      if (snap) {
+        setFamilyRemote(snap);
+        // Viewer (non-editor) — overwrite local family workspace with remote data
+        if (!isLockHeldBy(snap, user)) {
+          skipNextUploadRef.current = true;
+          applySnapshot(user, snap, ws);
+          loadUserData(user, ws);
+        }
+      }
+      return snap;
+    } catch (e) {
+      console.warn("Family pull failed:", e);
+      return null;
+    }
+  }
+
+  async function switchWorkspace(newWs) {
+    // Release lock on the workspace we're leaving (if held)
+    if (workspace.kind === "family" && googleToken && isLockHeldBy(familyRemote, user)) {
+      try { await releaseFamilyLock(googleToken, workspace.fileId, user); } catch {}
+    }
+    setFamilyRemote(null);
+    setWorkspace(newWs);
+    skipNextUploadRef.current = true;
+    if (newWs.kind === "family") {
+      const remote = await pullFamily(newWs);
+      if (remote) {
+        applySnapshot(user, remote, newWs);
+      }
+      loadUserData(user, newWs);
+    } else {
+      loadUserData(user, newWs);
+    }
+    Preferences.set({ key: `aaFamActiveWs_${user}`, value: JSON.stringify(newWs) });
+  }
+
+  async function becomeEditor() {
+    if (workspace.kind !== "family" || !googleToken) return;
+    try {
+      const latest = await downloadFamilyFile(googleToken, workspace.fileId);
+      if (latest?.lock?.editor && !isLockHeldBy(latest, user) && !isLockStale(latest)) {
+        showToast(`${latest.lock.editor} is currently editing`);
+        setFamilyRemote(latest);
+        return;
+      }
+      // Pull remote first so our edits build on the latest data
+      if (latest) {
+        applySnapshot(user, latest, workspace);
+        loadUserData(user, workspace);
+      }
+      // Push back with our lock claimed
+      const snap = gatherSnapshot(user, workspace);
+      const merged = await pushFamilyFile(googleToken, workspace.fileId, snap, { email: user, acquireIfFree: true });
+      setFamilyRemote(merged);
+      showToast("You're now the editor ✓");
+    } catch (e) {
+      console.warn("Acquire failed:", e);
+      showToast(e?.code === "LOCK_HELD" ? `${e.heldBy} is editing` : "Couldn't acquire editor role");
+    }
+  }
+
+  async function releaseEditor() {
+    if (workspace.kind !== "family" || !googleToken) return;
+    try {
+      const cleared = await releaseFamilyLock(googleToken, workspace.fileId, user);
+      setFamilyRemote(cleared);
+      showToast("Released editor role");
+    } catch (e) {
+      console.warn("Release failed:", e);
+    }
+  }
+
+  async function refreshAvailableFamilies() {
+    if (!googleToken) { setAvailableFamilies([]); return; }
+    try {
+      const [owned, inbound] = await Promise.all([
+        listOwnedFamilyMembers(googleToken),
+        listIncomingFamilyShares(googleToken),
+      ]);
+      const out = [];
+      if (owned.fileId) out.push({ ownerEmail: user, fileId: owned.fileId, role: "writer", isOwner: true });
+      inbound.forEach(s => out.push({ ownerEmail: s.ownerEmail, fileId: s.fileId, role: s.canEdit ? "writer" : "reader" }));
+      setAvailableFamilies(out);
+    } catch (e) {
+      console.warn("List families failed:", e);
+    }
+  }
+  useEffect(() => { if (googleToken && screen === "app") refreshAvailableFamilies(); }, [googleToken, screen]); // eslint-disable-line
+
+  // Restore previously-active workspace after login (e.g. user reopened the app while in family mode)
+  useEffect(() => {
+    if (!user || screen !== "app") return;
+    Preferences.get({ key: `aaFamActiveWs_${user}` }).then(({ value }) => {
+      if (!value) return;
+      try {
+        const saved = JSON.parse(value);
+        if (saved?.kind === "family" && saved.fileId && saved.ownerEmail && workspace.kind === "solo") {
+          switchWorkspace(saved);
+        }
+      } catch {}
+    });
+  }, [user, screen]); // eslint-disable-line
+
+  // Poll family file every 5 minutes while we're in family mode and the app is foreground
+  useEffect(() => {
+    if (workspace.kind !== "family" || !googleToken || screen !== "app") return;
+    // Pull immediately on enter (already done by switchWorkspace, but covers tab-back / reload cases)
+    pullFamily(workspace);
+    const interval = setInterval(() => { pullFamily(workspace); }, 5 * 60 * 1000);
+    return () => clearInterval(interval);
+  }, [workspace, googleToken, screen]); // eslint-disable-line
+
   function handleLogout() {
+    // Best-effort lock release before sign-out
+    if (workspace.kind === "family" && googleToken && isLockHeldBy(familyRemote, user)) {
+      releaseFamilyLock(googleToken, workspace.fileId, user).catch(() => {});
+    }
     signOutGoogle();
     clearSession();
     setGoogleToken(null);
     setConflict(null);
+    setWorkspace({ kind: "solo" });
+    setFamilyRemote(null);
     Preferences.remove({ key: "aaFamBioEmail" });
     setBioEmail(null);
     setShowBioEnroll(false);
@@ -5352,10 +5726,16 @@ export default function App() {
           )}
         </div>
 
-        {/* Center: ZyncFin brand — absolutely centered */}
-        <div onClick={() => setTab("home")} style={{ position:"absolute", left:"50%", transform:"translateX(-50%)", textAlign:"center", cursor:"pointer", userSelect:"none" }}>
-          <div style={{ fontSize:20, fontWeight:900, letterSpacing:"2px", fontFamily:"'Inter',system-ui,sans-serif", color:"var(--aa-text)", textTransform:"uppercase" }}>ZyncFin</div>
-          <div style={{ fontSize:9, color:"var(--aa-text3)", letterSpacing:.5, marginTop:-1 }}>{(cfg?.displayName||user.split("@")[0])}'s Finances</div>
+        {/* Center: ZyncFin brand — absolutely centered. Subtitle = workspace switcher */}
+        <div style={{ position:"absolute", left:"50%", transform:"translateX(-50%)", textAlign:"center", userSelect:"none" }}>
+          <div onClick={() => setTab("home")} style={{ fontSize:20, fontWeight:900, letterSpacing:"2px", fontFamily:"'Inter',system-ui,sans-serif", color:"var(--aa-text)", textTransform:"uppercase", cursor:"pointer" }}>ZyncFin</div>
+          <div onClick={() => availableFamilies.length > 0 && setWsMenuOpen(o => !o)}
+            style={{ fontSize:9, color:"var(--aa-text3)", letterSpacing:.5, marginTop:-1, cursor: availableFamilies.length > 0 ? "pointer" : "default" }}>
+            {workspace.kind === "family"
+              ? `Family · ${workspace.ownerEmail === user ? "yours" : workspace.ownerEmail}`
+              : `${(cfg?.displayName||user.split("@")[0])}'s Finances`}
+            {availableFamilies.length > 0 && <span style={{ marginLeft:4 }}>▾</span>}
+          </div>
         </div>
 
         {/* Right: settings */}
@@ -5363,6 +5743,41 @@ export default function App() {
           <div onClick={() => setTab("settings")} style={{ width:36, height:36, borderRadius:"50%", display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", fontSize:26, color:"var(--aa-text3)" }}>⚙️</div>
         </div>
       </div>
+
+      {/* WORKSPACE DROPDOWN MENU */}
+      {wsMenuOpen && (
+        <>
+          <div onClick={() => setWsMenuOpen(false)} style={{ position:"fixed", inset:0, zIndex:90 }} />
+          <div style={{ position:"absolute", top:"calc(54px + env(safe-area-inset-top, 0px))", left:"50%", transform:"translateX(-50%)", background:"var(--aa-bg)", border:"1px solid var(--aa-border2)", borderRadius:12, minWidth:240, padding:"6px", zIndex:91, boxShadow:"0 8px 24px rgba(0,0,0,.25)" }}>
+            <div onClick={async () => { setWsMenuOpen(false); if (workspace.kind !== "solo") await switchWorkspace({ kind: "solo" }); }}
+              style={{ padding:"10px 12px", borderRadius:8, cursor:"pointer", fontSize:13, fontWeight: workspace.kind === "solo" ? 700 : 500, color:"var(--aa-text)", background: workspace.kind === "solo" ? "rgba(0,200,120,.08)" : "transparent" }}>
+              👤 My data
+            </div>
+            {availableFamilies.map(f => {
+              const active = workspace.kind === "family" && workspace.fileId === f.fileId;
+              const label = f.isOwner ? "Yours" : f.ownerEmail;
+              return (
+                <div key={f.fileId} onClick={async () => { setWsMenuOpen(false); if (!active) await switchWorkspace({ kind: "family", ownerEmail: f.ownerEmail, fileId: f.fileId }); }}
+                  style={{ padding:"10px 12px", borderRadius:8, cursor:"pointer", fontSize:13, fontWeight: active ? 700 : 500, color:"var(--aa-text)", background: active ? "rgba(0,200,120,.08)" : "transparent" }}>
+                  👨‍👩‍👧 Family · {label}
+                  <div style={{ fontSize:10, color:"var(--aa-text3)", marginTop:2 }}>{f.role === "writer" ? "Can edit" : "View only"}</div>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+
+      {/* FAMILY MODE BANNER */}
+      {workspace.kind === "family" && (
+        <FamilyBanner
+          user={user}
+          remote={familyRemote}
+          onBecomeEditor={becomeEditor}
+          onReleaseEditor={releaseEditor}
+          onRefresh={() => pullFamily(workspace)}
+        />
+      )}
 
       {/* PULL-TO-REFRESH INDICATOR */}
       {ptrDist > 0 && (
@@ -5405,6 +5820,10 @@ export default function App() {
           onToggleTheme={t => setTheme(t)}
           onFetchFX={fetchFX}
           showToast={showToast}
+          googleToken={googleToken}
+          onReloadUserData={() => loadUserData(user)}
+          onSwitchWorkspace={switchWorkspace}
+          onRefreshAvailableFamilies={refreshAvailableFamilies}
         />}
       </div>
 

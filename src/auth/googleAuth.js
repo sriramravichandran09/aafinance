@@ -5,7 +5,8 @@ const IOS_CLIENT_ID = import.meta.env.VITE_GOOGLE_IOS_CLIENT_ID;
 const WEB_CLIENT_ID = import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID;
 
 export const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
-const SCOPES = ["openid", "email", "profile", DRIVE_SCOPE];
+export const DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+const SCOPES = ["openid", "email", "profile", DRIVE_SCOPE, DRIVE_FILE_SCOPE];
 
 let initPromise = null;
 function ensureInit() {
