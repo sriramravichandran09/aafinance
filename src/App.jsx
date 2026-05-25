@@ -9,6 +9,7 @@ import { Preferences } from "@capacitor/preferences";
 import { StatusBar, Style } from "@capacitor/status-bar";
 import { SplashScreen } from "@capacitor/splash-screen";
 import { BiometricAuth } from "@aparajita/capacitor-biometric-auth";
+import { Keyboard, KeyboardResize } from "@capacitor/keyboard";
 import { signInWithGoogle, signOutGoogle, refreshGoogleAccessToken } from "./auth/googleAuth";
 import { downloadSnapshot, uploadSnapshot } from "./sync/driveSync";
 import { gatherSnapshot, applySnapshot, hasLocalData, snapshotFingerprint } from "./sync/dataSnapshot";
@@ -29,7 +30,7 @@ const CATK_USER = (email, ws) => `aaFamCats6_${email}${wsSuffix(ws)}`;
 const PK_USER   = (email, ws) => `aaFamPort6_${email}${wsSuffix(ws)}`;
 const LIMK_USER = (email, ws) => `aaFamLims6_${email}${wsSuffix(ws)}`;
 const CK_USER   = (email, ws) => `aaFamCfg6_${email}${wsSuffix(ws)}`;
-const APP_VERSION = "2026.05.25.1129";
+const APP_VERSION = "2026.05.25.1144";
 
 const THEME_CSS = {
   dark: `:root{
@@ -2750,6 +2751,18 @@ export default function App() {
   const [showUpdate, setShowUpdate] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
   const [chatMessages, setChatMessages] = useState([]);
+  // Track the visible viewport so the chat modal shrinks when the iOS keyboard appears.
+  // Without this, the panel stays full-height and the input gets hidden behind the keyboard.
+  const [viewportH, setViewportH] = useState(typeof window !== "undefined" ? window.innerHeight : 800);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const onResize = () => setViewportH(vv.height);
+    vv.addEventListener("resize", onResize);
+    vv.addEventListener("scroll", onResize);
+    setViewportH(vv.height);
+    return () => { vv.removeEventListener("resize", onResize); vv.removeEventListener("scroll", onResize); };
+  }, []);
   // Google access token for Drive sync. Kept in memory only — refreshed on every login.
   const [googleToken, setGoogleToken] = useState(null);
   // When local + Drive snapshots disagree on sign-in, we pause here for the user to choose.
@@ -2825,6 +2838,14 @@ export default function App() {
     }, delay);
     return () => clearTimeout(t);
   }, [data, cats, port, lims, cfg, user, googleToken, screen, workspace, familyRemote]);
+
+  // iOS keyboard config: hide the "Done" accessory toolbar that takes a row above the keyboard,
+  // and make the WebView resize when the keyboard opens so input stays visible.
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    Keyboard.setAccessoryBarVisible({ isVisible: false }).catch(() => {});
+    Keyboard.setResizeMode({ mode: KeyboardResize.Native }).catch(() => {});
+  }, []);
 
   // Boot routing:
   //   1) Face ID enrolled → "biolock" screen (Face ID prompt).
@@ -3742,9 +3763,14 @@ export default function App() {
 
       {/* ZYNCBOT CHAT MODAL */}
       {chatOpen && (
-        <div style={{ position:"fixed", inset:0, zIndex:200, display:"flex", flexDirection:"column" }}>
+        <div style={{ position:"fixed", inset:0, zIndex:200, display:"flex", flexDirection:"column", height: viewportH }}>
           <div onClick={() => setChatOpen(false)} style={{ flex:1, background:"rgba(0,0,0,.45)" }} />
-          <div style={{ height:"82vh", background:"var(--aa-bg)", borderRadius:"22px 22px 0 0", overflow:"hidden", display:"flex", flexDirection:"column", boxShadow:"0 -8px 40px rgba(0,0,0,.35)" }}>
+          {/*
+            Panel height is capped to 82% of the *visible* viewport (which excludes the iOS keyboard).
+            When the keyboard opens, viewportH drops and the panel shrinks — header + recent messages
+            stay visible above the input. Without this it would stay at 82vh and slide off-screen.
+          */}
+          <div style={{ height: Math.round(viewportH * 0.82), background:"var(--aa-bg)", borderRadius:"22px 22px 0 0", overflow:"hidden", display:"flex", flexDirection:"column", boxShadow:"0 -8px 40px rgba(0,0,0,.35)" }}>
             <Suspense fallback={<div style={{ flex:1, display:"flex", alignItems:"center", justifyContent:"center", color:"var(--aa-text3)", fontSize:13 }}>Loading ZyncBot…</div>}>
               <ChatTab
                 data={data} cats={cats} yr={yr} mo={mo}
