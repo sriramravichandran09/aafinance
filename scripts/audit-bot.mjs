@@ -18,6 +18,8 @@ function _levenshtein(a, b) {
 }
 function _fuzzyScore(hw, cw) {
   if (hw === cw) return 1;
+  const stem = (w) => w.replace(/ies$/, "y").replace(/es$/, "").replace(/s$/, "");
+  if (stem(hw) === stem(cw)) return 0.95;
   if (cw.startsWith(hw) || hw.startsWith(cw)) return 0.85;
   if (cw.includes(hw) || hw.includes(cw)) return 0.75;
   const maxLen = Math.max(hw.length, cw.length);
@@ -47,12 +49,12 @@ function _parseAmt(s) {
   return base;
 }
 function _parseEntryIntent(lower) {
-  const SUBTRACT_RE = /\b(reduce|minus|subtract|deduct|decrease|less|take off|cut|lower|remove|withdraw|take)\b/;
+  const SUBTRACT_RE = /\b(reduce|minus|subtract|deduct|decrease|less|take off|cut|lower|remove|withdraw|take|adjust.*down)\b/;
   const DELETE_ONLY_RE = /\b(clear|undo|reset|delete|zero)\b/;
   const hasSubtractVerb = SUBTRACT_RE.test(lower);
   const hasAmount = /\d/.test(lower);
   const isDelete = (DELETE_ONLY_RE.test(lower) || (hasSubtractVerb && !hasAmount)) && !/\b(add|log|record|set|update|put)\b/.test(lower);
-  const hasAction = /\b(add|set|record|log|enter|update|change|put|save|track|spent|pay|paid|invest|deposited|received|got|transferred|contributed|bought|charged|deducted|maxed|deposit|replace|correct|fix|edit)\b/.test(lower);
+  const hasAction = /\b(add|set|record|log|enter|update|change|put|save|track|spent|pay|paid|invest|deposited|received|got|transferred|contributed|bought|charged|deducted|maxed|deposit|replace|correct|fix|edit|sent|send|wired|slapped|dropped|dumped|came\s+out|drained|moved|allocated|stashed|saved|adjust)\b/.test(lower);
   const hasAssign = /\b(is|was|=)\b/.test(lower);
   const hasPlus   = /\+\s*\d/.test(lower);
   if (isDelete) return { intent: "DELETE", amount: 0, isDelete: true };
@@ -60,7 +62,7 @@ function _parseEntryIntent(lower) {
   if (!isSubtract && !hasAction && !hasAssign && !hasPlus) return null;
   if (!hasAmount) return null;
   const amt = _parseAmt(lower);
-  if (!amt || amt > 1_000_000_000) return null;
+  if (amt == null || amt < 0 || amt > 1_000_000_000) return null;
   if (isSubtract) return { intent: "SUBTRACT", amount: amt };
   const isReplace = /\b(change|update|set|replace|correct|fix|edit|override)\b/.test(lower) || hasAssign;
   return { intent: isReplace ? "REPLACE" : "ADD", amount: amt };
@@ -96,6 +98,79 @@ function checkTopLevel(lower) {
     if (regexes.every(re => re.test(lower))) return name;
   }
   if (RANGE_RE.test(lower) && /\b(how much|total|sum|spend|spent|cost|paid|invested|earned|rent|salary|tfsa|rrsp|ppf|loan|insurance|emi)\b/.test(lower)) return "range_query";
+  // Secondary "show <section>" handlers — fire when no digit + no action verb
+  const noAmt = !/\d/.test(lower);
+  const noVerb = !/\b(add|log|record|set|put|buy)\b/.test(lower);
+  if (/\b(expenses?|spend|spending|costs?)\b/.test(lower) && noAmt) return "section_expenses";
+  if (/\b(income|earn|earnings|revenue|salary)\b/.test(lower) && noAmt && noVerb) return "section_income";
+  if (/\bportfolio\b/.test(lower) && noAmt && noVerb) return "section_portfolio";
+  if (/\b(invest|investments?|savings?)\b/.test(lower) && noAmt && noVerb) return "section_invest";
+  if (/\b(tax estimate|estimate.*tax|how much.*tax|rough tax|income tax estimate|tax.*this year|annual tax|tax.*year|owe.*tax|tax.*owe)\b/.test(lower)) return "tax_estimate";
+  if (/\b(am i saving enough|saving enough|do i save enough|saving rate|how much.*saving)\b/.test(lower)) return "saving_enough";
+  if (/\b(still owe|owe on|loan balance|outstanding|debt total|total debt|how much.*owe|what.*owe|credit card.*(balance|total)|outstanding debt|debt summary|my debt|our debt|loan summary|total loans)\b/.test(lower)) return "debt_query";
+  if (/\b(price of|value of|worth of|what.*worth)\b/.test(lower)) return "price_query";
+  if (/\b(trend|6\s*month|six\s*month|pattern|over\s*time|history|historical)/i.test(lower) || /\boverview\b/.test(lower)) return "trend_query";
+  // High-level summary handler — the real code has guards (must not contain investment-type or income/expense), but accepts this set
+  if (/\b(how.*doing|how.*we|how.*family|status|report|summary|overview|snapshot|wealth|financial|overall|big\s*picture|dashboard|family.*doing|family.*status)\b/i.test(lower) &&
+      !/\b(cash|tfsa|rrsp|fhsa|ppf|lic|nps|epf|401k|pension)\b/i.test(lower) &&
+      !/\b(income|earn|expenses?|spend|invest)\b/i.test(lower)) return "summary";
+  if (/^(thanks?(?:\s+bot)?|thank you|thx|ty|appreciated|appreciate it|cool thanks|nice|awesome|great|perfect|good job|well done|good bot|love it)[\s!.\,]*$/i.test(lower.trim())) return "thanks";
+  return null;
+}
+
+// Simulate the user's category roster for short-form path testing
+const MOCK_CATS = {
+  earn: ["saru salary","sri salary","emp contribution","other income","canada cra amt","freelance income","rental income"].map(n => ({ n, k: n.replace(/\s/g,"_") })),
+  exp:  ["rent","hydro bill","day care","sri credit card","saru credit card","debit card","car emi","car extra emi","car insurance","miscellaneous","loan","groceries","utilities"].map(n => ({ n, k: n.replace(/\s/g,"_") })),
+  inv:  ["sri tfsa","saru tfsa","sri fhsa","saru fhsa","sri rrsp","saru rrsp","sri emp profit sharing","saru emp profit sharing","sri indian stocks","saru indian stocks","sri saving act","saru savings act","saru canada stocks","captain chitti investment","gold","sri pension","saru pension","saru ppf","sri ppf","sri lic","aarin lic","sri insurance","saru insurance","blr plot"].map(n => ({ n, k: n.replace(/\s/g,"_") })),
+};
+
+function _scoredCategories(hint, cats) {
+  if (!hint || hint.length < 2) return [];
+  const hintWords = hint.toLowerCase().split(/\s+/).filter(w => w.length > 1);
+  if (!hintWords.length) return [];
+  const results = [];
+  ["earn","exp","inv"].forEach(sec => {
+    (cats[sec] || []).forEach(cat => {
+      const catWords    = cat.n.toLowerCase().split(/[\s\-_\/]+/);
+      const catKeyWords = cat.k.toLowerCase().replace(/_/g," ").split(" ");
+      let score = 0;
+      hintWords.forEach(hw => {
+        const nameFuzz = Math.max(...catWords.map(cw => _fuzzyScore(hw, cw)));
+        if (nameFuzz >= 0.99)      score += 6;
+        else if (nameFuzz >= 0.85) score += 4;
+        else if (nameFuzz >= 0.75) score += 2.5;
+        const keyFuzz = Math.max(...catKeyWords.map(kw => _fuzzyScore(hw, kw)));
+        if (keyFuzz >= 0.85) score += 1.5;
+        else if (keyFuzz >= 0.75) score += 0.8;
+      });
+      if (score >= 2) results.push({ ...cat, sec, _score: score });
+    });
+  });
+  return results.sort((a, b) => b._score - a._score);
+}
+
+function trySmartFallback(lower) {
+  const SMART_STRIP = /\b(what|is|are|show|me|my|current|this|month|the|for|how|much|value|amount|check|get|display|tell|about|in|of|at|on|a|an|please|can|you|our|its)\b/g;
+  const smartHint = lower.replace(SMART_STRIP," ").replace(/\b20\d\d\b/g," ").replace(/[?!.,]/g,"").replace(/\s+/g," ").trim();
+  if (smartHint.length >= 2) {
+    if (/\d/.test(smartHint) && !/\b(year|annual|ytd)\b/.test(lower)) return null; // hard-no path
+    const cat = _scoredCategories(smartHint, MOCK_CATS)[0];
+    if (cat && cat._score >= 2) return "SMART_CATEGORY:" + cat.n;
+  }
+  return null;
+}
+
+function tryShortFormAdd(lower) {
+  const wordCount = lower.split(/\s+/).filter(Boolean).length;
+  const hasNoVerb = !/\b(add|set|record|log|enter|update|change|put|save|track|spent|pay|paid|invest|deposited|received|got|transferred|contributed|bought|charged|deducted|maxed|deposit|replace|correct|fix|edit|reduce|minus|subtract|deduct|decrease|remove|withdraw|clear|undo|reset|delete|zero|sent|came|slapped|dropped|dumped)\b/.test(lower);
+  if (!(wordCount >= 2 && wordCount <= 8 && hasNoVerb && /\d/.test(lower))) return null;
+  const wordsOnly = lower
+    .replace(/\b\d[\d,]*(?:\.\d+)?\s*(?:k|l|m|cr|lakh|lac|crore|thousand|million)?\b/gi, "")
+    .replace(/\b(rupees?|rs|inr|usd|cad|gbp|dollars?|pounds?|euros?)\b/gi, "")
+    .replace(/\s+/g, " ").trim();
+  const cat = _scoredCategories(wordsOnly, MOCK_CATS)[0];
+  if (cat && cat._score >= 3) return "SHORT_ADD:" + cat.n;
   return null;
 }
 
@@ -165,6 +240,71 @@ const tests = [
   ["tax estimate", "query"],
   ["can I afford 500?", "query"],
   ["who earns more this year?", "query"],
+
+  // === EXTENDED STRESS-TEST SET (50 more) ===
+  // Polite/verbose
+  ["could you please tell me my net worth", "query"],
+  ["I would like to know my saving rate", "query"],
+  ["would you mind showing me last month's expenses", "query"],
+  ["hey bot can you record 2500 for rent today", "log_expense"],
+  ["please add 500 to my tfsa account", "log_investment"],
+  ["I just paid 145 for the hydro bill", "log_expense"],
+  // Hyper-casual / mobile typer
+  ["rent2300", "log_expense"],
+  ["sl 5800", "log_income"],
+  ["tfsa 200", "log_investment"],
+  ["grocery 120", "log_expense"],
+  ["+200 saru tfsa", "log_investment"],
+  ["cc1 450", "log_expense"],
+  // Indian/NRI
+  ["transferred 50000 rupees to ppf", "log_investment"],
+  ["sent 2 lakh to saru ppf", "log_investment"],
+  ["paid 25k in rent this month", "log_expense"],
+  ["1.5 lakh from cra refund", "log_income"],
+  ["50k saru tfsa", "log_investment"],
+  // Queries
+  ["how much rent did we pay this year", "query_category"],
+  ["total spend on groceries", "query_category"],
+  ["my tfsa balance please", "query_category"],
+  ["show daycare ytd", "query_category"],
+  ["what is my rrsp worth", "query_category"],
+  ["how much do I have in tfsa", "query_category"],
+  // Comparisons
+  ["who has more in their tfsa", "comparison"],
+  ["whose credit card spend is higher", "comparison"],
+  ["compare my and saru rrsp", "comparison"],
+  // Action verbs
+  ["zero out the misc", "action_clear"],
+  ["wipe loan entry", "action_clear"],
+  ["remove the rent for april", "action_clear"],
+  ["delete tfsa 500", "action_clear"],
+  ["reset insurance", "action_clear"],
+  // Summary
+  ["overall summary", "summary"],
+  ["my financial dashboard", "summary"],
+  ["show big picture", "summary"],
+  ["how is the family doing", "summary"],
+  // Trend
+  ["show me my spending trend", "query_trend"],
+  ["6 month overview", "query_trend"],
+  ["spending pattern last 6 months", "query_trend"],
+  // Range
+  ["rent feb to may", "range"],
+  ["tfsa march through june", "range"],
+  ["how much groceries from january to march", "range"],
+  // Limits
+  ["how much room left in saru tfsa", "query_limits"],
+  ["max contribution rrsp this year", "max_out"],
+  ["fill up my fhsa", "max_out"],
+  // Affordability
+  ["can we afford a 2000 vacation", "affordability"],
+  ["do I have room for a 500 expense", "affordability"],
+  // FX
+  ["what is the dollar to rupee rate", "fx"],
+  ["convert 1000 cad to inr", "fx"],
+  // Misc
+  ["thanks bot", "greeting_only"],
+  ["good night", "greeting_only"],
 ];
 
 // Run
@@ -175,9 +315,13 @@ for (const [q, expected] of tests) {
   const norm = _normalizeIntent(lower);
   const top = checkTopLevel(norm);
   const entry = _parseEntryIntent(norm);
+  const shortAdd = tryShortFormAdd(norm);
+  const smart = trySmartFallback(norm);
   let outcome = "MISS";
-  if (top)         outcome = `TOP:${top}`;
-  else if (entry)  outcome = `ENTRY:${entry.intent}`;
+  if (top)             outcome = `TOP:${top}`;
+  else if (shortAdd)   outcome = shortAdd;
+  else if (entry)      outcome = `ENTRY:${entry.intent}`;
+  else if (smart)      outcome = smart;
 
   const ok = outcome !== "MISS";
   if (ok) detected++;

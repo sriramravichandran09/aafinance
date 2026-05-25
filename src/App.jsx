@@ -29,7 +29,7 @@ const CATK_USER = (email, ws) => `aaFamCats6_${email}${wsSuffix(ws)}`;
 const PK_USER   = (email, ws) => `aaFamPort6_${email}${wsSuffix(ws)}`;
 const LIMK_USER = (email, ws) => `aaFamLims6_${email}${wsSuffix(ws)}`;
 const CK_USER   = (email, ws) => `aaFamCfg6_${email}${wsSuffix(ws)}`;
-const APP_VERSION = "2026.05.25.1114";
+const APP_VERSION = "2026.05.25.1129";
 
 const THEME_CSS = {
   dark: `:root{

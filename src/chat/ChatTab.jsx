@@ -168,6 +168,9 @@ function _normalizeIntent(lower) {
 
 function _fuzzyScore(hw, cw) {
   if (hw === cw) return 1;
+  // Plural/singular alignment: "grocery" ↔ "groceries", "bills" ↔ "bill", "loans" ↔ "loan".
+  const stem = (w) => w.replace(/ies$/, "y").replace(/es$/, "").replace(/s$/, "");
+  if (stem(hw) === stem(cw)) return 0.95;
   if (cw.startsWith(hw) || hw.startsWith(cw)) return 0.85;
   if (cw.includes(hw) || hw.includes(cw)) return 0.75;
   const maxLen = Math.max(hw.length, cw.length);
@@ -271,7 +274,7 @@ function _parseEntryIntent(lower) {
   const isDelete = (DELETE_ONLY_RE.test(lower) || (hasSubtractVerb && !hasAmount)) &&
     !/\b(add|log|record|set|update|put)\b/.test(lower);
 
-  const hasAction = /\b(add|set|record|log|enter|update|change|put|save|track|spent|pay|paid|invest|deposited|received|got|transferred|contributed|bought|charged|deducted|maxed|deposit|replace|correct|fix|edit)\b/.test(lower);
+  const hasAction = /\b(add|set|record|log|enter|update|change|put|save|track|spent|pay|paid|invest|deposited|received|got|transferred|contributed|bought|charged|deducted|maxed|deposit|replace|correct|fix|edit|sent|send|wired|slapped|dropped|dumped|came\s+out|drained|moved|allocated|stashed|saved|adjust)\b/.test(lower);
   const hasAssign = /\b(is|was|=)\b/.test(lower);
   const hasPlus   = /\+\s*\d/.test(lower);
 
@@ -295,7 +298,8 @@ function _parseEntryIntent(lower) {
                  _suf==="l"||_suf==="lakh"||_suf==="lac" ? _base*100000 :
                  _suf==="m"||_suf==="million" ? _base*1000000 :
                  _suf==="cr"||_suf==="crore" ? _base*10000000 : _base;
-  if (!amount || amount <= 0 || amount > 1_000_000_000) return null;
+  // Allow 0 as a valid amount — "log 0 for other income" zeroes an entry; previously rejected.
+  if (amount == null || amount < 0 || amount > 1_000_000_000) return null;
 
   const STOP = /\b(change|add|set|record|log|enter|update|put|save|track|spent|pay|paid|invest|deposited|received|got|transferred|contributed|bought|charged|deducted|maxed|deposit|replace|correct|fix|edit|override|reduce|minus|subtract|deduct|decrease|less|remove|withdraw|take|cut|lower|lakh|lac|crore|thousand|million|from|off|by|for|this|current|last|month|january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec|is|was|to|into|in|as|a|an|the|and|&|our|my|we|=)\b/g;
   const hint = lower
@@ -900,6 +904,10 @@ export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, c
     const trimmedLower = lower.trim();
     const isPureGreeting = /^(hi|hello|hey(?:\s+bot)?|yo|sup|howdy|hiya|good\s*(morning|afternoon|evening|night|noon|day)|morning|evening|afternoon|noon|night|greetings|namaste|bonjour|hola|ciao|ola|salut|konnichiwa|shalom|wake\s+up|gn|g\.n\.)[\s!.\,]*$/i.test(trimmedLower);
     if (isPureGreeting) return { text: _pickRandom(CHAT_GREETINGS) };
+    // ── Thanks / acknowledgements
+    if (/^(thanks?(?:\s+bot)?|thank you|thx|ty|appreciated|appreciate it|cool thanks|nice|awesome|great|perfect|good job|well done|good bot|love it)[\s!.\,]*$/i.test(trimmedLower)) {
+      return { text: _pickRandom(["You're welcome! 🙌", "Anytime! 💪", "Glad I could help 😊", "Always here for your money matters 💰", "🤖 happy to help!"]) };
+    }
 
     // ── Date / time queries
     if (/\b(what.*day|today.*date|date.*today|what.*date|what.*today|what day|current date|today is|day today|what time|current time)\b/.test(lower) ||
@@ -1098,7 +1106,7 @@ export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, c
     }
 
     // ── Summary / overview — also catches "savings rate", "financial health"; yearly summary → YTD
-    if (/\b(how.*doing|status|report|summary|overview|snapshot|how.*financ|wealth|net worth|balance\s*check|money\s*check|savings?\s*rate|saving\s*rate|financial\s*health|financial\s*status|financial\s*summary|overall|big\s*picture)\b/.test(lower) &&
+    if (/\b(how.*doing|how.*we|how.*family|how.*financ|status|report|summary|overview|snapshot|wealth|net worth|balance\s*check|money\s*check|savings?\s*rate|saving\s*rate|financial\s*health|financial\s*status|financial\s*summary|financial\s*dashboard|overall|overall summary|big\s*picture|dashboard|family.*doing|family.*status)\b/.test(lower) &&
         !/\b(cash|tfsa|rrsp|fhsa|ppf|lic|nps|epf|401k|pension)\b/.test(lower) &&
         !/\b(6|six).?month\b/.test(lower) &&
         !/\b(q[1-4]|quarter|quarterly)\b/.test(lower) &&
@@ -1809,9 +1817,14 @@ export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, c
     const looksLikeCatAmt = wordCount >= 2 && wordCount <= 8 && hasNoVerb && /\d/.test(intentLower);
     let entry = null;
     if (looksLikeCatAmt) {
-      const wordsOnly = intentLower.replace(/\b\d[\d,]*(?:\.\d+)?\s*(?:k|l|m|cr|lakh|lac|crore|thousand|million)?\b/gi, "").trim();
+      // Strip Indian/USD currency words AND the amount itself before scoring
+      const wordsOnly = intentLower
+        .replace(/\b\d[\d,]*(?:\.\d+)?\s*(?:k|l|m|cr|lakh|lac|crore|thousand|million)?\b/gi, "")
+        .replace(/\b(rupees?|rs|inr|usd|cad|gbp|dollars?|pounds?|euros?)\b/gi, "")
+        .replace(/\s+/g, " ").trim();
       const topCats = _scoredCategories(wordsOnly, cats);
-      if (topCats[0] && topCats[0]._score >= 4) {
+      // Threshold lowered from 4 → 3 so "grocery 120" (singular vs plural) and similar near-misses pass.
+      if (topCats[0] && topCats[0]._score >= 3) {
         entry = _parseEntryIntent("add " + intentLower);
       }
     }
@@ -1970,6 +1983,24 @@ export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, c
                     : surplus > 0          ? `🟡 **Stretched.** You only have ${fC(surplus)} surplus left this month.`
                     :                        "🔴 **Not this month.** You're already negative cash flow.";
       return { text: `💸 **Can you afford ${fC(amt)}?**\n\nThis month so far:\n• Income: ${fC(e)}\n• Expenses: ${fC(x)}\n• Invested: ${fC(i)}\n• **Surplus: ${fC(surplus)}**\n\n${verdict}` };
+    }
+
+    // ── "Am I saving enough?" — savings rate vs the recommended 20% rule
+    if (/\b(am i saving enough|are we saving enough|saving enough|do (?:i|we) save enough|enough savings?|saving rate|saving.*rate|how much.*saving|on track.*saving)\b/.test(lower)) {
+      const e = secSum(data, nowYr, nowMo, "earn");
+      const x = secSum(data, nowYr, nowMo, "exp");
+      const i = secSum(data, nowYr, nowMo, "inv");
+      if (e <= 0) return { text: `📊 Log your income for ${MONTHS_FULL[nowMo]} first — then I can tell you if you're on track. The general rule of thumb is **save/invest ≥ 20% of income**.` };
+      const savRate = ((e - x - i) / e) * 100;
+      const invRate = (i / e) * 100;
+      const combined = savRate + invRate; // total going-to-future
+      let verdict;
+      if (combined >= 30)      verdict = "🏆 **Crushing it.** You're well above the 20% benchmark.";
+      else if (combined >= 20) verdict = "✅ **On track.** Hitting the classic 20% rule.";
+      else if (combined >= 10) verdict = "🟡 **Could improve.** Aim for 20%+ for a comfortable retirement buffer.";
+      else if (combined >= 0)  verdict = "🔴 **Light.** Less than 10% to the future — see if any expenses can shift.";
+      else                     verdict = "⛔ **Negative.** You're spending + investing more than you earn this month.";
+      return { text: `💎 **Saving health — ${MONTHS_FULL[nowMo]} ${nowYr}**\n\n• Income: ${fC(e)}\n• Expenses: ${fC(x)} (${e>0?Math.round(x/e*100):0}%)\n• Invested: ${fC(i)} (${e>0?Math.round(invRate):0}%)\n• Cash kept: ${fC(e-x-i)} (${e>0?Math.round(savRate):0}%)\n\n${verdict}` };
     }
 
     // ── "Max out" / "fill up" — set a limit-capable category to its remaining annual room
