@@ -4,27 +4,19 @@
   padding: 0;
 }
 
-html {
+html, body {
+  /* Body color tracks the in-app theme via CSS vars (injected by App.applyTheme).
+     Falls back to dark on first paint before vars are available. */
+  background: var(--aa-bg, #07080f);
+  color: var(--aa-text, #ffffff);
   height: 100%;
-  background: #07080f;
-}
-
-@media (prefers-color-scheme: light) {
-  html { background: #f4f4f6; }
 }
 
 body {
-  background: #07080f;
-  color: #ffffff;
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   overflow: hidden;
-  height: 100%;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-}
-
-@media (prefers-color-scheme: light) {
-  body { background: #f4f4f6; color: #000000; }
 }
 
 #root {

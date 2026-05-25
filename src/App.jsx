@@ -29,7 +29,7 @@ const CATK_USER = (email, ws) => `aaFamCats6_${email}${wsSuffix(ws)}`;
 const PK_USER   = (email, ws) => `aaFamPort6_${email}${wsSuffix(ws)}`;
 const LIMK_USER = (email, ws) => `aaFamLims6_${email}${wsSuffix(ws)}`;
 const CK_USER   = (email, ws) => `aaFamCfg6_${email}${wsSuffix(ws)}`;
-const APP_VERSION = "2026.05.25.0112";
+const APP_VERSION = "2026.05.25.0142";
 
 const THEME_CSS = {
   dark: `:root{
@@ -393,7 +393,7 @@ function SLabel({ children }) {
 function Toast({ msg }) {
   if (!msg) return null;
   return (
-    <div style={{ position:"absolute", bottom:72, left:"50%", transform:"translateX(-50%)", background:"var(--aa-bg2)", border:"1px solid var(--aa-border2)", borderRadius:10, padding:"8px 16px", fontSize:12, fontWeight:600, whiteSpace:"nowrap", zIndex:100, pointerEvents:"none", color:"var(--aa-text)" }}>
+    <div style={{ position:"absolute", bottom:72, left:"50%", transform:"translateX(-50%)", background:"var(--aa-bg2)", border:"1px solid var(--aa-border2)", borderRadius:10, padding:"10px 18px", fontSize:12, fontWeight:600, maxWidth:"min(360px, calc(100vw - 32px))", textAlign:"center", lineHeight:1.45, zIndex:100, pointerEvents:"none", color:"var(--aa-text)", boxShadow:"0 4px 16px rgba(0,0,0,.35)" }}>
       {msg}
     </div>
   );
@@ -2059,7 +2059,7 @@ function FamilySharingCard({ user, googleToken, onReloadUserData, showToast, onS
   );
 }
 
-function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, onClear, onExport, onImport, user, theme, onToggleTheme, onFetchFX, showToast, googleToken, onReloadUserData, onSwitchWorkspace, onRefreshAvailableFamilies, onAskPassphrase }) {
+function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, onClear, onExport, onImport, user, theme, onToggleTheme, onFetchFX, showToast, googleToken, onReloadUserData, onSwitchWorkspace, onRefreshAvailableFamilies, onAskPassphrase, bioEmail, onEnableBio, onDisableBio }) {
   const importInputRef = useRef(null);
   const [editCfg,        setEditCfg]        = useState(false);
   const [editPersonal,   setEditPersonal]   = useState(false);
@@ -2194,7 +2194,7 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, o
             <div style={{ fontSize:11, fontWeight:700, color:"var(--aa-text3)", marginBottom:10 }}>EDIT PERSONAL INFO</div>
             <div style={{ fontSize:11, color:"var(--aa-text4)", marginBottom:4 }}>DATE OF BIRTH</div>
             <input type="date" value={pDob} onChange={e => setPDob(e.target.value)}
-              style={{ width:"100%", padding:"9px 12px", borderRadius:9, border:"1px solid var(--aa-border2)", background:"var(--aa-input)", color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none", marginBottom:10, boxSizing:"border-box" }} />
+              style={{ width:"100%", minWidth:0, maxWidth:"100%", padding:"9px 12px", borderRadius:9, border:"1px solid var(--aa-border2)", background:"var(--aa-input)", color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none", marginBottom:10, boxSizing:"border-box", appearance:"none", WebkitAppearance:"none", display:"block" }} />
             <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:10 }}>
               <div style={{ fontSize:12, color:"var(--aa-text2)", fontWeight:500 }}>Married</div>
               <Toggle on={pMarried} onClick={() => { setPMarried(m => !m); if(pMarried) setPSpouse(""); }} />
@@ -2300,6 +2300,17 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, o
         } />
       </Card>
 
+      <SLabel>Security</SLabel>
+      <Card style={{ padding:"4px 14px", marginBottom:8 }}>
+        <SettingRow
+          label="Face ID / Touch ID quick unlock"
+          sub={bioEmail === user ? "Enabled — skips Google sign-in next launch" : "Unlock with Face ID instead of signing in to Google each time"}
+          right={
+            <Toggle on={bioEmail === user} onClick={() => bioEmail === user ? onDisableBio?.() : onEnableBio?.()} />
+          }
+        />
+      </Card>
+
       <SLabel>Family Sharing</SLabel>
       <FamilySharingCard user={user} googleToken={googleToken} onReloadUserData={onReloadUserData} showToast={showToast} onSwitchWorkspace={onSwitchWorkspace} onRefreshAvailable={onRefreshAvailableFamilies} onAskPassphrase={onAskPassphrase} />
 
@@ -2320,10 +2331,29 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, o
 // ─── ADD CATEGORY MODAL ───────────────────────────────────────────────────────
 const _selStyle = { flex:1, padding:"9px 10px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:11, color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none", appearance:"none", WebkitAppearance:"none" };
 
-function AddCatModal({ sec, onAdd, onClose }) {
+function AddCatModal({ sec, onAdd, onClose, cats, cfg }) {
   const [form, setForm]       = useState({ icon:"", name:"", lim:"" });
   const [hasLim, setHasLim]   = useState(false);
   const [hasPeriod, setHasPeriod] = useState(false);
+  const [picked, setPicked]   = useState({});
+
+  // Categories from the country template that the user hasn't already added
+  const templateCats = useMemo(() => {
+    const country  = cfg?.country || "Canada";
+    const married  = !!cfg?.spouseName;
+    const name     = cfg?.displayName || "Me";
+    const sp       = cfg?.spouseName || "";
+    const tpl      = buildTemplate(name, married, sp, country);
+    const existing = new Set((cats?.[sec] || []).map(c => c.k));
+    return (tpl[sec] || []).filter(c => !existing.has(c.k));
+  }, [cats, cfg, sec]);
+
+  function addPicked() {
+    templateCats.forEach(c => {
+      if (picked[c.k]) onAdd(sec, c);
+    });
+    onClose();
+  }
 
   const curYr = NOW.getFullYear();
   const [startMo, setStartMo] = useState(NOW.getMonth());
@@ -2359,7 +2389,26 @@ function AddCatModal({ sec, onAdd, onClose }) {
       <div onClick={e=>e.stopPropagation()} style={{ background:"var(--aa-bg3)", borderRadius:"20px 20px 0 0", padding:"18px 20px 32px", width:"100%", border:"1px solid rgba(255,255,255,.08)", borderBottom:"none" }}>
         <div style={{ width:34, height:4, background:"var(--aa-border2)", borderRadius:2, margin:"0 auto 14px" }} />
         <div style={{ fontSize:16, fontWeight:800, marginBottom:4 }}>Add to {labels[sec]}</div>
-        <div style={{ fontSize:12, color:"var(--aa-text2)", marginBottom:16, lineHeight:1.6 }}>New category saves locally and syncs to your Sheet automatically.</div>
+        <div style={{ fontSize:12, color:"var(--aa-text2)", marginBottom:16, lineHeight:1.6 }}>New category saves locally and syncs automatically.</div>
+
+        {templateCats.length > 0 && (
+          <div style={{ border:"1px solid var(--aa-border2)", borderRadius:11, padding:"10px 12px 6px", marginBottom:14, background:"var(--aa-card2)" }}>
+            <div style={{ fontSize:11, fontWeight:700, color:"var(--aa-text3)", marginBottom:8, letterSpacing:".5px", textTransform:"uppercase" }}>
+              From {cfg?.country || "Canada"} template
+            </div>
+            <div style={{ maxHeight:180, overflowY:"auto" }}>
+              {templateCats.map(c => (
+                <Checkbox key={c.k} checked={!!picked[c.k]} onToggle={() => setPicked(p => ({ ...p, [c.k]: !p[c.k] }))} label={c.n} />
+              ))}
+            </div>
+            <button onClick={addPicked} disabled={!Object.values(picked).some(Boolean)}
+              style={{ width:"100%", padding:"10px 0", borderRadius:10, border:"none", cursor: Object.values(picked).some(Boolean) ? "pointer" : "default", fontSize:13, fontWeight:700, color:"#000", background:"var(--aa-acc-inv)", fontFamily:"inherit", marginTop:8, opacity: Object.values(picked).some(Boolean) ? 1 : .5 }}>
+              Add selected from template
+            </button>
+          </div>
+        )}
+
+        <div style={{ fontSize:11, fontWeight:700, color:"var(--aa-text3)", marginBottom:8, letterSpacing:".5px", textTransform:"uppercase" }}>Or add custom</div>
 
         {[["icon","Emoji icon (e.g. 🏦)"],["name","Category name"]].map(([k,ph]) => (
           <input key={k} placeholder={ph} value={form[k]} onChange={e=>setForm(f=>({...f,[k]:e.target.value}))}
@@ -2441,16 +2490,20 @@ const saveSession = async (patch) => {
 const clearSession = async () => { try { await Preferences.remove({ key: SESSION_KEY }); } catch {} };
 
 
-function ZyncBotIcon({ size = 24 }) {
-  // Z shape: top bar → diagonal → smile arc at bottom; two eye dots
+export function ZyncBotIcon({ size = 24 }) {
+  // Bot face: rounded square head, antenna, two eyes, and a big "$" as the mouth.
   return (
-    <svg width={size} height={size * 26 / 24} viewBox="0 0 24 26" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path
-        d="M3 5 H21 L3 19 Q12 26.5 21 19"
-        stroke="#000" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"
-      />
-      <circle cx="7"  cy="8.2" r="1.35" fill="#000" />
-      <circle cx="17" cy="8.2" r="1.35" fill="#000" />
+    <svg width={size} height={size * 28 / 24} viewBox="0 0 24 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+      {/* Antenna */}
+      <line x1="12" y1="2" x2="12" y2="5" stroke="#000" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="12" cy="2" r="1.4" fill="#000" />
+      {/* Head */}
+      <rect x="3" y="5" width="18" height="20" rx="5" ry="5" stroke="#000" strokeWidth="2" fill="none" />
+      {/* Eyes */}
+      <circle cx="8.5"  cy="11" r="1.4" fill="#000" />
+      <circle cx="15.5" cy="11" r="1.4" fill="#000" />
+      {/* $ mouth */}
+      <text x="12" y="20.5" textAnchor="middle" fontSize="9" fontWeight="900" fontFamily="-apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" fill="#000">$</text>
     </svg>
   );
 }
@@ -2754,7 +2807,11 @@ export default function App() {
     return () => clearTimeout(t);
   }, [data, cats, port, lims, cfg, user, googleToken, screen, workspace, familyRemote]);
 
-  // Boot: hide splash, then route to Face ID unlock if enrolled, else Google login.
+  // Boot routing:
+  //   1) Face ID enrolled → "biolock" screen (Face ID prompt).
+  //   2) Last email known but Face ID not enrolled → enter the app directly with local data,
+  //      then try to silently refresh the Google token in the background so Drive sync resumes.
+  //   3) No prior user → fresh "login" screen.
   useEffect(() => {
     async function boot() {
       if (Capacitor.isNativePlatform()) {
@@ -2767,6 +2824,19 @@ export default function App() {
           setUser(enrolledEmail);
           loadUserData(enrolledEmail);
           setScreen("biolock");
+          return;
+        }
+        const { value: lastEmail } = await Preferences.get({ key: LAST_EMAIL_KEY });
+        if (lastEmail) {
+          setUser(lastEmail);
+          loadUserData(lastEmail);
+          const onboarded = ls.get(`aaFamOnb_${lastEmail}`);
+          setScreen(onboarded ? "app" : "onboard");
+          // Try silent token refresh — if Google's session is still valid on the device, Drive sync resumes.
+          refreshGoogleAccessToken().then(token => {
+            if (token) setGoogleToken(token);
+            else showToast("Drive sync paused — sign in again to reconnect");
+          }).catch(() => {});
           return;
         }
       } catch {}
@@ -2986,6 +3056,27 @@ export default function App() {
     showToast("Face ID quick unlock disabled");
   }
 
+  async function enableBioUnlock() {
+    try {
+      const info = await BiometricAuth.checkBiometry();
+      if (!info?.isAvailable) {
+        showToast("Face ID / Touch ID not set up on this device");
+        return;
+      }
+      await BiometricAuth.authenticate({
+        reason: "Enable Face ID for ZyncFin",
+        cancelTitle: "Cancel",
+        allowDeviceCredential: true,
+        iosFallbackTitle: "Use Passcode",
+      });
+      await Preferences.set({ key: "aaFamBioEmail", value: user });
+      setBioEmail(user);
+      showToast("Face ID quick unlock enabled ✓");
+    } catch {
+      showToast("Face ID setup cancelled");
+    }
+  }
+
   async function handleLogin({ email, accessToken }) {
     setGoogleToken(accessToken);
     let remote = null;
@@ -3028,9 +3119,14 @@ export default function App() {
 
   function handleOnboardComplete(name, template, country, spouseName) {
     const baseCur = COUNTRY_CURRENCIES[country] || "CAD";
-    setCfg(prev => ({ ...prev, displayName: name.trim() || prev?.displayName, baseCur, country, spouseName: spouseName || "" }));
-    setCats({ earn: template.earn, exp: template.exp, inv: template.inv });
+    const newCfg = { ...(cfg || {}), displayName: name.trim() || cfg?.displayName, baseCur, country, spouseName: spouseName || "" };
+    const newCats = { earn: template.earn, exp: template.exp, inv: template.inv };
+    // Write to localStorage synchronously so a refresh during the state-flush window doesn't lose data.
+    ls.set(CK_USER(user, workspace), newCfg);
+    ls.set(CATK_USER(user, workspace), newCats);
     ls.set(`aaFamOnb_${user}`, true);
+    setCfg(newCfg);
+    setCats(newCats);
     Preferences.set({ key: LAST_EMAIL_KEY, value: user });
     setScreen("app");
   }
@@ -3476,11 +3572,16 @@ export default function App() {
         <div style={{ position:"absolute", left:"50%", transform:"translateX(-50%)", textAlign:"center", userSelect:"none" }}>
           <div onClick={() => setTab("home")} style={{ fontSize:20, fontWeight:900, letterSpacing:"2px", fontFamily:"'Inter',system-ui,sans-serif", color:"var(--aa-text)", textTransform:"uppercase", cursor:"pointer" }}>ZyncFin</div>
           <div onClick={() => availableFamilies.length > 0 && setWsMenuOpen(o => !o)}
-            style={{ fontSize:9, color:"var(--aa-text3)", letterSpacing:.5, marginTop:-1, cursor: availableFamilies.length > 0 ? "pointer" : "default" }}>
-            {workspace.kind === "family"
-              ? `Family · ${workspace.ownerEmail === user ? "yours" : workspace.ownerEmail}`
-              : `${(cfg?.displayName||user.split("@")[0])}'s Finances`}
-            {availableFamilies.length > 0 && <span style={{ marginLeft:4 }}>▾</span>}
+            style={{ fontSize:9, color:"var(--aa-text3)", letterSpacing:.5, marginTop:-1, cursor: availableFamilies.length > 0 ? "pointer" : "default", display:"inline-flex", alignItems:"center", justifyContent:"center", gap:5 }}>
+            {bioEmail === user && (
+              <span title="Face ID quick unlock enabled" style={{ fontSize:10, color:"var(--aa-acc-earn)", fontWeight:700 }} aria-label="Face ID enabled">🛡️</span>
+            )}
+            <span>
+              {workspace.kind === "family"
+                ? `Family · ${workspace.ownerEmail === user ? "yours" : workspace.ownerEmail}`
+                : `${(cfg?.displayName||user.split("@")[0])}'s Finances`}
+              {availableFamilies.length > 0 && <span style={{ marginLeft:4 }}>▾</span>}
+            </span>
           </div>
         </div>
 
@@ -3572,6 +3673,9 @@ export default function App() {
           onSwitchWorkspace={switchWorkspace}
           onRefreshAvailableFamilies={refreshAvailableFamilies}
           onAskPassphrase={askPassphrase}
+          bioEmail={bioEmail}
+          onEnableBio={enableBioUnlock}
+          onDisableBio={disableBioUnlock}
         />}
       </div>
 
@@ -3616,7 +3720,7 @@ export default function App() {
       )}
 
       {/* ADD CAT MODAL */}
-      {addCatSec && <AddCatModal sec={addCatSec} onAdd={handleAddCat} onClose={() => setAddCatSec(null)} />}
+      {addCatSec && <AddCatModal sec={addCatSec} onAdd={handleAddCat} onClose={() => setAddCatSec(null)} cats={cats} cfg={cfg} />}
 
       {/* Daily insights delivered via ZyncBot chat */}
 

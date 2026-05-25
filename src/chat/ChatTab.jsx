@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { MONTHS, MONTHS_FULL, ls, fC, fS, getMD, secSum, rrspYearRange, rrspContributed, getEffectiveLim, Card, _getSmartReminders, resolveN } from "../App.jsx";
+import { MONTHS, MONTHS_FULL, ls, fC, fS, getMD, secSum, rrspYearRange, rrspContributed, getEffectiveLim, Card, _getSmartReminders, resolveN, ZyncBotIcon } from "../App.jsx";
 
 // ─── ZYNCBOT CHAT AI ─────────────────────────────────────────────────────────
 const CHAT_GREETINGS = [
