@@ -29,7 +29,7 @@ const CATK_USER = (email, ws) => `aaFamCats6_${email}${wsSuffix(ws)}`;
 const PK_USER   = (email, ws) => `aaFamPort6_${email}${wsSuffix(ws)}`;
 const LIMK_USER = (email, ws) => `aaFamLims6_${email}${wsSuffix(ws)}`;
 const CK_USER   = (email, ws) => `aaFamCfg6_${email}${wsSuffix(ws)}`;
-const APP_VERSION = "2026.05.25.0024";
+const APP_VERSION = "2026.05.25.0112";
 
 const THEME_CSS = {
   dark: `:root{
@@ -163,6 +163,43 @@ function emptyMonth() {
 
 export function getMD(data, y, m) {
   return data?.[y]?.[m] || { earn:{}, exp:{}, inv:{} };
+}
+
+// Replaces literal "Spouse" in default category names with the user's spouse's actual name.
+export function resolveN(name, spouseName) {
+  if (!spouseName) return name;
+  return name.replace(/\bSpouse\b/g, spouseName);
+}
+
+// Suggests categories the user has logged in 2+ recent months but not the current one.
+// Used by both HomeTab (To Log This Month card) and ChatTab (smart reminders).
+export function _getSmartReminders(data, cats, nowYr, nowMo) {
+  const reminders = [];
+  const allCats = [
+    ...(cats.earn||[]).map(c => ({...c, sec:"earn"})),
+    ...(cats.exp||[]).map(c => ({...c, sec:"exp"})),
+    ...(cats.inv||[]).map(c => ({...c, sec:"inv"})),
+  ];
+  const secLabel = { earn:"Income", exp:"Expense", inv:"Investment" };
+  allCats.forEach(c => {
+    let streak = 0;
+    const pastAmts = [];
+    for (let i = 1; i <= 3; i++) {
+      let m = nowMo - i, y = nowYr;
+      if (m < 0) { m += 12; y--; }
+      const v = parseFloat(getMD(data, y, m)?.[c.sec]?.[c.k] || 0);
+      if (v > 0) { streak++; pastAmts.push(v); }
+      else break;
+    }
+    if (streak >= 2) {
+      const curVal = parseFloat(getMD(data, nowYr, nowMo)?.[c.sec]?.[c.k] || 0);
+      if (curVal === 0) {
+        const avg = pastAmts.reduce((s, v) => s + v, 0) / pastAmts.length;
+        reminders.push({ name: c.n, sec: c.sec, secLabel: secLabel[c.sec], key: c.k, avg, streak });
+      }
+    }
+  });
+  return reminders;
 }
 function setMD(data, y, m, sec, k, v) {
   const d = JSON.parse(JSON.stringify(data));

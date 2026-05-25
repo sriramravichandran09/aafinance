@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { MONTHS, MONTHS_FULL, ls, fC, fS, getMD, secSum, rrspYearRange, rrspContributed, getEffectiveLim, Card } from "../App.jsx";
+import { MONTHS, MONTHS_FULL, ls, fC, fS, getMD, secSum, rrspYearRange, rrspContributed, getEffectiveLim, Card, _getSmartReminders, resolveN } from "../App.jsx";
 
 // ─── ZYNCBOT CHAT AI ─────────────────────────────────────────────────────────
 const CHAT_GREETINGS = [
@@ -286,11 +286,6 @@ function _parseEntryIntent(lower) {
   return { amount, categoryHint: hint, isDelete: false, isReplace };
 }
 
-function resolveN(name, spouseName) {
-  if (!spouseName) return name;
-  return name.replace(/\bSpouse\b/g, spouseName);
-}
-
 function _ageAdvice(cfg, earn) {
   if (!cfg?.dob) return "";
   const age = Math.floor((Date.now() - new Date(cfg.dob).getTime()) / (365.25 * 24 * 3600 * 1000));
@@ -513,35 +508,6 @@ function _chatBudgetHealth(data, cats, yr, mo, lims) {
     ok.forEach(c => { msg += `• ${c.name}: ${fC(c.val)} / ${fC(c.lim)} (${c.pct}%)\n`; });
   }
   return msg.trim();
-}
-
-function _getSmartReminders(data, cats, nowYr, nowMo) {
-  const reminders = [];
-  const allCats = [
-    ...(cats.earn||[]).map(c => ({...c, sec:"earn"})),
-    ...(cats.exp||[]).map(c => ({...c, sec:"exp"})),
-    ...(cats.inv||[]).map(c => ({...c, sec:"inv"})),
-  ];
-  const secLabel = { earn:"Income", exp:"Expense", inv:"Investment" };
-  allCats.forEach(c => {
-    let streak = 0;
-    const pastAmts = [];
-    for (let i = 1; i <= 3; i++) {
-      let m = nowMo - i, y = nowYr;
-      if (m < 0) { m += 12; y--; }
-      const v = parseFloat(getMD(data, y, m)?.[c.sec]?.[c.k] || 0);
-      if (v > 0) { streak++; pastAmts.push(v); }
-      else break;
-    }
-    if (streak >= 2) {
-      const curVal = parseFloat(getMD(data, nowYr, nowMo)?.[c.sec]?.[c.k] || 0);
-      if (curVal === 0) {
-        const avg = pastAmts.reduce((s, v) => s + v, 0) / pastAmts.length;
-        reminders.push({ name: c.n, sec: c.sec, secLabel: secLabel[c.sec], key: c.k, avg, streak });
-      }
-    }
-  });
-  return reminders;
 }
 
 // ─── CHATTAB COMPONENT ──────────────────────────────────────────────────────
