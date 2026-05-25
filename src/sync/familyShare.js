@@ -8,6 +8,8 @@
 //   - Recipients see the file in their Drive UI under "Shared with me" and can also access
 //     it programmatically via files.list with the corpora=allDrives + sharedWithMe filter.
 
+import { encryptSnapshot, decryptSnapshot, isEncryptedWire } from "./familyCrypto";
+
 const DRIVE_API    = "https://www.googleapis.com/drive/v3";
 const DRIVE_UPLOAD = "https://www.googleapis.com/upload/drive/v3/files";
 const FAMILY_FILENAME = "ZyncFin-Family.json";
@@ -30,18 +32,28 @@ export function withLock(snapshot, lock) {
   return { ...snapshot, lock };
 }
 
-async function driveFetch(url, token, init = {}) {
-  const res = await fetch(url, {
-    ...init,
-    headers: { Authorization: `Bearer ${token}`, ...(init.headers || {}) },
-  });
-  if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    const err = new Error(`Drive API ${res.status}: ${body.slice(0, 300)}`);
-    err.status = res.status;
-    throw err;
+async function driveFetch(url, token, init = {}, attempts = 3) {
+  let lastErr;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      const res = await fetch(url, {
+        ...init,
+        headers: { Authorization: `Bearer ${token}`, ...(init.headers || {}) },
+      });
+      if (res.ok) return res;
+      const body = await res.text().catch(() => "");
+      const err = new Error(`Drive API ${res.status}: ${body.slice(0, 300)}`);
+      err.status = res.status;
+      const transient = res.status >= 500 || res.status === 429;
+      if (!transient) throw err;
+      lastErr = err;
+    } catch (e) {
+      lastErr = e;
+      if (e?.status && e.status < 500 && e.status !== 429) throw e;
+    }
+    if (i < attempts - 1) await new Promise(r => setTimeout(r, 500 * Math.pow(2, i)));
   }
-  return res;
+  throw lastErr;
 }
 
 // Find the family file that the current user OWNS (created earlier by inviteFamilyMember).
@@ -77,13 +89,16 @@ export async function listIncomingFamilyShares(token) {
 //
 // role: "editor" or "viewer"  →  Drive: "writer" or "reader"
 // sendNotificationEmail: true so Drive emails the recipient an invitation link.
-export async function inviteFamilyMember(token, snapshot, recipientEmail, role = "editor") {
+export async function inviteFamilyMember(token, snapshot, recipientEmail, role = "editor", passphrase = null) {
   let file = await findOwnedFamilyFileId(token);
-  const fileId = file?.id || await createFamilyFile(token, snapshot);
+  // For first-time creation we need the fileId BEFORE encrypting (since fileId is the salt).
+  // So create with a minimal placeholder, then PATCH with the real encrypted payload.
+  const fileId = file?.id || await createFamilyFile(token, { schema: 1, payload: {}, lastModifiedAt: Date.now() });
   if (!file) file = { id: fileId };
 
-  // Update file contents to the latest snapshot
-  await updateFamilyFile(token, fileId, snapshot);
+  // Encrypt now that we have a stable fileId for the KDF salt
+  const wire = passphrase ? await encryptSnapshot(snapshot, passphrase, fileId) : snapshot;
+  await updateFamilyFile(token, fileId, wire);
 
   // Add the recipient as writer or reader. Use sendNotificationEmail so Drive emails them.
   const driveRole = role === "viewer" ? "reader" : "writer";
@@ -128,18 +143,38 @@ export async function updateFamilyFile(token, fileId, snapshot) {
   });
 }
 
-export async function downloadFamilyFile(token, fileId) {
+// Download + (transparently) decrypt the family file. If the file is encrypted and no passphrase
+// is given, throws an error with code "NEED_PASSPHRASE" so the UI can prompt.
+export async function downloadFamilyFile(token, fileId, passphrase = null) {
   const res = await driveFetch(`${DRIVE_API}/files/${fileId}?alt=media`, token);
-  try { return await res.json(); } catch { return null; }
+  let wire;
+  try { wire = await res.json(); } catch { return null; }
+  if (!wire) return null;
+  if (isEncryptedWire(wire)) return decryptSnapshot(wire, passphrase, fileId);
+  return wire;
+}
+
+// Lightweight existence/lock check without decrypting. Returns { exists, encrypted, lock, lastModifiedAt }.
+export async function peekFamilyFile(token, fileId) {
+  try {
+    const res = await driveFetch(`${DRIVE_API}/files/${fileId}?alt=media`, token);
+    const wire = await res.json();
+    return {
+      exists: true,
+      encrypted: isEncryptedWire(wire),
+      lock: wire?.lock || null,
+      lastModifiedAt: wire?.lastModifiedAt || null,
+    };
+  } catch { return { exists: false, encrypted: false, lock: null, lastModifiedAt: null }; }
 }
 
 // Lock-aware push: only updates the file if the caller currently holds the lock
 // (or if no lock exists and acquireIfFree is set). Returns the snapshot that was written
 // (with the latest lock metadata) so callers can refresh their local view.
+// `opts.passphrase`: if set, encrypts the payload before upload.
 export async function pushFamilyFile(token, fileId, snapshot, opts = {}) {
-  const { email, acquireIfFree = false } = opts;
-  // Re-read latest to avoid clobbering someone else's lock
-  const latest = await downloadFamilyFile(token, fileId);
+  const { email, acquireIfFree = false, passphrase = null } = opts;
+  const latest = await downloadFamilyFile(token, fileId, passphrase);
   if (latest && latest.lock?.editor && !isLockHeldBy(latest, email) && !isLockStale(latest)) {
     const err = new Error("Lock is held by another editor");
     err.code = "LOCK_HELD";
@@ -150,15 +185,17 @@ export async function pushFamilyFile(token, fileId, snapshot, opts = {}) {
     ? { editor: email, acquiredAt: latest?.lock?.acquiredAt && isLockHeldBy(latest, email) ? latest.lock.acquiredAt : Date.now(), heartbeatAt: Date.now() }
     : (latest?.lock || null);
   const merged = withLock(snapshot, lock);
-  await updateFamilyFile(token, fileId, merged);
+  const wire = passphrase ? await encryptSnapshot(merged, passphrase, fileId) : merged;
+  await updateFamilyFile(token, fileId, wire);
   return merged;
 }
 
-export async function releaseFamilyLock(token, fileId, email) {
-  const latest = await downloadFamilyFile(token, fileId);
+export async function releaseFamilyLock(token, fileId, email, passphrase = null) {
+  const latest = await downloadFamilyFile(token, fileId, passphrase);
   if (!latest || !isLockHeldBy(latest, email)) return latest;
   const cleared = { ...latest, lock: null };
-  await updateFamilyFile(token, fileId, cleared);
+  const wire = passphrase ? await encryptSnapshot(cleared, passphrase, fileId) : cleared;
+  await updateFamilyFile(token, fileId, wire);
   return cleared;
 }
 

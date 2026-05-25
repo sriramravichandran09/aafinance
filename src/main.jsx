@@ -11,22 +11,36 @@ if (!Capacitor.isNativePlatform() && 'serviceWorker' in navigator) {
 }
 
 class ErrorBoundary extends React.Component {
-  constructor(props) { super(props); this.state = { err: null }; }
+  constructor(props) { super(props); this.state = { err: null, info: null }; }
   static getDerivedStateFromError(err) { return { err }; }
+  componentDidCatch(err, info) {
+    // Persist the most recent crash so we can show details after reload (dev convenience).
+    try { localStorage.setItem('zfLastCrash', JSON.stringify({ msg: String(err), stack: err?.stack, ts: Date.now() })); } catch {}
+    console.error('App crashed:', err, info);
+    this.setState({ info });
+  }
   render() {
     if (this.state.err) return (
       <div style={{ display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', minHeight:'100vh', background:'#07080f', padding:32, fontFamily:"'Inter',system-ui,sans-serif" }}>
         <div style={{ fontSize:40, marginBottom:16 }}>⚠️</div>
         <div style={{ fontSize:18, fontWeight:700, color:'#fff', marginBottom:8, textAlign:'center' }}>Something went wrong</div>
-        <div style={{ fontSize:13, color:'#888', marginBottom:32, textAlign:'center', maxWidth:280, lineHeight:1.6 }}>
-          {String(this.state.err).replace(/^Error:\s*/,'')}
+        <div style={{ fontSize:13, color:'#888', marginBottom:24, textAlign:'center', maxWidth:320, lineHeight:1.6 }}>
+          {String(this.state.err).replace(/^Error:\s*/,'') || 'An unexpected error occurred.'}
         </div>
-        <button
-          onClick={() => { this.setState({ err: null }); window.location.hash = ''; }}
-          style={{ padding:'13px 28px', background:'#00c878', border:'none', borderRadius:14, color:'#000', fontSize:14, fontWeight:700, cursor:'pointer', fontFamily:'inherit' }}
-        >
-          Go back
-        </button>
+        <div style={{ display:'flex', gap:10 }}>
+          <button
+            onClick={() => { this.setState({ err: null, info: null }); }}
+            style={{ padding:'13px 22px', background:'transparent', border:'1px solid #2a2e35', borderRadius:14, color:'#fff', fontSize:14, fontWeight:600, cursor:'pointer', fontFamily:'inherit' }}
+          >
+            Try again
+          </button>
+          <button
+            onClick={() => { window.location.reload(); }}
+            style={{ padding:'13px 22px', background:'#00c878', border:'none', borderRadius:14, color:'#000', fontSize:14, fontWeight:700, cursor:'pointer', fontFamily:'inherit' }}
+          >
+            Reload app
+          </button>
+        </div>
       </div>
     );
     return this.props.children;

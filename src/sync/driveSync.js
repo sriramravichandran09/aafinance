@@ -2,21 +2,30 @@ const FILENAME = "zyncfin-snapshot.json";
 const DRIVE_API = "https://www.googleapis.com/drive/v3";
 const DRIVE_UPLOAD = "https://www.googleapis.com/upload/drive/v3/files";
 
-async function driveFetch(url, token, init = {}) {
-  const res = await fetch(url, {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      ...(init.headers || {}),
-    },
-  });
-  if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    const err = new Error(`Drive API ${res.status}: ${body.slice(0, 200)}`);
-    err.status = res.status;
-    throw err;
+// Retry transient failures (network errors + 5xx + 429 rate limit) with exponential backoff.
+// 4xx errors other than 429 are permanent (auth/quota/bad request) — fail fast.
+async function driveFetch(url, token, init = {}, attempts = 3) {
+  let lastErr;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      const res = await fetch(url, {
+        ...init,
+        headers: { Authorization: `Bearer ${token}`, ...(init.headers || {}) },
+      });
+      if (res.ok) return res;
+      const body = await res.text().catch(() => "");
+      const err = new Error(`Drive API ${res.status}: ${body.slice(0, 200)}`);
+      err.status = res.status;
+      const transient = res.status >= 500 || res.status === 429;
+      if (!transient) throw err;
+      lastErr = err;
+    } catch (e) {
+      lastErr = e;
+      if (e?.status && e.status < 500 && e.status !== 429) throw e;
+    }
+    if (i < attempts - 1) await new Promise(r => setTimeout(r, 500 * Math.pow(2, i))); // 500ms, 1s, 2s
   }
-  return res;
+  throw lastErr;
 }
 
 async function findSnapshotFileId(token) {
