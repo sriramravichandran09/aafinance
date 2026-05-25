@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { MONTHS, MONTHS_FULL, ls, fC, fS, getMD, secSum, rrspYearRange, rrspContributed, getEffectiveLim, Card, _getSmartReminders, resolveN, ZyncBotIcon } from "../App.jsx";
+import { MONTHS, MONTHS_FULL, NOW, ls, fC, fS, getMD, secSum, rrspYearRange, rrspContributed, getEffectiveLim, Card, _getSmartReminders, resolveN, ZyncBotIcon } from "../App.jsx";
 
 // ─── ZYNCBOT CHAT AI ─────────────────────────────────────────────────────────
 const CHAT_GREETINGS = [
@@ -140,9 +140,23 @@ const _INTENT_KEYWORDS = [
   "top","biggest","daily","weekly","combined","family","percent","percentage","compare",
   "breakdown","health","performance","rate","burn","household","joint","highest","largest",
 ];
+// Common English words that should never be fuzzy-expanded into finance keywords.
+// Without this list, "with" → "withdraw", "from" → no match, "this" → no match, etc.,
+// causing real bugs like "max out my rrsp with 16500" being parsed as a subtract.
+const _STOP_WORDS = new Set([
+  "with","without","from","into","onto","over","under","about","that","this","these","those",
+  "what","when","where","which","while","whether","whose","whom","were","will","would","could",
+  "should","shall","might","than","then","also","just","like","much","many","more","most",
+  "some","such","said","says","need","want","wants","does","done","didn","make","made","take",
+  "give","gave","get","got","goes","come","came","know","knew","think","really","very","quite",
+  "have","having","being","been","were","they","them","their","there","please","thanks","thank",
+  "around","across","behind","before","after","because","since","yes","sure","okay","cool","wait",
+]);
+
 function _normalizeIntent(lower) {
   return lower.split(/\s+/).map(w => {
     if (w.length < 4) return w;
+    if (_STOP_WORDS.has(w)) return w;
     let best = w, bestScore = 0.84;
     for (const kw of _INTENT_KEYWORDS) {
       const s = _fuzzyScore(w, kw);
@@ -190,6 +204,22 @@ function _scoredCategories(hint, cats) {
 function _findCategoryForChat(hint, cats) {
   const results = _scoredCategories(hint, cats);
   return results.length ? results[0] : null;
+}
+
+// Detects a month range like "march to may", "jan and feb", "feb through april" — returns
+// { fromMo, toMo, yr } or null if no range found. Used for range-aware queries.
+function _extractMonthRange(lower, curYr) {
+  const mNames = ["january","february","march","april","may","june","july","august","september","october","november","december"];
+  const mShort = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+  const re = /\b(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec)\b\s*(?:to|through|thru|until|and|&|-|–|—)\s*\b(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec)\b/i;
+  const m = lower.match(re);
+  if (!m) return null;
+  const toIdx = (s) => { const i = mNames.indexOf(s.toLowerCase()); return i >= 0 ? i : mShort.indexOf(s.toLowerCase()); };
+  const fromMo = toIdx(m[1]);
+  const toMo   = toIdx(m[2]);
+  if (fromMo < 0 || toMo < 0) return null;
+  const yrM = lower.match(/\b(20\d\d)\b/);
+  return { fromMo, toMo, yr: yrM ? parseInt(yrM[1]) : curYr };
 }
 
 function _extractMonthYear(lower, curYr, curMo) {
@@ -865,11 +895,11 @@ export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, c
       return { text: `Still waiting — reply **"replace"** to set **${catMatch.n}** to ${fC(amount)}, **"add"** to add it on top of ${fC(parseFloat(getMD(data,pYr,pMo)?.[catMatch.sec]?.[catMatch.k]||0))}, or **"cancel"** to do nothing.` };
     }
 
-    // ── Greeting
-    if (/^(hi|hello|hey|yo|sup|howdy|hiya|morning|evening|afternoon|noon|night|wake\s+up|greetings|namaste|bonjour|hola|ciao|ola|salut|konnichiwa|shalom)\b/.test(lower) ||
-        /^good\s+(morning|afternoon|evening|night|noon|day)\b/.test(lower) ||
-        /^(gn|g\.n\.|good\s*night)\b/.test(lower))
-      return { text: _pickRandom(CHAT_GREETINGS) };
+    // ── Greeting — fire ONLY when the whole message is a greeting (no real intent buried).
+    // "hey bot, can you clear that?" must NOT be intercepted here.
+    const trimmedLower = lower.trim();
+    const isPureGreeting = /^(hi|hello|hey(?:\s+bot)?|yo|sup|howdy|hiya|good\s*(morning|afternoon|evening|night|noon|day)|morning|evening|afternoon|noon|night|greetings|namaste|bonjour|hola|ciao|ola|salut|konnichiwa|shalom|wake\s+up|gn|g\.n\.)[\s!.\,]*$/i.test(trimmedLower);
+    if (isPureGreeting) return { text: _pickRandom(CHAT_GREETINGS) };
 
     // ── Date / time queries
     if (/\b(what.*day|today.*date|date.*today|what.*date|what.*today|what day|current date|today is|day today|what time|current time)\b/.test(lower) ||
@@ -879,6 +909,30 @@ export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, c
       const dayName = days[d.getDay()];
       const dateStr = `${dayName}, ${MONTHS_FULL[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
       return { text: `📅 Today is **${dateStr}**` };
+    }
+
+    // ── FX / currency conversion
+    if (/\b(fx|forex|exchange rate|conversion rate|currency rate|cad to inr|usd to inr|inr to cad|inr to usd|dollar to rupee|rupee to dollar|convert.*to (inr|cad|usd))\b/.test(lower) ||
+        /^(rate|fx)$/.test(trimmedLower)) {
+      const base = (cfg?.baseCur || "CAD").toUpperCase();
+      const conv = (cfg?.convCur || "INR").toUpperCase();
+      if (!cadInr || cadInr === 1) return { text: `💱 ${base}/${conv} rate not loaded yet. Open Settings → tap the FX chip to refresh.` };
+      return { text: `💱 **1 ${base} = ${cadInr.toFixed(2)} ${conv}**\n\nSo:\n• 100 ${base} = ${(100 * cadInr).toFixed(2)} ${conv}\n• 1,000 ${conv} = ${(1000 / cadInr).toFixed(2)} ${base}` };
+    }
+
+    // ── Net worth — sum portfolio MV + invested totals minus current credit-card / loan balances
+    if (/\b(net worth|networth|total wealth|total assets?|how (rich|wealthy)|how much (i|we) (have|own)|all my money|total money|my wealth|our wealth|asset.*liability|liability.*asset)\b/.test(lower) ||
+        /^(net worth|networth|wealth|assets)$/.test(trimmedLower)) {
+      const portMV = (port || []).reduce((s, p) => s + (p.mvCAD || 0), 0);
+      // YTD invested
+      let ytdInv = 0;
+      for (let m = 0; m <= nowMo; m++) ytdInv += secSum(data, nowYr, m, "inv");
+      // YTD credit card + loan balances (proxy for debt)
+      const debtCats = (cats.exp || []).filter(c => /loan|credit|emi|debt/i.test(c.n));
+      let ytdDebt = 0;
+      for (let m = 0; m <= nowMo; m++) for (const c of debtCats) ytdDebt += parseFloat(getMD(data, nowYr, m)?.exp?.[c.k] || 0);
+      const estimated = portMV + ytdInv - ytdDebt;
+      return { text: `💎 **Net Worth (rough estimate)**\n\n• Portfolio market value: **${fC(portMV)}**\n• YTD invested + saved: **${fC(ytdInv)}**\n• YTD credit card / loan flow: **${fC(ytdDebt)}**\n\n**Approx total: ${fC(estimated)}**\n\n_Note: this is a rough indicator from your logged data, not an accounting figure._` };
     }
 
     // ── Portfolio: conversational stock adding
@@ -1748,7 +1802,20 @@ export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, c
     const intentLower = spouseEx
       ? lower.replace(/\b(my\s+)?(wife|husband|better\s+half|spouse)\b/gi, spouseEx).replace(/\bmy\s+partner\b/gi, spouseEx)
       : lower;
-    const entry = _parseEntryIntent(intentLower);
+    // Short-form inference: "rent 2300", "sri salary 5800", "groceries 120" — no verb but obvious intent.
+    // If the message has a number + remaining words match a category strongly, synthesize an "add" entry.
+    const wordCount = intentLower.split(/\s+/).filter(Boolean).length;
+    const hasNoVerb = !/\b(add|set|record|log|enter|update|change|put|save|track|spent|pay|paid|invest|deposited|received|got|transferred|contributed|bought|charged|deducted|maxed|deposit|replace|correct|fix|edit|reduce|minus|subtract|deduct|decrease|remove|withdraw|clear|undo|reset|delete|zero)\b/.test(intentLower);
+    const looksLikeCatAmt = wordCount >= 2 && wordCount <= 8 && hasNoVerb && /\d/.test(intentLower);
+    let entry = null;
+    if (looksLikeCatAmt) {
+      const wordsOnly = intentLower.replace(/\b\d[\d,]*(?:\.\d+)?\s*(?:k|l|m|cr|lakh|lac|crore|thousand|million)?\b/gi, "").trim();
+      const topCats = _scoredCategories(wordsOnly, cats);
+      if (topCats[0] && topCats[0]._score >= 4) {
+        entry = _parseEntryIntent("add " + intentLower);
+      }
+    }
+    if (!entry) entry = _parseEntryIntent(intentLower);
     if (entry) {
       let catMatch = null;
       if (entry.categoryHint) {
@@ -1866,6 +1933,95 @@ export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, c
       return { text: `How much and for what? Try: "add rent 2300" or "change rent to 2360"` };
     }
 
+    // ── Spouse-vs-self comparisons: "who earns more", "compare credit cards", "whose tfsa is bigger"
+    if (/\b(who (?:earns?|spent|spends?|saves?|invested|invests?|paid|owes?)|whose (?:rrsp|tfsa|fhsa|ppf|salary|income|credit card|emi)|compare (?:me|us|my|our|spouse|wife|husband|salary|income|investments?|expenses?))\b/.test(lower) && spouseName) {
+      const isInv = /\b(invest|rrsp|tfsa|fhsa|ppf|saved|saving)\b/.test(lower);
+      const isExp = /\b(spent|spends|expense|credit card|emi|owe)\b/.test(lower);
+      const sec   = isInv ? "inv" : isExp ? "exp" : "earn";
+      const secLabel = { earn:"income", inv:"investment", exp:"spending" }[sec];
+      let myTotal = 0, spTotal = 0;
+      const span = isYearQuery ? `Jan–${MONTHS[nowMo]} ${nowYr}` : moLabel;
+      const monthsToScan = isYearQuery ? Array.from({length: nowMo+1}, (_,i) => [nowYr, i]) : [[tYr, tMo]];
+      for (const [y, m] of monthsToScan) {
+        for (const c of (cats[sec] || [])) {
+          const v = parseFloat(getMD(data, y, m)?.[sec]?.[c.k] || 0);
+          if (c.o === "self") myTotal += v;
+          else if (c.o === "spouse") spTotal += v;
+        }
+      }
+      if (myTotal === 0 && spTotal === 0) return { text: `No ${secLabel} entries to compare for ${span}.` };
+      const winner = myTotal > spTotal ? displayName : spouseName;
+      const wVal = Math.max(myTotal, spTotal), lVal = Math.min(myTotal, spTotal);
+      const diff = wVal - lVal;
+      return { text: `⚖️ **${secLabel.charAt(0).toUpperCase() + secLabel.slice(1)} — ${span}**\n\n• **${displayName}:** ${fC(myTotal)}\n• **${spouseName}:** ${fC(spTotal)}\n\n**${winner}** leads by **${fC(diff)}** (${lVal > 0 ? `${Math.round(diff / lVal * 100)}% more` : "—"}).` };
+    }
+
+    // ── Affordability: "can I afford 500", "do we have room for a 2000 vacation"
+    if (/\b(can (?:i|we) afford|do (?:i|we) have (?:room|enough|the cash) for|enough for|can (?:i|we) (?:spend|spare|swing|stretch to|buy)|afford (?:a |an )?\d|will it fit|fits (?:in|into) (?:my|our) (?:budget|cash))\b/.test(lower)) {
+      const amtMatch = lower.match(/\b(\d[\d,]*(?:\.\d+)?)\s*(k|l|m|cr|lakh|lac|crore|thousand|million)?\b/i);
+      if (!amtMatch) return { text: `Tell me the amount, e.g. "can I afford 500?"` };
+      const amt = _parseAmt(amtMatch[0]);
+      const e = secSum(data, nowYr, nowMo, "earn");
+      const x = secSum(data, nowYr, nowMo, "exp");
+      const i = secSum(data, nowYr, nowMo, "inv");
+      const surplus = e - x - i;
+      const verdict = surplus >= amt * 1.5 ? "✅ **Comfortable.** You'd still have a healthy buffer."
+                    : surplus >= amt       ? "🟢 **Yes, but tight.** Most of this month's surplus would go to it."
+                    : surplus > 0          ? `🟡 **Stretched.** You only have ${fC(surplus)} surplus left this month.`
+                    :                        "🔴 **Not this month.** You're already negative cash flow.";
+      return { text: `💸 **Can you afford ${fC(amt)}?**\n\nThis month so far:\n• Income: ${fC(e)}\n• Expenses: ${fC(x)}\n• Invested: ${fC(i)}\n• **Surplus: ${fC(surplus)}**\n\n${verdict}` };
+    }
+
+    // ── "Max out" / "fill up" — set a limit-capable category to its remaining annual room
+    if (/\b(max(?:imum)?\s+out|maxout|fill (?:up|in)|fill my|top up|top off|top off to (?:the )?limit|hit (?:the )?limit|reach (?:the )?limit|contribute (?:the )?max(?:imum)?)\b/.test(lower)) {
+      const hint = lower
+        .replace(/\b(max|maximum|out|fill|up|top|off|hit|reach|the|limit|contribute|my|our|please|can|you|to|in|for)\b/gi, " ")
+        .replace(/\b20\d\d\b/g, "")
+        .replace(/\s+/g, " ").trim();
+      const cat = _findCategoryForChat(hint, cats);
+      if (cat && cat._score >= 2 && cat.sec === "inv") {
+        const lim = getEffectiveLim(cat, nowYr, nowMo, lims);
+        if (lim == null) return { text: `**${cat.n}** doesn't have an annual contribution limit set. Add one from the Invest tab to enable max-out.` };
+        let ytd = 0;
+        for (let m = 0; m <= nowMo; m++) ytd += parseFloat(getMD(data, nowYr, m)?.inv?.[cat.k] || 0);
+        const room = Math.max(0, lim - ytd);
+        if (room <= 0) return { text: `✅ **${cat.n}** is already maxed out for ${nowYr}.\nYTD: ${fC(ytd)} / Cap: ${fC(lim)}` };
+        const curVal = parseFloat(getMD(data, nowYr, nowMo)?.inv?.[cat.k] || 0);
+        const newVal = curVal + room;
+        return {
+          text: `🎯 **${cat.n}** has **${fC(room)}** room left for ${nowYr}.\n\nI'll add **${fC(room)}** to ${MONTHS_FULL[nowMo]} to max it out.\nNew ${MONTHS[nowMo]} value: **${fC(newVal)}** (was ${fC(curVal)}).`,
+          action: () => _commitWrite(nowYr, nowMo, "inv", cat.k, String(newVal), cat.n),
+        };
+      }
+    }
+
+    // ── Range query: "how much did we spend on daycare in march and april", "rent feb to may"
+    {
+      const range = _extractMonthRange(lower, nowYr);
+      if (range && (/\b(how much|total|sum|spend|spent|cost|paid|invested|earned)\b/.test(lower) || /\b(rent|salary|tfsa|rrsp|ppf|loan|insurance|emi)\b/.test(lower))) {
+        // Strip the range and verbs to get the category hint
+        const hint = lower
+          .replace(/\b(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec)\b/gi, "")
+          .replace(/\b(to|through|thru|until|and|&|how much|total|sum|spend|spent|cost|paid|invested|earned|did|we|on|in|of|the|for|my|our|combined|across|over)\b/gi, "")
+          .replace(/\b20\d\d\b/g, "")
+          .replace(/\s+/g, " ").trim();
+        const cat = _findCategoryForChat(hint, cats);
+        if (cat && cat._score >= 2) {
+          const { fromMo, toMo, yr: rYr } = range;
+          const lo = Math.min(fromMo, toMo), hi = Math.max(fromMo, toMo);
+          let sum = 0;
+          const breakdown = [];
+          for (let m = lo; m <= hi; m++) {
+            const v = parseFloat(getMD(data, rYr, m)?.[cat.sec]?.[cat.k] || 0);
+            sum += v;
+            breakdown.push(`• ${MONTHS[m]} ${rYr}: ${fC(v)}`);
+          }
+          const secLabel = { earn:"income", exp:"spending", inv:"invested" }[cat.sec];
+          return { text: `📊 **${cat.n}** — ${MONTHS[lo]}–${MONTHS[hi]} ${rYr}\n\n${breakdown.join("\n")}\n\n**Total ${secLabel}: ${fC(sum)}**` };
+        }
+      }
+    }
+
     // ── Smart single-word / short-phrase fallback
     // Strip filler words and year numbers, then fuzzy-match a category or known intent
     const SMART_STRIP = /\b(what|is|are|show|me|my|current|this|month|the|for|how|much|value|amount|check|get|display|tell|about|in|of|at|on|a|an|please|can|you|our|its)\b/g;
@@ -1918,7 +2074,21 @@ export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, c
       }
     }
 
-    return { text: _pickRandom(_chatFallbacks(cats, spouseEx)) };
+    // ── Smarter fallback: instead of a generic "I didn't catch that", show what we tried
+    // to understand + offer the top 3 categories that matched the user's words (if any) + actionable
+    // suggestions for rephrasing.
+    {
+      const hint = lower.replace(/\b(what|how|much|is|are|was|were|did|do|i|we|the|a|an|to|of|in|on|for|me|my|our|please|can|you|show)\b/g, " ").replace(/\s+/g, " ").trim();
+      const guesses = _scoredCategories(hint, cats).slice(0, 3);
+      const hasAmt = /\d/.test(lower);
+      let msg = `🤔 I'm not sure what you meant by "${text.trim()}".`;
+      if (guesses.length) {
+        msg += `\n\n**Did you mean one of these?**\n` + guesses.map(g => `• **${g.n}** — try "${hasAmt ? g.n.toLowerCase() + " " + (lower.match(/\d[\d,]*(?:\.\d+)?/) || ["100"])[0] : "show " + g.n.toLowerCase()}"`).join("\n");
+      } else {
+        msg += `\n\nTry something like:\n• **Log:** "add ${expName} 2300" or "${salName} 4500"\n• **Query:** "how am I doing?", "show expenses", "net worth"\n• **Specific month:** "rent in march" or "tfsa ytd"\n• **Help:** "help" for the full command list`;
+      }
+      return { text: msg };
+    }
   }
 
   function handleSendText(text) {

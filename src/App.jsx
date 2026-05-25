@@ -19,7 +19,7 @@ import { diffPayload, applyPending, countPending } from "./sync/mergeSnapshot";
 // ─── CONSTANTS ───────────────────────────────────────────────────────────────
 export const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 export const MONTHS_FULL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-const NOW = new Date();
+export const NOW = new Date();
 const CK = "aaFamCfg6", FXK = "aaFamFx6", THEME_K = "aaFamTheme";
 // Workspace-aware per-user keys. Solo: `aaFam6_<email>`. Family: same + `_fam_<owner>`.
 // Each workspace's data lives in its own localStorage slot so switching doesn't clobber.
@@ -29,7 +29,7 @@ const CATK_USER = (email, ws) => `aaFamCats6_${email}${wsSuffix(ws)}`;
 const PK_USER   = (email, ws) => `aaFamPort6_${email}${wsSuffix(ws)}`;
 const LIMK_USER = (email, ws) => `aaFamLims6_${email}${wsSuffix(ws)}`;
 const CK_USER   = (email, ws) => `aaFamCfg6_${email}${wsSuffix(ws)}`;
-const APP_VERSION = "2026.05.25.0142";
+const APP_VERSION = "2026.05.25.1114";
 
 const THEME_CSS = {
   dark: `:root{
@@ -468,6 +468,8 @@ function CalcInput({ value, onChange, accent }) {
           onChange={handleChange}
           onKeyDown={e => e.key === "Enter" && commit()}
           onBlur={commit}
+          inputMode="decimal"
+          enterKeyHint="done"
           placeholder="0 or =1500+2500"
           style={{
             width:"100%", padding:"9px 36px 9px 26px",
@@ -1261,6 +1263,13 @@ function _SectionTabImpl({ sec, data, cats, yr, mo, cadInr, showInr, onSetData, 
     const r = calcExpr(rawVal);
     if (r.ok) {
       onSetData(sec, k, String(r.v));
+      // Auto-collapse the row after a successful save — both tick-mark click and outside-tap (via input onBlur)
+      // route through here, so this gives "tap outside → save and close" behaviour without an explicit close.
+      setOpen(prev => {
+        const n = new Set(prev);
+        n.delete(k);
+        return n;
+      });
     }
   }
 
@@ -1688,7 +1697,8 @@ function _PortfolioTabImpl({ port, portSum, cadInr, showInr, onSetPort, livePric
     onSetPort(newPort);
     setForm({ name:"", cur:baseCur, market:defMkt, ticker:"", pos:"", avg:"", price:"" });
     setShowAdd(false);
-    if (ticker) setTimeout(() => onFetchLive && onFetchLive(), 500);
+    // Pass the fresh port directly — React's state may not have flushed by the time the timer fires.
+    if (ticker) setTimeout(() => onFetchLive && onFetchLive(newPort), 300);
   }
 
   if (!port.length && !showAdd) {
@@ -1777,7 +1787,10 @@ function _PortfolioTabImpl({ port, portSum, cadInr, showInr, onSetPort, livePric
         })}
       </div>
 
-      <button onClick={() => setShowAdd(!showAdd)} style={{ display:"flex", alignItems:"center", gap:8, padding:"10px 12px", background:"transparent", border:"1px dashed var(--aa-border2)", borderRadius:12, cursor:"pointer", color:"var(--aa-text2)", fontSize:12, fontWeight:500, width:"100%", marginBottom:12, fontFamily:"inherit" }}>
+      <button onClick={() => {
+          if (!showAdd) setForm({ name:"", cur:baseCur, market:defMkt, ticker:"", pos:"", avg:"", price:"" });
+          setShowAdd(!showAdd);
+        }} style={{ display:"flex", alignItems:"center", gap:8, padding:"10px 12px", background:"transparent", border:"1px dashed var(--aa-border2)", borderRadius:12, cursor:"pointer", color:"var(--aa-text2)", fontSize:12, fontWeight:500, width:"100%", marginBottom:12, fontFamily:"inherit" }}>
         ＋ Add holding manually
       </button>
 
@@ -1888,7 +1901,7 @@ const CURRENCY_MARKET_DEFAULTS = {
   AED: { market:"DFM", tickerEx:"EMAAR", nameEx:"Emaar Properties" },
 };
 
-function FamilySharingCard({ user, googleToken, onReloadUserData, showToast, onSwitchWorkspace, onRefreshAvailable, onAskPassphrase }) {
+function FamilySharingCard({ user, googleToken, onReloadUserData, showToast, onSwitchWorkspace, onRefreshAvailable, onAskPassphrase, onReconnectGoogle }) {
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole]   = useState("editor");
   const [busy, setBusy]               = useState(false);
@@ -1979,7 +1992,13 @@ function FamilySharingCard({ user, googleToken, onReloadUserData, showToast, onS
   if (!googleToken) {
     return (
       <Card style={{ padding:"14px", marginBottom:8 }}>
-        <div style={{ fontSize:12, color:"var(--aa-text3)" }}>Sign in with Google to use family sharing.</div>
+        <div style={{ fontSize:12, color:"var(--aa-text3)", lineHeight:1.5, marginBottom:10 }}>
+          Drive sync is paused. Reconnect your Google account to manage family workspaces.
+        </div>
+        <button onClick={onReconnectGoogle}
+          style={{ width:"100%", padding:"10px 0", borderRadius:10, border:"none", cursor:"pointer", fontSize:13, fontWeight:700, color:"#000", background:"linear-gradient(135deg,#00c878,#00b06a)", fontFamily:"inherit" }}>
+          Reconnect Google Drive
+        </button>
       </Card>
     );
   }
@@ -2059,7 +2078,7 @@ function FamilySharingCard({ user, googleToken, onReloadUserData, showToast, onS
   );
 }
 
-function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, onClear, onExport, onImport, user, theme, onToggleTheme, onFetchFX, showToast, googleToken, onReloadUserData, onSwitchWorkspace, onRefreshAvailableFamilies, onAskPassphrase, bioEmail, onEnableBio, onDisableBio }) {
+function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, onClear, onExport, onImport, user, theme, onToggleTheme, onFetchFX, showToast, googleToken, onReloadUserData, onSwitchWorkspace, onRefreshAvailableFamilies, onAskPassphrase, bioEmail, onEnableBio, onDisableBio, onReconnectGoogle }) {
   const importInputRef = useRef(null);
   const [editCfg,        setEditCfg]        = useState(false);
   const [editPersonal,   setEditPersonal]   = useState(false);
@@ -2312,7 +2331,7 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, o
       </Card>
 
       <SLabel>Family Sharing</SLabel>
-      <FamilySharingCard user={user} googleToken={googleToken} onReloadUserData={onReloadUserData} showToast={showToast} onSwitchWorkspace={onSwitchWorkspace} onRefreshAvailable={onRefreshAvailableFamilies} onAskPassphrase={onAskPassphrase} />
+      <FamilySharingCard user={user} googleToken={googleToken} onReloadUserData={onReloadUserData} showToast={showToast} onSwitchWorkspace={onSwitchWorkspace} onRefreshAvailable={onRefreshAvailableFamilies} onAskPassphrase={onAskPassphrase} onReconnectGoogle={onReconnectGoogle} />
 
       <SLabel>Account</SLabel>
       <Card style={{ padding:"4px 14px", marginBottom:8 }}>
@@ -3050,6 +3069,24 @@ export default function App() {
     setScreen("login");
   }
 
+  // Re-acquire a Google access token without going through the full login flow.
+  // Used when the silent boot refresh failed and the user wants Drive features back.
+  async function reconnectGoogle() {
+    try {
+      const acct = await signInWithGoogle();
+      if (acct?.email && acct.email.toLowerCase() === (user || "").toLowerCase()) {
+        setGoogleToken(acct.accessToken);
+        refreshAvailableFamilies();
+        showToast("Google reconnected ✓");
+      } else if (acct?.email) {
+        showToast(`Signed in as ${acct.email} — switch accounts to use this profile`);
+      }
+    } catch (e) {
+      console.warn("Reconnect failed:", e);
+      showToast("Couldn't reconnect — try again");
+    }
+  }
+
   async function disableBioUnlock() {
     await Preferences.remove({ key: "aaFamBioEmail" });
     setBioEmail(null);
@@ -3292,8 +3329,13 @@ export default function App() {
     }
   }
 
-  async function refreshAvailableFamilies() {
+  // Throttled — Drive list calls are expensive and the family roster rarely changes.
+  // 5-minute cache: skip the API hit if we listed within this window.
+  const lastFamiliesRefreshRef = useRef(0);
+  const FAMILIES_REFRESH_TTL_MS = 5 * 60 * 1000;
+  async function refreshAvailableFamilies({ force = false } = {}) {
     if (!googleToken) { setAvailableFamilies([]); return; }
+    if (!force && (Date.now() - lastFamiliesRefreshRef.current) < FAMILIES_REFRESH_TTL_MS) return;
     try {
       const [owned, inbound] = await Promise.all([
         listOwnedFamilyMembers(googleToken),
@@ -3303,6 +3345,7 @@ export default function App() {
       if (owned.fileId) out.push({ ownerEmail: user, fileId: owned.fileId, role: "writer", isOwner: true });
       inbound.forEach(s => out.push({ ownerEmail: s.ownerEmail, fileId: s.fileId, role: s.canEdit ? "writer" : "reader" }));
       setAvailableFamilies(out);
+      lastFamiliesRefreshRef.current = Date.now();
     } catch (e) {
       console.warn("List families failed:", e);
     }
@@ -3382,9 +3425,9 @@ export default function App() {
   }, [port, livePrices, cadInr]);
 
   // Fetch live stock prices for holdings that have a ticker symbol
-  async function fetchLivePrices() {
+  async function fetchLivePrices(portOverride) {
     if (isFetchingRef.current) return; // prevent double-call
-    const tickered = port.filter(p => p.ticker);
+    const tickered = (portOverride || port).filter(p => p.ticker);
     if (!tickered.length) return;
     isFetchingRef.current = true;
     setLiveLoading(true);
@@ -3676,6 +3719,7 @@ export default function App() {
           bioEmail={bioEmail}
           onEnableBio={enableBioUnlock}
           onDisableBio={disableBioUnlock}
+          onReconnectGoogle={reconnectGoogle}
         />}
       </div>
 

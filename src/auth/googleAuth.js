@@ -47,6 +47,7 @@ export async function signInWithGoogle({ forcePrompt = true, timeoutMs = 90000 }
   if (!email) throw new Error("Google sign-in did not return an email");
   const accessToken = typeof r.accessToken === "string" ? r.accessToken : r.accessToken?.token;
   if (!accessToken) throw new Error("Google sign-in did not return an access token");
+  rememberToken(accessToken);
   return {
     email: email.toLowerCase(),
     name: r.profile?.name || null,
@@ -56,15 +57,29 @@ export async function signInWithGoogle({ forcePrompt = true, timeoutMs = 90000 }
   };
 }
 
-export async function refreshGoogleAccessToken() {
+// In-memory cache so we don't refresh the token more than once per minute.
+// Google access tokens are good for ~1 hour; rapid screen refreshes don't need a new one.
+let _tokenCache = { token: null, gotAt: 0 };
+const REFRESH_THROTTLE_MS = 60_000;
+
+export async function refreshGoogleAccessToken({ force = false } = {}) {
   await ensureInit();
+  if (!force && _tokenCache.token && (Date.now() - _tokenCache.gotAt) < REFRESH_THROTTLE_MS) {
+    return _tokenCache.token;
+  }
   try {
     const res = await SocialLogin.refresh({ provider: "google", options: { scopes: SCOPES } });
     const r = res?.result;
     if (!r) return null;
     const token = typeof r.accessToken === "string" ? r.accessToken : r.accessToken?.token;
+    if (token) _tokenCache = { token, gotAt: Date.now() };
     return token || null;
   } catch { return null; }
+}
+
+// Called by signInWithGoogle so the cache stays warm after a fresh login.
+export function rememberToken(token) {
+  if (token) _tokenCache = { token, gotAt: Date.now() };
 }
 
 // Returns true if a Google session can be silently restored on the device.
