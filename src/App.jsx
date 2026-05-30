@@ -38,7 +38,7 @@ const PK_USER   = (email, ws) => `aaFamPort6_${email}${wsSuffix(ws)}`;
 const LIMK_USER = (email, ws) => `aaFamLims6_${email}${wsSuffix(ws)}`;
 const CK_USER   = (email, ws) => `aaFamCfg6_${email}${wsSuffix(ws)}`;
 const PLANK_USER = (email, ws) => `aaFamPlan6_${email}${wsSuffix(ws)}`;
-const APP_VERSION = "2026.05.30.2306";
+const APP_VERSION = "2026.05.30.2333";
 
 // ─── AURORA design tokens (ZyncFin 2.0) ───────────────────────────────────────
 // Per-section accents drive the gradient hero color. CSS vars are injected at
@@ -2142,7 +2142,7 @@ const SETTINGS_FOCUS_MAP = {
   theme:      ["theme"],
 };
 
-function SettingsTab({ focus, cats, onAddCat, onRenameCat, onDeleteCat, cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, onClear, onExport, onImport, user, theme, onToggleTheme, onFetchFX, showToast, googleToken, onReloadUserData, onSwitchWorkspace, onRefreshAvailableFamilies, onAskPassphrase, bioEmail, onEnableBio, onDisableBio, onReconnectGoogle }) {
+function SettingsTab({ focus, cats, onAddCat, onRenameCat, onDeleteCat, cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, onClear, onExport, onExportCSV, MONTHS, MONTHS_FULL, yr, mo, onImport, user, theme, onToggleTheme, onFetchFX, showToast, googleToken, onReloadUserData, onSwitchWorkspace, onRefreshAvailableFamilies, onAskPassphrase, bioEmail, onEnableBio, onDisableBio, onReconnectGoogle }) {
   // When opened from a specific tile, render only that section; otherwise show all.
   const allowed = focus ? (SETTINGS_FOCUS_MAP[focus] || []) : null;
   const show = (k) => !allowed || allowed.includes(k);
@@ -2155,6 +2155,7 @@ function SettingsTab({ focus, cats, onAddCat, onRenameCat, onDeleteCat, cfg, cad
   const [familyEdit, setFamilyEdit] = useState(false);
   const [familyName, setFamilyName] = useState(cfg?.familyName || "");
   const [nameEdit, setNameEdit] = useState(false);
+  const [csvRange, setCsvRange] = useState("all"); // "month" | "year" | "all" for CSV export
   const defaultName = user;
   const [displayName, setDisplayName] = useState(cfg?.displayName || defaultName);
   const base = cfg?.baseCur || "CAD";
@@ -2383,6 +2384,31 @@ function SettingsTab({ focus, cats, onAddCat, onRenameCat, onDeleteCat, cfg, cad
         <SettingRow label="Export backup" sub="Download a JSON snapshot of all your data" right={
           <button onClick={onExport} style={{ background:"transparent", border:"1px solid var(--aa-border2)", borderRadius:8, padding:"6px 14px", color:"var(--aa-text2)", fontSize:12, fontWeight:600, cursor:"pointer", fontFamily:"inherit" }}>Export</button>
         } />
+        {onExportCSV && (
+          <div style={{ padding:"10px 0", borderTop:"1px solid var(--aa-border2)" }}>
+            <div style={{ fontSize:13, fontWeight:600, color:"var(--aa-text)", marginBottom:2 }}>Export to CSV</div>
+            <div style={{ fontSize:11, color:"var(--aa-text3)", marginBottom:10 }}>Spreadsheet-ready ledger for the chosen period</div>
+            <div style={{ display:"flex", gap:6, marginBottom:10 }}>
+              {[["month", MONTHS ? `${MONTHS[mo]} ${yr}` : "This month"], ["year", `${yr}`], ["all", "All time"]].map(([val, lbl]) => {
+                const active = csvRange === val;
+                return (
+                  <button key={val} onClick={() => setCsvRange(val)} style={{
+                    flex:1, padding:"8px 0", borderRadius:9,
+                    border:`1px solid ${active ? "var(--acc-tools)" : "var(--aa-border2)"}`,
+                    background: active ? "color-mix(in srgb, var(--acc-tools) 16%, transparent)" : "transparent",
+                    color: active ? "var(--aa-text)" : "var(--aa-text3)",
+                    fontSize:12, fontWeight:700, cursor:"pointer", fontFamily:"inherit",
+                  }}>{lbl}</button>
+                );
+              })}
+            </div>
+            <button onClick={() => onExportCSV(csvRange)} style={{
+              width:"100%", padding:"10px 0", borderRadius:10, border:"none",
+              background:"var(--acc-tools)", color:"#fff", fontSize:13, fontWeight:800,
+              cursor:"pointer", fontFamily:"inherit",
+            }}>⬇ Download CSV</button>
+          </div>
+        )}
         <SettingRow label="Restore from backup" sub="Replace local data with a previously-exported file" right={
           <>
             <input ref={importInputRef} type="file" accept="application/json,.json"
@@ -2900,8 +2926,12 @@ export default function App() {
   const [insight, setInsight] = useState(null);
   const [showUpdate, setShowUpdate] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+  // Floating ZyncBot fab — draggable, position persisted per-device.
+  const [fabPos, setFabPos] = useState(() => ls.get("aaFamFabPos") || null); // {x,y} in px from top-left, or null = default corner
+  const fabDrag = useRef({ active: false, moved: false, dx: 0, dy: 0 });
   const [settingsOpen, setSettingsOpen] = useState(false); // Settings sheet, opened from Tools
   const [settingsFocus, setSettingsFocus] = useState(null); // which section the sheet shows (null = all)
+  const settingsSwipeRef = useRef(null); // tracks horizontal swipe-to-go-back on the settings overlay
   // Local-first, per-user stores for the debt tracker (Vault) and impulse buffer (Flow).
   const [liabilities, setLiabilities] = useState([]);
   const [impulseItems, setImpulseItems] = useState([]);
@@ -2922,6 +2952,7 @@ export default function App() {
       return { ...l, extraPayments: [...filtered, { period, amount: surplus }] };
     });
     saveLiabilities(next);
+    showToast(`Prepayment of ${fC(surplus)} recorded ✓`);
   }
   const saveImpulse = (next) => { setImpulseItems(next); if (user) ls.set(`aaFamImpulse_${user}`, next); };
   useEffect(() => {
@@ -3441,6 +3472,48 @@ export default function App() {
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     showToast("Backup downloaded ✓");
+  }
+
+  // CSV export with period selection. `range` is one of:
+  //   "month"     → just the currently-selected yr/mo
+  //   "year"      → all 12 months of the selected year
+  //   "all"       → every month on record
+  // Rows: Year, Month, Section, Category, Amount (base currency).
+  function handleExportCSV(range = "all") {
+    const catName = (sec, k) => (cats?.[sec] || []).find(c => c.k === k)?.n || k;
+    const secLabel = { earn: "Income", exp: "Expense", inv: "Investment" };
+    const rows = [["Year", "Month", "Section", "Category", "Amount"]];
+
+    const years = range === "all" ? Object.keys(data || {}) : [String(yr)];
+    for (const y of years.sort()) {
+      const yMonths = data[y] || {};
+      const months = range === "month" ? [String(mo)] : Object.keys(yMonths);
+      for (const m of months.sort((a, b) => a - b)) {
+        const md = yMonths[m]; if (!md) continue;
+        for (const sec of ["earn", "exp", "inv"]) {
+          for (const [k, v] of Object.entries(md[sec] || {})) {
+            const amt = parseFloat(v) || 0;
+            if (!amt) continue;
+            rows.push([y, MONTHS_FULL[Number(m)] || m, secLabel[sec], catName(sec, k), amt]);
+          }
+        }
+      }
+    }
+
+    if (rows.length === 1) { showToast("No data for that period"); return; }
+
+    // RFC-4180 quoting: wrap fields containing comma/quote/newline and double inner quotes.
+    const esc = (s) => { const str = String(s); return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str; };
+    const csv = rows.map(r => r.map(esc).join(",")).join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    const tag = range === "month" ? `${MONTHS[mo]}-${yr}` : range === "year" ? String(yr) : "all";
+    a.download = `zyncfin-${tag}-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast("CSV downloaded ✓");
   }
 
   function handleImportData(file) {
@@ -3974,7 +4047,7 @@ export default function App() {
           <OverviewTab
             user={user} cfg={cfg} yr={yr} mo={mo}
             data={data} plan={plan} port={port} portSum={portSum} cadInr={cadInr}
-            fC={fC} fS={fS} MONTHS={MONTHS} MONTHS_FULL={MONTHS_FULL}
+            fC={fC} fS={fS} fI={fI} MONTHS={MONTHS} MONTHS_FULL={MONTHS_FULL}
             secSum={secSum} BarChartSVG={BarChartSVG}
             onOpenChat={() => setChatOpen(true)}
             onGoTab={setTab}
@@ -4017,6 +4090,7 @@ export default function App() {
               liabilities={liabilities}
               liabBaselineMap={liabExpMap}
               onPrepayLiability={handlePrepayLiability}
+              onSetLiabilities={saveLiabilities}
             />
           );
         })()}
@@ -4029,13 +4103,13 @@ export default function App() {
             onSetData={handleSetData} onSetLim={handleSetLim} CalcInput={CalcInput}
             PortfolioTab={PortfolioTab}
             portfolioProps={{ port, portSum, cadInr, showInr, onSetPort: handleSetPort, livePrices, onFetchLive: fetchLivePrices, liveLoading, liveFetchTs, cfg }}
-            liabilities={liabilities} onSetLiabilities={saveLiabilities}
           />
         )}
         {tab === "tools" && (
           <ToolsTab
             user={user} cfg={cfg} theme={theme} bioEmail={bioEmail}
             accentVars={accentVars}
+            appVersion={APP_VERSION}
             onSetAccent={setAccentVar}
             onCycleTheme={() => {
               const order = ["system","light","dark"];
@@ -4059,10 +4133,42 @@ export default function App() {
       {/* ZYNCBOT FAB — clean Dollar Symbol on a rich gold gradient */}
       {!chatOpen && (
         <div
-          onClick={() => setChatOpen(true)}
-          style={{ position:"fixed", right:16, bottom:"calc(68px + env(safe-area-inset-bottom, 0px))", width:54, height:54, borderRadius:"50%", background:"linear-gradient(145deg, #ffe08a 0%, #f6c343 45%, #d99815 100%)", display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", zIndex:100, boxShadow:"0 6px 22px rgba(217,152,21,.5), inset 0 1px 2px rgba(255,255,255,.5)", userSelect:"none" }}
+          onPointerDown={e => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            const r = e.currentTarget.getBoundingClientRect();
+            fabDrag.current = { active: true, moved: false, dx: e.clientX - r.left, dy: e.clientY - r.top };
+          }}
+          onPointerMove={e => {
+            const d = fabDrag.current;
+            if (!d.active) return;
+            const SZ = 54, M = 8;
+            let nx = e.clientX - d.dx, ny = e.clientY - d.dy;
+            // Mark as a drag once the finger has clearly moved (so a tap still opens chat).
+            if (Math.abs(e.movementX) + Math.abs(e.movementY) > 0) d.moved = true;
+            nx = Math.max(M, Math.min(window.innerWidth  - SZ - M, nx));
+            ny = Math.max(M, Math.min(window.innerHeight - SZ - M, ny));
+            setFabPos({ x: nx, y: ny });
+          }}
+          onPointerUp={() => {
+            const d = fabDrag.current;
+            fabDrag.current = { active: false, moved: false, dx: 0, dy: 0 };
+            if (!d.moved) { setChatOpen(true); return; }
+            // Persist the final resting position.
+            setFabPos(p => { if (p) ls.set("aaFamFabPos", p); return p; });
+          }}
+          style={{
+            position:"fixed",
+            ...(fabPos
+              ? { left: fabPos.x, top: fabPos.y }
+              : { right:16, bottom:"calc(68px + env(safe-area-inset-bottom, 0px))" }),
+            width:54, height:54, borderRadius:"50%",
+            background:"linear-gradient(145deg, #ffe08a 0%, #f6c343 45%, #d99815 100%)",
+            display:"flex", alignItems:"center", justifyContent:"center",
+            cursor:"grab", zIndex:100, touchAction:"none",
+            boxShadow:"0 6px 22px rgba(217,152,21,.5), inset 0 1px 2px rgba(255,255,255,.5)", userSelect:"none",
+          }}
         >
-          <span style={{ fontSize:28, fontWeight:900, color:"#3a2a05", lineHeight:1, fontFamily:"-apple-system, 'SF Pro Display', system-ui, sans-serif", textShadow:"0 1px 1px rgba(255,255,255,.35)" }}>$</span>
+          <span style={{ fontSize:28, fontWeight:900, color:"#3a2a05", lineHeight:1, fontFamily:"-apple-system, 'SF Pro Display', system-ui, sans-serif", textShadow:"0 1px 1px rgba(255,255,255,.35)", pointerEvents:"none" }}>$</span>
         </div>
       )}
 
@@ -4114,7 +4220,18 @@ export default function App() {
 
       {/* SETTINGS SHEET — opened from Hub tiles (focused to one section, or all) */}
       {settingsOpen && (
-        <div style={{ position:"fixed", inset:0, zIndex:300, background:"var(--bg)", display:"flex", flexDirection:"column" }}>
+        <div
+          style={{ position:"fixed", inset:0, zIndex:300, background:"var(--bg)", display:"flex", flexDirection:"column" }}
+          onTouchStart={e => { settingsSwipeRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }}
+          onTouchEnd={e => {
+            const s = settingsSwipeRef.current; settingsSwipeRef.current = null;
+            if (!s) return;
+            const dx = e.changedTouches[0].clientX - s.x;
+            const dy = Math.abs(e.changedTouches[0].clientY - s.y);
+            // Horizontal swipe (either direction) that's clearly not a vertical scroll → go back to Hub.
+            if (Math.abs(dx) > 80 && dy < 60) setSettingsOpen(false);
+          }}
+        >
           <div style={{ display:"flex", alignItems:"center", gap:12, padding:"calc(12px + env(safe-area-inset-top,0px)) 16px 12px", borderBottom:"1px solid var(--bg-3)", flexShrink:0 }}>
             <button onClick={() => setSettingsOpen(false)} style={{ width:36, height:36, borderRadius:"50%", border:"1px solid var(--aa-border2)", background:"transparent", color:"var(--aa-text)", fontSize:20, cursor:"pointer", lineHeight:1 }}>‹</button>
             <div style={{ fontSize:18, fontWeight:800, color:"var(--aa-text)" }}>{SETTINGS_TITLES[settingsFocus] || "Settings"}</div>
@@ -4132,6 +4249,8 @@ export default function App() {
               onLogout={() => { if (confirm("Sign out?")) { setSettingsOpen(false); handleLogout(); } }}
               onClear={() => { if (confirm("Delete ALL local data?")) { setData({}); setCats({ earn:[...DCATS.earn], exp:[...DCATS.exp], inv:[...DCATS.inv] }); setPort([]); setLims({}); showToast("Data cleared"); } }}
               onExport={handleExportData}
+              onExportCSV={handleExportCSV}
+              MONTHS={MONTHS} MONTHS_FULL={MONTHS_FULL} yr={yr} mo={mo}
               onImport={handleImportData}
               user={user} theme={theme}
               onToggleTheme={t => setTheme(t)}

@@ -14,7 +14,7 @@ import Hero from "../components/Hero.jsx";
 export default function ToolsTab({
   user, cfg, theme, bioEmail,
   onOpenSettings, onCycleTheme, onToggleBio,
-  accentVars, onSetAccent,
+  accentVars, onSetAccent, appVersion,
 }) {
   const themeLabel = theme === "system" ? "Auto" : theme === "dark" ? "Dark" : "Light";
   const bioOn = bioEmail === user;
@@ -56,6 +56,13 @@ export default function ToolsTab({
           ))}
         </div>
       </div>
+
+      {/* App version footer */}
+      {appVersion && (
+        <div style={{ textAlign:"center", padding:"24px 16px 12px", fontSize:11, color:"var(--tx-dim)", fontWeight:600, letterSpacing:.3 }}>
+          ZyncFin · v{appVersion}
+        </div>
+      )}
 
       {/* Accent color bottom-sheet */}
       {accentSheetOpen && (
@@ -101,7 +108,9 @@ function TileCard({ tile: t, onTap }) {
 
 // ── Accent color bottom-sheet ─────────────────────────────────────────────────
 // Translucent liquid-glass panel with swipe-to-dismiss.
-const ACCENT_SLOTS   = [["overview","Overview"],["budget","Budget"],["save","Save"],["tools","Hub"]];
+const ACCENT_SLOTS   = [["overview","Overview"],["budget","Flow"],["save","Vault"],["tools","Hub"]];
+// Fallback preview colours when a section has no override yet (match :root CSS tokens).
+const ACCENT_DEFAULTS = { overview:"#9b7ff4", budget:"#14b8a6", save:"#ffb84d", tools:"#4d9fff" };
 const ACCENT_SWATCHES = [
   "#9b7ff4","#14b8a6","#ffb84d","#ff5f72",
   "#2dd4bf","#4d9fff","#a3e635","#ec407a","#ffa726",
@@ -166,34 +175,57 @@ function AccentBottomSheet({ accentVars, onSetAccent, onClose }) {
           }}>✕</button>
         </div>
 
-        {/* Per-section swatch pickers */}
-        {ACCENT_SLOTS.map(([key, label]) => (
-          <div key={key} style={{ marginBottom:18 }}>
-            <div style={{ fontSize:11, fontWeight:700, letterSpacing:1, textTransform:"uppercase", color:"var(--tx-mut)", marginBottom:10 }}>
-              {label}
+        {/* Per-section swatch pickers — each topic gets a labelled header with a live
+            preview dot so it's always clear which section's accent you're editing. */}
+        {ACCENT_SLOTS.map(([key, label]) => {
+          const current = accentVars?.[key] || ACCENT_DEFAULTS[key] || ACCENT_SWATCHES[0];
+          return (
+            <div key={key} style={{
+              marginBottom:14, padding:"12px 14px",
+              background:"rgba(255,255,255,.03)",
+              border:"1px solid rgba(255,255,255,.06)",
+              borderRadius:16,
+            }}>
+              {/* Topic header row with live preview dot */}
+              <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:12 }}>
+                <div style={{
+                  width:22, height:22, borderRadius:11, flexShrink:0,
+                  background:`linear-gradient(135deg, ${current}, color-mix(in srgb, ${current} 55%, #000))`,
+                  boxShadow:`0 0 10px ${current}88`,
+                }} />
+                <div style={{ fontSize:14, fontWeight:800, color:"var(--tx)" }}>{label}</div>
+                <div style={{ marginLeft:"auto", fontSize:11, fontFamily:"monospace", color:"var(--tx-mut)" }}>{current.toUpperCase()}</div>
+              </div>
+
+              {/* Gradient swatch row */}
+              <div style={{ display:"flex", flexWrap:"wrap", gap:10 }}>
+                {ACCENT_SWATCHES.map(sw => {
+                  const active = current.toLowerCase() === sw.toLowerCase();
+                  return (
+                    <button
+                      key={sw}
+                      onClick={() => onSetAccent(key, sw)}
+                      aria-label={`Set ${label} to ${sw}`}
+                      style={{
+                        width: 34, height: 34, borderRadius: 17,
+                        border: active ? "2.5px solid #fff" : "2px solid rgba(255,255,255,.10)",
+                        background:`linear-gradient(135deg, ${sw}, color-mix(in srgb, ${sw} 55%, #000))`,
+                        cursor: "pointer", padding: 0, flexShrink: 0,
+                        boxShadow: active ? `0 0 14px ${sw}` : `0 2px 8px ${sw}44`,
+                        transform: active ? "scale(1.18)" : "scale(1)",
+                        transition: "all .15s",
+                        display:"flex", alignItems:"center", justifyContent:"center",
+                        color:"#fff", fontSize:14, fontWeight:900,
+                      }}
+                    >
+                      {active ? "✓" : ""}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <div style={{ display:"flex", flexWrap:"wrap", gap:10 }}>
-              {ACCENT_SWATCHES.map(sw => {
-                const active = (accentVars?.[key] || "").toLowerCase() === sw.toLowerCase();
-                return (
-                  <button
-                    key={sw}
-                    onClick={() => onSetAccent(key, sw)}
-                    aria-label={`Set ${label} to ${sw}`}
-                    style={{
-                      width: 36, height: 36, borderRadius: 18,
-                      border: active ? "3px solid var(--tx)" : "2px solid rgba(255,255,255,.12)",
-                      background: sw, cursor: "pointer", padding: 0, flexShrink: 0,
-                      boxShadow: active ? `0 0 12px ${sw}88` : `0 2px 8px ${sw}44`,
-                      transform: active ? "scale(1.15)" : "scale(1)",
-                      transition: "all .15s",
-                    }}
-                  />
-                );
-              })}
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

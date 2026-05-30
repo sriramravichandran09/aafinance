@@ -19,6 +19,7 @@ import Hero from "../components/Hero.jsx";
 import DonutSVG from "../components/DonutSVG.jsx";
 import CalcKeypad, { evalExpr, keyStyle } from "../components/CalcKeypad.jsx";
 import DopamineBuffer from "../components/DopamineBuffer.jsx";
+import DebtTracker from "../vault/DebtTracker.jsx";
 import { ORB_VARS, orbColor, catEmoji } from "../components/orb.js";
 import { simulatePrepayment, periodsPerYear } from "../utils/debtEngine.js";
 
@@ -30,7 +31,7 @@ export default function BudgetTab({
   getMD, secSum,
   impulseItems, onSetImpulse,
   showInr, cadInr,
-  liabilities, liabBaselineMap, onPrepayLiability,
+  liabilities, liabBaselineMap, onPrepayLiability, onSetLiabilities,
 }) {
   // editSheet: { sec, k, name, amount, accent, isLiability } | null
   const [editSheet, setEditSheet] = useState(null);
@@ -73,7 +74,11 @@ export default function BudgetTab({
   function commitEditSheet({ name, amount }) {
     if (!editSheet) return;
     const { sec, k, name: origName } = editSheet;
-    if (name && name.trim() && name.trim() !== origName && !editSheet.isLiability) {
+    // Liability rows are engine-generated read-only EMIs — never write their amount into
+    // real `data` (it would be masked by liabExpMap and would pollute the user's ledger).
+    // The prepayment surplus is captured separately via onPrepayLiability in handleSave.
+    if (editSheet.isLiability) { setEditSheet(null); return; }
+    if (name && name.trim() && name.trim() !== origName) {
       onRenameCat(sec, k, name.trim());
     }
     const parsed = evalExpr(amount);
@@ -195,6 +200,11 @@ export default function BudgetTab({
 
       {/* 24-Hour Dopamine Buffer */}
       <DopamineBuffer items={impulseItems || []} onSetItems={onSetImpulse} fC={fC} monthlyIncome={income} avgDailySpend={avgDailySpend} />
+
+      {/* Liabilities — loans live in the Flow tab alongside the recurring payments they generate */}
+      {onSetLiabilities && (
+        <DebtTracker liabilities={liabilities || []} onSetLiabilities={onSetLiabilities} fC={fC} />
+      )}
 
       {/* Unified category edit sheet */}
       {editSheet && (

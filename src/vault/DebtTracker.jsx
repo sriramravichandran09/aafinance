@@ -3,7 +3,7 @@
 // handles mid-tenure rate revisions, and includes a live prepayment simulator.
 
 import { useState } from "react";
-import { amortize, currentStatus, simulatePrepayment, periodsToLabel } from "../utils/debtEngine.js";
+import { amortize, currentStatus, simulatePrepayment, periodsToLabel, getLiabilityHistory, cumulativeLiabilitySavings } from "../utils/debtEngine.js";
 
 const LOAN_ICONS = { mortgage:"🏠", car_loan:"🚗", personal:"📉", student:"🎓", other:"🏷️" };
 const FREQS = [["monthly","Monthly"],["biweekly","Biweekly"],["weekly","Weekly"]];
@@ -94,6 +94,7 @@ export default function DebtTracker({ liabilities = [], onSetLiabilities, fC }) 
 
               {open && (
                 <div style={{ padding:"0 16px 16px", display:"flex", flexDirection:"column", gap:14 }}>
+                  <PaymentChart loanId={l.id} loan={eng} fC={fC} ppy={status.periodsPerYear} status={status} />
                   <PrepaymentSim loan={eng} fC={fC} ppy={status.periodsPerYear} />
                   <RateRevision loan={l} onAdd={(rev) => patch(l.id, { history: [...(l.history || (l.annualInterestRate ? [{ effectiveFromPeriod:0, annualInterestRate: parseFloat(l.annualInterestRate)/100 }] : [])), rev].sort((a,b)=>a.effectiveFromPeriod-b.effectiveFromPeriod) })} ppy={status.periodsPerYear} />
                   <div style={{ display:"flex", gap:8 }}>
@@ -108,6 +109,84 @@ export default function DebtTracker({ liabilities = [], onSetLiabilities, fC }) 
       </div>
 
       {editing && <LoanForm form={editing} onChange={setEditing} onSave={save} onCancel={() => setEditing(null)} />}
+    </div>
+  );
+}
+
+// PaymentChart — visual amortization story for one loan. Draws the full balance-decline
+// curve, marks where the user has actually recorded payments / prepayments, and surfaces
+// cumulative interest + time saved vs the original no-prepayment baseline.
+function PaymentChart({ loanId, loan, fC, ppy, status }) {
+  const sched = amortize(loan).schedule;
+  const history = getLiabilityHistory(loanId);
+  const savings = cumulativeLiabilitySavings(loanId, loan);
+  if (!sched.length) return null;
+
+  const W = 280, H = 80, pad = 4;
+  const n = sched.length;
+  const maxBal = sched[0]?.balance || loan.initialPrincipal || 1;
+  const x = (i) => pad + (i / Math.max(1, n - 1)) * (W - pad * 2);
+  const y = (bal) => pad + (1 - bal / maxBal) * (H - pad * 2);
+
+  // Balance curve path
+  const path = sched.map((r, i) => `${i === 0 ? "M" : "L"}${x(i).toFixed(1)},${y(r.balance).toFixed(1)}`).join(" ");
+  const elapsed = status.elapsedPeriods || 0;
+  const elapsedX = x(Math.min(elapsed, n - 1));
+
+  return (
+    <div style={{ background:"var(--bg-2)", borderRadius:14, padding:"12px 14px" }}>
+      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:8 }}>
+        <div style={{ fontSize:11, fontWeight:800, letterSpacing:.6, textTransform:"uppercase", color:"var(--tx-mut)" }}>Payment progress</div>
+        <div style={{ fontSize:11, fontWeight:700, color:"var(--tx-mut)" }}>{Math.round(status.pctPaid)}% paid</div>
+      </div>
+
+      <svg width="100%" viewBox={`0 0 ${W} ${H}`} style={{ display:"block" }}>
+        {/* Area fill under the curve */}
+        <defs>
+          <linearGradient id={`grad-${loanId}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--acc-save)" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="var(--acc-save)" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <path d={`${path} L${x(n-1).toFixed(1)},${H-pad} L${pad},${H-pad} Z`} fill={`url(#grad-${loanId})`} />
+        <path d={path} fill="none" stroke="var(--acc-save)" strokeWidth="2" strokeLinecap="round" />
+
+        {/* "You are here" marker */}
+        <line x1={elapsedX} y1={pad} x2={elapsedX} y2={H-pad} stroke="var(--tx-mut)" strokeWidth="1" strokeDasharray="3 3" opacity="0.5" />
+        <circle cx={elapsedX} cy={y(sched[Math.min(elapsed, n-1)]?.balance || 0)} r="3.5" fill="var(--tx)" />
+
+        {/* Prepayment markers */}
+        {(loan.extraPayments || []).map((ep, i) => {
+          const px = x(Math.min(ep.period, n - 1));
+          const py = y(sched[Math.min(ep.period, n - 1)]?.balance || 0);
+          return <circle key={i} cx={px} cy={py} r="4" fill="#a3e635" stroke="var(--bg-2)" strokeWidth="1.5" />;
+        })}
+      </svg>
+
+      {/* Stat strip */}
+      <div style={{ display:"flex", gap:10, marginTop:10 }}>
+        <div style={{ flex:1 }}>
+          <div style={{ fontSize:9, fontWeight:700, textTransform:"uppercase", color:"var(--tx-mut)" }}>Balance now</div>
+          <div style={{ fontSize:14, fontWeight:800, color:"var(--tx)" }}>{fC(status.balanceNow)}</div>
+        </div>
+        <div style={{ flex:1 }}>
+          <div style={{ fontSize:9, fontWeight:700, textTransform:"uppercase", color:"var(--tx-mut)" }}>Payoff in</div>
+          <div style={{ fontSize:14, fontWeight:800, color:"var(--tx)" }}>{periodsToLabel(Math.max(0, status.payoffPeriod - elapsed), ppy)}</div>
+        </div>
+        {savings.interestSaved > 0.5 && (
+          <div style={{ flex:1 }}>
+            <div style={{ fontSize:9, fontWeight:700, textTransform:"uppercase", color:"#a3e635" }}>Saved</div>
+            <div style={{ fontSize:14, fontWeight:800, color:"#a3e635" }}>{fC(savings.interestSaved)}</div>
+          </div>
+        )}
+      </div>
+
+      {history.length > 0 && (
+        <div style={{ fontSize:10, color:"var(--tx-mut)", marginTop:8, lineHeight:1.5 }}>
+          {history.length} payment{history.length !== 1 ? "s" : ""} recorded
+          {savings.periodsSaved > 0 && ` · ${periodsToLabel(savings.periodsSaved, ppy)} shaved off`}
+        </div>
+      )}
     </div>
   );
 }

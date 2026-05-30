@@ -92,7 +92,8 @@ check("BudgetTab", { Comp: BudgetTab, props: {
   onSetData:noop, onSetPlan:noop, onAddCat:noop, onRenameCat:noop, onSetYr:noop, onSetMo:noop,
   fC, fS, MONTHS, MONTHS_FULL, getMD, secSum,
   impulseItems:[], onSetImpulse:noop,
-}}, ["Income", "Expenses", "Rent", "Left this month", "Impulse buffer"]);
+  liabilities:[], liabBaselineMap:{}, onPrepayLiability:noop, onSetLiabilities:noop,
+}}, ["Income", "Expenses", "Rent", "Left this month", "Impulse buffer", "Liabilities"]);
 
 check("OverviewTab", { Comp: OverviewTab, props: {
   user:"sri@x.com", cfg:{ displayName:"Sri" }, yr:2026, mo:4, data, port, portSum, fC, fS,
@@ -104,13 +105,13 @@ check("SaveTab", { Comp: SaveTab, props: {
   portSum, fC, fS, yr:2026, mo:4, data, cats, lims,
   getEffectiveLim, MONTHS, getMD, onSetData:noop, onSetLim:noop, CalcInput,
   PortfolioTab, portfolioProps:{},
-  liabilities:[], onSetLiabilities:noop,
-}}, ["Portfolio value", "TFSA", "portfolio-component", "Liabilities"]);
+}}, ["Portfolio value", "TFSA", "portfolio-component"]);
 
 check("ToolsTab", { Comp: ToolsTab, props: {
   user:"sri@x.com", cfg:{ displayName:"Sri" }, theme:"dark", bioEmail:"sri@x.com",
   accentVars:{}, onSetAccent:noop, onCycleTheme:noop, onToggleBio:noop, onOpenSettings:noop,
-}}, ["Hub", "Categories", "Face ID", "Theme", "Accent Colors"]);
+  appVersion:"2026.05.30.0000",
+}}, ["Hub", "Categories", "Face ID", "Theme", "Accent Colors", "ZyncFin · v"]);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -417,3 +417,35 @@ Deploy a `.env` parameters file within your project execution path:
 VITE_GOOGLE_IOS_CLIENT_ID=000000-xxxxxx.apps.googleusercontent.com
 VITE_GOOGLE_WEB_CLIENT_ID=000000-yyyyyy.apps.googleusercontent.com
 ```
+
+---
+
+## Changelog — v2026.05.30.2333 (UX & Liabilities Refinement Sprint)
+
+### Liabilities relocated to the Flow tab
+- `DebtTracker` now renders inside `BudgetTab` (Flow), beneath the Dopamine Buffer, instead of the Vault tab (`SaveTab`). Loans live alongside the recurring EMI rows they generate, so debt management and cash-flow are in one place.
+- `App.jsx` passes `onSetLiabilities={saveLiabilities}` to `BudgetTab2`; the same prop was removed from the `SaveTab` render, and `liabilities`/`onSetLiabilities` were dropped from `SaveTab`'s signature.
+
+### Per-loan payment-progress chart
+- New `PaymentChart` component in `DebtTracker.jsx`, shown when a loan row is expanded. Draws the full amortization balance-decline curve (SVG area + line), a dashed "you are here" marker at the elapsed period, and `#a3e635` dots for each recorded prepayment.
+- Stat strip surfaces balance-now, payoff-in, and cumulative interest saved; pulls from `getLiabilityHistory` + `cumulativeLiabilitySavings` (debtEngine).
+
+### Prepayment capture fix
+- **Root cause:** `commitEditSheet` was writing the full entered amount into real `data` under a synthetic `liab_<id>` key, which `liabExpMap` immediately overwrote on the next render — so the entry appeared "ignored" and polluted the ledger.
+- **Fix:** liability rows now early-return from `commitEditSheet` without writing to `data`. The prepayment surplus is captured solely via `onPrepayLiability` → `recordLiabilityPayment` + `extraPayments`. `handlePrepayLiability` now fires a `showToast("Prepayment of … recorded ✓")` confirmation.
+
+### Pulse (Overview) INR mirror
+- `OverviewTab` now receives `fI` and renders INR sub-lines (gated on `showInr && cadInr`) under the net-worth hero, each quick-stat tile, and the portfolio glance via a local `inr(n)` helper.
+
+### Hub (Tools) improvements
+- App version footer ("ZyncFin · v<APP_VERSION>") rendered at the bottom of the Hub tile grid; `appVersion` prop threaded from `App.jsx`.
+- `AccentBottomSheet` redesigned: each section (Pulse/Flow/Vault/Hub) is a labelled card with a live gradient preview dot and hex readout; swatches are gradient-filled and the active one shows a ✓ check ring. Accent slot labels updated to the current tab names. Added `ACCENT_DEFAULTS` fallback map.
+
+### Floating draggable ZyncBot fab
+- The `$` launcher is now drag-repositionable via pointer events (`fabPos` state, persisted to `aaFamFabPos`). A tap (no movement) opens chat; a drag relocates and clamps it within the viewport. `touchAction:"none"` prevents scroll interference.
+
+### CSV export with period selection
+- New `handleExportCSV(range)` in `App.jsx` flattens `data` into Year/Month/Section/Category/Amount rows with RFC-4180 quoting. Range selector (This month / This year / All time) added to the Backup settings section; threaded via `onExportCSV`, `MONTHS`, `MONTHS_FULL`, `yr`, `mo` props to `SettingsTab`.
+
+### Settings swipe-to-go-back
+- The full-screen settings overlay (Personal Info and all focused tiles) now dismisses on a horizontal swipe (>80px, vertical drift <60px) back to the Hub, via `settingsSwipeRef` pointer tracking.

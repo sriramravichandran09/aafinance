@@ -4,14 +4,12 @@
 import { useState } from "react";
 import Hero from "../components/Hero.jsx";
 import { orbColor, catEmoji } from "../components/orb.js";
-import DebtTracker from "../vault/DebtTracker.jsx";
 
 export default function SaveTab({
   portSum, fC, fS, yr, mo, data, cats, lims,
   getEffectiveLim, MONTHS, getMD,
   onSetData, onSetLim, CalcInput,
   PortfolioTab, portfolioProps,
-  liabilities, onSetLiabilities,
 }) {
   const [openKey, setOpenKey] = useState(null);
   const invCats = (cats?.inv || []);
@@ -88,8 +86,6 @@ export default function SaveTab({
       <div style={{ padding:"16px 0 0" }}>
         <PortfolioTab {...portfolioProps} />
       </div>
-
-      <DebtTracker liabilities={liabilities || []} onSetLiabilities={onSetLiabilities} fC={fC} />
     </div>
   );
 }

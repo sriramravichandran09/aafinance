@@ -3,10 +3,12 @@
 import Hero from "../components/Hero.jsx";
 
 export default function OverviewTab({
-  user, cfg, yr, mo, data, port, portSum, fC, fS,
+  user, cfg, yr, mo, data, port, portSum, fC, fS, fI,
   MONTHS, MONTHS_FULL, secSum, BarChartSVG, onOpenChat, onGoTab,
   showInr, cadInr, onToggleInr, fxDate,
 }) {
+  // INR-mirror helper: returns the converted string only when the mirror toggle is on.
+  const inr = (n) => (showInr && cadInr && fI ? fI(n, cadInr) : "");
   const md = data?.[yr]?.[mo] || { earn:{}, exp:{}, inv:{} };
   const sum = (obj) => Object.values(obj || {}).reduce((s, v) => s + (parseFloat(v) || 0), 0);
   const earn = sum(md.earn), exp = sum(md.exp), inv = sum(md.inv);
@@ -56,12 +58,19 @@ export default function OverviewTab({
         smallBottomLabel={`As of ${MONTHS_FULL[mo]} ${yr}`}
       />
 
+      {/* Net-worth INR mirror */}
+      {inr(netWorth) && (
+        <div style={{ textAlign:"center", marginTop:-6, fontSize:13, fontFamily:"monospace", color:"var(--tx-mut)", fontWeight:700 }}>
+          ≈ {inr(netWorth)}
+        </div>
+      )}
+
       {/* Quick stats grid */}
       <div style={{ padding:"16px 16px 0", display:"grid", gridTemplateColumns:"1fr 1fr", gap:12 }}>
-        <StatTile label="This month income"  value={fC(earn)} color="var(--income)"  onClick={() => onGoTab("budget")} />
-        <StatTile label="This month spent"   value={fC(exp)}  color="var(--expense)" onClick={() => onGoTab("budget")} />
-        <StatTile label="Invested this month" value={fC(inv)} color="var(--invest)"  onClick={() => onGoTab("save")} />
-        <StatTile label={surplus >= 0 ? "Surplus" : "Deficit"} value={fC(Math.abs(surplus))} color={surplus >= 0 ? "var(--balance)" : "var(--expense)"} onClick={() => onGoTab("budget")} />
+        <StatTile label="This month income"  value={fC(earn)} sub={inr(earn)} color="var(--income)"  onClick={() => onGoTab("budget")} />
+        <StatTile label="This month spent"   value={fC(exp)}  sub={inr(exp)}  color="var(--expense)" onClick={() => onGoTab("budget")} />
+        <StatTile label="Invested this month" value={fC(inv)} sub={inr(inv)} color="var(--invest)"  onClick={() => onGoTab("save")} />
+        <StatTile label={surplus >= 0 ? "Surplus" : "Deficit"} value={fC(Math.abs(surplus))} sub={inr(Math.abs(surplus))} color={surplus >= 0 ? "var(--balance)" : "var(--expense)"} onClick={() => onGoTab("budget")} />
       </div>
 
       {/* Portfolio glance */}
@@ -71,6 +80,7 @@ export default function OverviewTab({
           <div style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline" }}>
             <div>
               <div style={{ fontSize:24, fontWeight:900, color:"var(--tx)" }}>{fC(portSum.mv)}</div>
+              {inr(portSum.mv) && <div style={{ fontSize:11, fontFamily:"monospace", color:"var(--tx-mut)", marginTop:1 }}>≈ {inr(portSum.mv)}</div>}
               <div style={{ fontSize:12, color: portSum.profit >= 0 ? "var(--income)" : "var(--expense)", fontWeight:600, marginTop:2 }}>
                 {portSum.profit >= 0 ? "▲" : "▼"} {fC(Math.abs(portSum.profit))} ({Math.abs(portSum.pct).toFixed(1)}%)
               </div>
@@ -146,11 +156,12 @@ export default function OverviewTab({
   );
 }
 
-function StatTile({ label, value, color, onClick }) {
+function StatTile({ label, value, color, onClick, sub }) {
   return (
     <div onClick={onClick} style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", padding:"14px 16px", cursor:"pointer" }}>
       <div style={{ fontSize:10, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color:"var(--tx-mut)", marginBottom:6 }}>{label}</div>
       <div style={{ fontSize:18, fontWeight:800, color }}>{value}</div>
+      {sub && <div style={{ fontSize:10, fontFamily:"monospace", color:"var(--tx-mut)", marginTop:2 }}>{sub}</div>}
     </div>
   );
 }
