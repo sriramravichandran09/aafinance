@@ -3,8 +3,10 @@
 // Strategy by field:
 //   - data, lims: deep nested objects with numeric leaves → per-leaf merge (viewer wins where they wrote).
 //   - cfg:        flat object → per-key merge.
-//   - cats, port: arrays whose item identity is non-trivial → coarse "all-or-nothing" (viewer's array wins
-//                 if they touched it, otherwise editor's). Acceptable for first pass.
+//   - cats:       keyed-map diff by item.k — only rows the viewer ADDED/REMOVED/RENAMED are in the diff.
+//                 This prevents the "zombie row" bug where DevA deletes a cats row and DevB's amount
+//                 update (cats unchanged vs base) would silently re-adopt DevA's empty array.
+//   - port:       coarse array diff (order-sensitive, identity unclear without stable IDs).
 //
 // `pending` is the diff between viewer's current local state and the last remote they pulled.
 // Applying pending on top of a fresh remote pull preserves the viewer's local edits.
@@ -16,7 +18,7 @@ export function diffPayload(current, base) {
     plan: diffNested(current.plan, base?.plan),
     lims: diffNested(current.lims, base?.lims),
     cfg:  diffShallow(current.cfg, base?.cfg),
-    cats: deepEqual(current.cats, base?.cats) ? null : current.cats,
+    cats: diffCats(current.cats, base?.cats),
     port: deepEqual(current.port, base?.port) ? null : current.port,
   };
 }
@@ -28,7 +30,7 @@ export function applyPending(remotePayload, pending) {
     plan: mergeNested(remotePayload?.plan, pending.plan),
     lims: mergeNested(remotePayload?.lims, pending.lims),
     cfg:  pending.cfg ? { ...(remotePayload?.cfg || {}), ...pending.cfg } : (remotePayload?.cfg || null),
-    cats: pending.cats != null ? pending.cats : (remotePayload?.cats || null),
+    cats: mergeCats(remotePayload?.cats, pending.cats),
     port: pending.port != null ? pending.port : (remotePayload?.port || null),
     onb:  remotePayload?.onb ?? null,
   };
@@ -117,4 +119,49 @@ function countLeaves(o) {
     else n += 1;
   }
   return n;
+}
+
+// ── Keyed-map diff for cats[] ─────────────────────────────────────────────────
+// Instead of a coarse array replace, compute per-item additions/removals/renames
+// using cat.k as the stable identity key. The diff format is:
+//   { added: [{k,n,i,...}], removed: ["k1","k2"], changed: [{k,n,i,...}] }
+// Returns null when no cats changed (safe to omit from pending).
+function diffCats(cur, base) {
+  const curArr  = Array.isArray(cur)  ? cur  : [];
+  const baseArr = Array.isArray(base) ? base : [];
+  const curMap  = Object.fromEntries(curArr.map(c => [c.k, c]));
+  const baseMap = Object.fromEntries(baseArr.map(c => [c.k, c]));
+
+  const added   = curArr.filter(c => !baseMap[c.k]);
+  const removed = baseArr.filter(c => !curMap[c.k]).map(c => c.k);
+  const changed = curArr.filter(c => baseMap[c.k] && !leafEqual(c, baseMap[c.k]));
+
+  if (!added.length && !removed.length && !changed.length) return null;
+  return { added, removed, changed };
+}
+
+// Apply a keyed cats diff (from diffCats) on top of a remote cats array.
+// This correctly handles the case where the remote deleted a row but the viewer's
+// pending only contains unrelated changes — the deletion is preserved.
+function mergeCats(remoteArr, catsDiff) {
+  const base = Array.isArray(remoteArr) ? [...remoteArr] : [];
+  if (!catsDiff) return base;
+
+  // Legacy: if the diff is a raw array (old format), fall back to coarse replace
+  if (Array.isArray(catsDiff)) return catsDiff;
+
+  const { added = [], removed = [], changed = [] } = catsDiff;
+
+  // Apply removals
+  let result = base.filter(c => !removed.includes(c.k));
+  // Apply changes (updates to existing rows)
+  result = result.map(c => {
+    const upd = changed.find(u => u.k === c.k);
+    return upd ? { ...c, ...upd } : c;
+  });
+  // Apply additions (skip if already present — idempotent)
+  for (const a of added) {
+    if (!result.find(c => c.k === a.k)) result.push(a);
+  }
+  return result;
 }
