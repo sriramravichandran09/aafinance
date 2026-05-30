@@ -11,6 +11,8 @@
 //     history:[{ effectiveFromPeriod, annualInterestRate }], extraPayments:[{ period, amount }],
 //     startDate?: ISO string }   // startDate enables "where am I today" status
 
+const LIAB_HISTORY_PREFIX = "aaFamLiabHist_";
+
 export function periodsPerYear(freq) {
   if (freq === "biweekly") return 26;
   if (freq === "weekly") return 52;
@@ -142,4 +144,179 @@ export function periodsToLabel(periods, ppy) {
   if (y && m) return `${y}y ${m}m`;
   if (y) return `${y}y`;
   return `${m}m`;
+}
+
+// ─── PERSISTENT PAYMENT HISTORY ──────────────────────────────────────────────
+// Each loan has its own localStorage slice: aaFamLiabHist_<loanId>
+// Each entry: { period, date (ISO), regularAmount, extraAmount, interestPaid,
+//               principalPaid, balanceAfter, baselinePayoffPeriod, baselineTotalInterest }
+// This lets the progression chart survive month changes and app restarts.
+
+function _histKey(loanId) {
+  return LIAB_HISTORY_PREFIX + loanId;
+}
+
+function _ls() {
+  return {
+    get: (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  };
+}
+
+export function getLiabilityHistory(loanId) {
+  return _ls().get(_histKey(loanId)) || [];
+}
+
+// Record that a payment was made for the given loan in the current period.
+// `loan` must be the engine-normalised loan object (numbers, history array).
+// The function appends to the existing history and saves it; the cumulative
+// savings metrics are recomputed from scratch each time so they stay consistent.
+export function recordLiabilityPayment(loanId, loan, { period, extraAmount = 0 }) {
+  const storage = _ls();
+  const history = storage.get(_histKey(loanId)) || [];
+
+  // Baseline amortisation (no extra payments from this point onward).
+  const baseline = amortize({ ...loan, extraPayments: [] });
+  const schedRow = amortize(loan).schedule[period];
+  if (!schedRow) return; // period out of range
+
+  const entry = {
+    period,
+    date: new Date().toISOString().slice(0, 10),
+    regularAmount: schedRow.payment - schedRow.extra,
+    extraAmount,
+    interestPaid: schedRow.interest,
+    principalPaid: schedRow.principal,
+    balanceAfter: schedRow.balance,
+    baselinePayoffPeriod: baseline.payoffPeriod,
+    baselineTotalInterest: baseline.totalInterest,
+  };
+
+  // Replace existing entry for this period (idempotent on re-record).
+  const idx = history.findIndex(e => e.period === period);
+  if (idx >= 0) history[idx] = entry;
+  else history.push(entry);
+
+  history.sort((a, b) => a.period - b.period);
+  storage.set(_histKey(loanId), history);
+  return entry;
+}
+
+// Wipe history for a loan (on delete or reset).
+export function clearLiabilityHistory(loanId) {
+  try { localStorage.removeItem(_histKey(loanId)); } catch {}
+}
+
+// Compute cumulative savings vs the original no-prepayment baseline.
+// Returns { interestSaved, periodsSaved, progressRows } where progressRows
+// is chronological and suitable for a running chart.
+export function cumulativeLiabilitySavings(loanId, loan) {
+  const history = getLiabilityHistory(loanId);
+  if (!history.length) return { interestSaved: 0, periodsSaved: 0, progressRows: [] };
+
+  const baseline = amortize({ ...loan, extraPayments: [] });
+  const current  = amortize(loan); // respects all extraPayments stored on the loan object
+
+  const interestSaved = Math.max(0, baseline.totalInterest - current.totalInterest);
+  const periodsSaved  = Math.max(0, baseline.payoffPeriod  - current.payoffPeriod);
+
+  // Build a running chart row per payment: cumulative extra paid, running interest saved.
+  let cumulativeExtra = 0;
+  const progressRows = history.map(e => {
+    cumulativeExtra += e.extraAmount || 0;
+    // Re-amortize up to the extra payments recorded so far to get a running saving snapshot.
+    const extrasUpToNow = (loan.extraPayments || []).filter(ep => ep.period <= e.period);
+    const withExtra = amortize({ ...loan, extraPayments: extrasUpToNow });
+    const runningInterestSaved = Math.max(0, baseline.totalInterest - withExtra.totalInterest);
+    const runningPeriodsSaved  = Math.max(0, baseline.payoffPeriod  - withExtra.payoffPeriod);
+    return {
+      date: e.date,
+      period: e.period,
+      balance: e.balanceAfter,
+      cumulativeExtra,
+      interestSaved: runningInterestSaved,
+      periodsSaved:  runningPeriodsSaved,
+    };
+  });
+
+  return { interestSaved, periodsSaved, progressRows };
+}
+
+// ─── LIABILITY → EXPENSE AUTO-INJECTION ──────────────────────────────────────
+// Reads a list of liabilities and returns a synthetic expense map for the given
+// calendar month that the Budget (Flow) tab can overlay onto the user's expense data.
+// Returns: { [generatedKey]: amount } where key is "liab_<loanId>".
+//
+// Only monthly-frequency loans are supported for now (biweekly: 2 payments/month
+// are summed so the monthly display stays clean).
+export function liabilityExpensesForMonth(liabilities, yr, mo) {
+  const result = {};
+  const today = new Date();
+
+  for (const l of (liabilities || [])) {
+    if (!l.id || !l.startDate) continue;
+
+    const principal = parseFloat(l.initialPrincipal) || 0;
+    const years     = parseFloat(l.amortizationYears) || 0;
+    if (!principal || !years) continue;
+
+    const rate = parseFloat(l.annualInterestRate) || 0;
+    const history = (l.history && l.history.length)
+      ? l.history
+      : [{ effectiveFromPeriod: 0, annualInterestRate: rate / 100 }];
+
+    const engineLoan = {
+      initialPrincipal: principal,
+      amortizationYears: years,
+      paymentFrequency: l.paymentFrequency || "monthly",
+      startDate: l.startDate,
+      history,
+      extraPayments: l.extraPayments || [],
+    };
+
+    const ppy    = periodsPerYear(engineLoan.paymentFrequency);
+    const start  = new Date(l.startDate);
+    const target = new Date(yr, mo, 1); // first day of target month
+
+    if (target < start) continue; // loan hasn't started yet
+
+    // Determine which period(s) fall within the target month.
+    const periodDays = 365.25 / ppy;
+    const startOfMonth = target;
+    const endOfMonth   = new Date(yr, mo + 1, 0, 23, 59, 59); // last moment of the month
+
+    const { schedule, payoffPeriod } = amortize(engineLoan);
+    let monthlyTotal = 0;
+
+    for (let k = 0; k < payoffPeriod; k++) {
+      // Approximate the date for period k.
+      const periodDate = new Date(start.getTime() + k * periodDays * 86400000);
+      if (periodDate >= startOfMonth && periodDate <= endOfMonth) {
+        const row = schedule[k];
+        if (row) monthlyTotal += row.payment; // includes regular + any extra for this period
+      }
+    }
+
+    if (monthlyTotal > 0.005) {
+      result[`liab_${l.id}`] = Math.round(monthlyTotal * 100) / 100;
+    }
+  }
+
+  return result;
+}
+
+// Build synthetic category objects for the liability expense entries, so BudgetTab
+// can render them alongside real categories without knowing they're injected.
+export function liabilityCategories(liabilities) {
+  const ICONS = { mortgage:"🏠", car_loan:"🚗", personal:"📉", student:"🎓", other:"🏷️" };
+  return (liabilities || [])
+    .filter(l => l.id && parseFloat(l.initialPrincipal) && parseFloat(l.amortizationYears))
+    .map(l => ({
+      k: `liab_${l.id}`,
+      n: l.name || "Loan",
+      i: ICONS[l.loanClass] || "🏷️",
+      lim: null,
+      o: null,
+      _isLiability: true, // flag so BudgetTab can hide rename/delete controls
+    }));
 }

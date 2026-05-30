@@ -1,17 +1,20 @@
-// Flow tab — monthly cash-flow: income vs expenses only (investments live in the Vault tab).
+// Flow tab — monthly cash-flow: income vs expenses (investments live in the Vault tab).
 //
-// Dual-Tap Interceptor: on each category row,
-//   • tapping the NAME label opens a rename modal
-//   • tapping the AMOUNT cell opens the slide-up CalcKeypad to log the value
-// Expenses also expose a low-visibility "＋ budget" link (progressive disclosure) that opens
-// the keypad for a monthly target. Income rows have no budget field.
+// Unified Category Interaction: tapping ANYWHERE on a category row opens a single
+// CategoryEditSheet bottom-sheet. The sheet contains:
+//   • A rename text field (hidden for read-only liability rows)
+//   • A dedicated in-sheet numpad for the transaction amount
+// Both live in the same sheet so the user modifies what they need and taps Save once.
+//
+// The CalcKeypad overlay is reserved for the optional budget-target sub-picker,
+// keeping the two pickers non-overlapping.
 //
 // The 24-Hour Dopamine Buffer (impulse kill-switch) sits at the bottom of the tab.
 
 import { useState } from "react";
 import Hero from "../components/Hero.jsx";
 import DonutSVG from "../components/DonutSVG.jsx";
-import CalcKeypad from "../components/CalcKeypad.jsx";
+import CalcKeypad, { evalExpr } from "../components/CalcKeypad.jsx";
 import DopamineBuffer from "../components/DopamineBuffer.jsx";
 import { ORB_VARS, orbColor, catEmoji } from "../components/orb.js";
 
@@ -23,8 +26,8 @@ export default function BudgetTab({
   getMD, secSum,
   impulseItems, onSetImpulse,
 }) {
-  const [keypad, setKeypad] = useState(null);   // { sec, k, kind:"actual"|"budget", value, label, accent }
-  const [renaming, setRenaming] = useState(null); // { sec, k, value }
+  // editSheet: { sec, k, name, amount, accent, isLiability } | null
+  const [editSheet, setEditSheet] = useState(null);
 
   const md = getMD(data, yr, mo);
   const mp = (plan?.[yr]?.[mo]) || { earn:{}, exp:{}, inv:{} };
@@ -50,15 +53,26 @@ export default function BudgetTab({
     .map(([k, v]) => ({ value: parseFloat(v) || 0 }))
     .filter(x => x.value > 0).sort((a, b) => b.value - a.value).slice(0, 6);
 
-  function commitKeypad(val) {
-    if (!keypad) return;
-    if (keypad.kind === "actual") onSetData(keypad.sec, keypad.k, val);
-    else onSetPlan("exp", keypad.k, val);
-    setKeypad(null);
+  function openEditSheet(sec, cat, accent) {
+    setEditSheet({
+      sec,
+      k: cat.k,
+      name: cat.n,
+      amount: String(md?.[sec]?.[cat.k] || ""),
+      accent,
+      isLiability: !!cat._isLiability,
+    });
   }
-  function commitRename(name) {
-    if (renaming && name.trim()) onRenameCat(renaming.sec, renaming.k, name.trim());
-    setRenaming(null);
+
+  function commitEditSheet({ name, amount }) {
+    if (!editSheet) return;
+    const { sec, k, name: origName } = editSheet;
+    if (name && name.trim() && name.trim() !== origName && !editSheet.isLiability) {
+      onRenameCat(sec, k, name.trim());
+    }
+    const parsed = evalExpr(amount);
+    onSetData(sec, k, Number.isFinite(parsed) ? parsed : 0);
+    setEditSheet(null);
   }
 
   return (
@@ -109,41 +123,50 @@ export default function BudgetTab({
               </div>
               <div style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", overflow:"hidden" }}>
                 {list.map(cat => {
-                  const actual = parseFloat(md?.[sec]?.[cat.k] || 0);
+                  const actual  = parseFloat(md?.[sec]?.[cat.k] || 0);
                   const planned = sec === "exp" ? (parseFloat(mp?.exp?.[cat.k] || 0) || null) : null;
-                  const pct = planned ? Math.min(100, (actual / planned) * 100) : null;
-                  const over = planned != null && actual > planned;
-                  const color = orbColor(cat);
+                  const pct     = planned ? Math.min(100, (actual / planned) * 100) : null;
+                  const over    = planned != null && actual > planned;
+                  const color   = orbColor(cat);
+
                   return (
-                    <div key={cat.k} style={{ borderBottom:"1px solid var(--bg-3)", padding:"11px 16px" }}>
+                    <div
+                      key={cat.k}
+                      onClick={() => openEditSheet(sec, cat, accent)}
+                      style={{ borderBottom:"1px solid var(--bg-3)", padding:"11px 16px", cursor:"pointer" }}
+                    >
                       <div style={{ display:"flex", alignItems:"center", gap:12 }}>
-                        <div style={{ width:34, height:34, borderRadius:"50%", background:color, boxShadow:`0 0 12px ${color}55`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:17, flexShrink:0 }}>
+                        <div style={{
+                          width:34, height:34, borderRadius:"50%",
+                          background: color, boxShadow:`0 0 12px ${color}55`,
+                          display:"flex", alignItems:"center", justifyContent:"center",
+                          fontSize:17, flexShrink:0,
+                        }}>
                           {catEmoji(cat)}
                         </div>
-                        {/* Tap NAME → rename */}
-                        <div onClick={() => setRenaming({ sec, k: cat.k, value: cat.n })}
-                          style={{ flex:1, minWidth:0, cursor:"pointer" }}>
-                          <div style={{ fontSize:14, fontWeight:600, color:"var(--tx)", whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis" }}>{cat.n}</div>
+
+                        <div style={{ flex:1, minWidth:0 }}>
+                          <div style={{ fontSize:14, fontWeight:600, color:"var(--tx)", whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis" }}>
+                            {cat.n}
+                          </div>
                           {planned != null && (
                             <div style={{ height:4, background:"var(--bg-3)", borderRadius:2, overflow:"hidden", marginTop:5 }}>
                               <div style={{ width:`${pct}%`, height:"100%", background: over ? "var(--expense)" : accent }} />
                             </div>
                           )}
                         </div>
-                        {/* Tap AMOUNT → calculator keypad */}
-                        <div onClick={() => setKeypad({ sec, k: cat.k, kind:"actual", value: String(md?.[sec]?.[cat.k] || ""), label: `${cat.n} — ${MONTHS[mo]}`, accent })}
-                          style={{ textAlign:"right", flexShrink:0, cursor:"pointer", padding:"2px 0 2px 8px" }}>
-                          <div style={{ fontSize:15, fontWeight:800, color: actual > 0 ? "var(--tx)" : "var(--tx-dim)" }}>{fC(actual)}</div>
-                          {planned != null && <div style={{ fontSize:10, color: over ? "var(--expense)" : "var(--tx-mut)", fontWeight:600 }}>of {fS(planned)}</div>}
+
+                        <div style={{ textAlign:"right", flexShrink:0, padding:"2px 0 2px 8px" }}>
+                          <div style={{ fontSize:15, fontWeight:800, color: actual > 0 ? "var(--tx)" : "var(--tx-dim)" }}>
+                            {fC(actual)}
+                          </div>
+                          {planned != null && (
+                            <div style={{ fontSize:10, color: over ? "var(--expense)" : "var(--tx-mut)", fontWeight:600 }}>
+                              of {fS(planned)}
+                            </div>
+                          )}
                         </div>
                       </div>
-                      {/* Expense-only progressive budget disclosure */}
-                      {sec === "exp" && planned == null && (
-                        <div onClick={() => setKeypad({ sec, k: cat.k, kind:"budget", value:"", label:`Monthly budget — ${cat.n}`, accent:"var(--tx-mut)" })}
-                          style={{ marginLeft:46, marginTop:6, fontSize:11, fontWeight:600, color:"var(--tx-dim)", cursor:"pointer" }}>
-                          ＋ set monthly budget
-                        </div>
-                      )}
                     </div>
                   );
                 })}
@@ -159,25 +182,228 @@ export default function BudgetTab({
       {/* 24-Hour Dopamine Buffer */}
       <DopamineBuffer items={impulseItems || []} onSetItems={onSetImpulse} fC={fC} monthlyIncome={income} avgDailySpend={avgDailySpend} />
 
-      {/* Calculator keypad overlay */}
-      <CalcKeypad
-        open={!!keypad}
-        value={keypad?.value}
-        label={keypad?.label}
-        accent={keypad?.accent}
-        onConfirm={commitKeypad}
-        onClose={() => setKeypad(null)}
-      />
-
-      {/* Rename modal */}
-      {renaming && (
-        <RenameModal value={renaming.value} onSave={commitRename} onClose={() => setRenaming(null)} />
+      {/* Unified category edit sheet */}
+      {editSheet && (
+        <CategoryEditSheet
+          sheet={editSheet}
+          mo={mo}
+          MONTHS={MONTHS}
+          fC={fC}
+          onConfirm={commitEditSheet}
+          onClose={() => setEditSheet(null)}
+          onSetBudget={(k, val) => { onSetPlan("exp", k, val); }}
+          budgetValue={editSheet.sec === "exp" ? String(mp?.exp?.[editSheet.k] || "") : null}
+        />
       )}
     </div>
   );
 }
 
-const navBtn = { background:"none", border:"none", color:"var(--tx)", fontSize:22, fontWeight:700, cursor:"pointer", lineHeight:1, padding:"0 4px", fontFamily:"inherit" };
+// ── Inline numpad keys ────────────────────────────────────────────────────────
+const INLINE_KEYS = [
+  ["7","8","9","÷"],
+  ["4","5","6","×"],
+  ["1","2","3","−"],
+  [".","0","⌫","+"],
+];
+
+// ── Unified edit sheet ────────────────────────────────────────────────────────
+// Single bottom-sheet panel: rename field + inline numpad + optional budget target.
+// The inline numpad avoids layering a second position:fixed overlay inside the sheet.
+function CategoryEditSheet({ sheet, mo, MONTHS, fC, onConfirm, onClose, onSetBudget, budgetValue }) {
+  const [name,   setName]   = useState(sheet.name || "");
+  const [expr,   setExpr]   = useState(sheet.amount || "");
+  const [showBudgetKeypad, setShowBudgetKeypad] = useState(false);
+
+  const live = evalExpr(expr);
+  const showLive = Number.isFinite(live) && /[+\-×÷]/.test(expr.slice(1));
+
+  // Swipe-down to dismiss
+  const [touchStartY, setTouchStartY] = useState(null);
+  function handleTouchStart(e) { setTouchStartY(e.touches[0].clientY); }
+  function handleTouchMove(e) {
+    if (touchStartY === null) return;
+    if (e.touches[0].clientY - touchStartY > 70) onClose();
+  }
+  function handleTouchEnd() { setTouchStartY(null); }
+
+  function pressKey(k) {
+    if (k === "⌫") { setExpr(e => e.slice(0, -1)); return; }
+    if ("÷×−+".includes(k) && /[+\-×÷]$/.test(expr)) { setExpr(e => e.slice(0, -1) + k); return; }
+    setExpr(e => e + k);
+  }
+
+  function handleSave() {
+    onConfirm({ name, amount: expr });
+    onClose();
+  }
+
+  return (
+    <>
+      {/* Backdrop */}
+      <div
+        onClick={onClose}
+        style={{ position:"fixed", inset:0, zIndex:500, background:"rgba(0,0,0,.55)" }}
+      />
+
+      {/* Sheet panel */}
+      <div
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        style={{
+          position:"fixed", left:0, right:0, bottom:0, zIndex:501,
+          background:"rgba(13,15,28,.97)",
+          backdropFilter:"blur(24px)",
+          WebkitBackdropFilter:"blur(24px)",
+          borderRadius:"24px 24px 0 0",
+          border:"1px solid rgba(255,255,255,.08)",
+          borderBottom:"none",
+          paddingBottom:"calc(16px + env(safe-area-inset-bottom, 0px))",
+          boxShadow:"0 -8px 40px rgba(0,0,0,.55)",
+          maxHeight:"90vh",
+          overflowY:"auto",
+        }}
+      >
+        {/* Drag handle */}
+        <div style={{ display:"flex", justifyContent:"center", padding:"12px 0 4px" }}>
+          <div style={{ width:36, height:4, borderRadius:2, background:"rgba(255,255,255,.2)" }} />
+        </div>
+
+        {/* Header */}
+        <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:"6px 18px 12px" }}>
+          <div>
+            <div style={{ fontSize:11, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color: sheet.accent, marginBottom:2 }}>
+              {sheet.sec === "earn" ? "Income" : "Expense"} · {MONTHS[mo]}
+            </div>
+            <div style={{ fontSize:17, fontWeight:800, color:"var(--tx)" }}>{sheet.name}</div>
+          </div>
+          <button onClick={onClose} style={{
+            background:"rgba(255,255,255,.08)", border:"none", borderRadius:20,
+            width:34, height:34, cursor:"pointer", color:"var(--tx-mut)", fontSize:16,
+            display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0,
+          }}>✕</button>
+        </div>
+
+        <div style={{ padding:"0 16px" }}>
+          {/* Rename field */}
+          {!sheet.isLiability && (
+            <div style={{ marginBottom:12 }}>
+              <div style={{ fontSize:10, fontWeight:700, letterSpacing:1, textTransform:"uppercase", color:"var(--tx-mut)", marginBottom:5 }}>Category name</div>
+              <input
+                value={name}
+                onChange={e => setName(e.target.value)}
+                onKeyDown={e => { if (e.key === "Enter") e.target.blur(); }}
+                placeholder="Category name"
+                style={{
+                  width:"100%", padding:"10px 12px",
+                  background:"rgba(255,255,255,.06)",
+                  border:"1px solid rgba(255,255,255,.10)",
+                  borderRadius:12, color:"var(--tx)",
+                  fontFamily:"inherit", fontSize:14, fontWeight:600,
+                  outline:"none", boxSizing:"border-box",
+                }}
+              />
+            </div>
+          )}
+
+          {/* Amount display */}
+          <div style={{
+            background:"rgba(255,255,255,.04)",
+            border:`1px solid ${sheet.accent}55`,
+            borderRadius:14, padding:"10px 14px",
+            marginBottom:10, minHeight:52,
+            display:"flex", flexDirection:"column", justifyContent:"center",
+          }}>
+            <div style={{ fontSize:26, fontWeight:800, color:"var(--tx)", textAlign:"right", wordBreak:"break-all", fontFamily:"'Inter',system-ui,sans-serif" }}>
+              {expr || "0"}
+            </div>
+            {showLive && (
+              <div style={{ fontSize:12, color:"var(--tx-mut)", fontWeight:600, textAlign:"right", marginTop:2 }}>
+                = {Math.round(live * 100) / 100}
+              </div>
+            )}
+          </div>
+
+          {/* Inline numpad */}
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(4, 1fr)", gap:6, marginBottom:12 }}>
+            {INLINE_KEYS.flat().map(k => {
+              const isOp = "÷×−+".includes(k);
+              return (
+                <button
+                  key={k}
+                  onClick={() => pressKey(k)}
+                  style={{
+                    padding:"14px 0", borderRadius:12,
+                    border:"1px solid rgba(255,255,255,.06)",
+                    background: isOp
+                      ? `color-mix(in srgb, ${sheet.accent} 22%, transparent)`
+                      : "rgba(255,255,255,.05)",
+                    color: isOp ? sheet.accent : "var(--tx)",
+                    fontSize: k === "⌫" ? 18 : 20,
+                    fontWeight: isOp ? 700 : 600,
+                    cursor:"pointer", fontFamily:"inherit",
+                  }}
+                >
+                  {k}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Budget target (expense-only, optional) */}
+          {sheet.sec === "exp" && !sheet.isLiability && (
+            <div
+              onClick={() => setShowBudgetKeypad(true)}
+              style={{
+                marginBottom:12, padding:"9px 12px",
+                background:"rgba(255,255,255,.04)",
+                border:"1px solid rgba(255,255,255,.07)",
+                borderRadius:12, cursor:"pointer",
+                display:"flex", justifyContent:"space-between", alignItems:"center",
+              }}
+            >
+              <div style={{ fontSize:11, fontWeight:700, letterSpacing:1, textTransform:"uppercase", color:"var(--tx-mut)" }}>Budget target</div>
+              <div style={{ fontSize:13, fontWeight:700, color: budgetValue ? "var(--tx)" : "var(--tx-dim)", fontFamily:"monospace" }}>
+                {budgetValue ? `$${budgetValue}` : "＋ Set"}
+              </div>
+            </div>
+          )}
+
+          {/* Save button */}
+          <button
+            onClick={handleSave}
+            style={{
+              width:"100%", padding:"14px 0",
+              borderRadius:16, border:"none",
+              background:`linear-gradient(135deg, ${sheet.accent}, color-mix(in srgb, ${sheet.accent} 70%, #000))`,
+              color:"#fff", fontSize:15, fontWeight:800,
+              cursor:"pointer", fontFamily:"inherit",
+              boxShadow:`0 6px 20px ${sheet.accent}44`,
+            }}
+          >
+            Save
+          </button>
+        </div>
+      </div>
+
+      {/* Budget target keypad — positioned:fixed, renders above the sheet's z-index */}
+      <CalcKeypad
+        open={showBudgetKeypad}
+        value={budgetValue || ""}
+        label={`Monthly budget — ${sheet.name}`}
+        accent="var(--tx-mut)"
+        onConfirm={val => { onSetBudget(sheet.k, val); setShowBudgetKeypad(false); }}
+        onClose={() => setShowBudgetKeypad(false)}
+      />
+    </>
+  );
+}
+
+const navBtn = {
+  background:"none", border:"none", color:"var(--tx)", fontSize:22,
+  fontWeight:700, cursor:"pointer", lineHeight:1, padding:"0 4px", fontFamily:"inherit",
+};
 
 function BreakdownRow({ color, label, value, bold }) {
   return (
@@ -185,24 +411,6 @@ function BreakdownRow({ color, label, value, bold }) {
       <div style={{ width:10, height:10, borderRadius:3, background:color, flexShrink:0 }} />
       <div style={{ flex:1, fontSize:12, color:"var(--tx-mut)", fontWeight: bold ? 700 : 500 }}>{label}</div>
       <div style={{ fontSize:13, fontWeight: bold ? 800 : 700, color:"var(--tx)" }}>{value}</div>
-    </div>
-  );
-}
-
-function RenameModal({ value, onSave, onClose }) {
-  const [v, setV] = useState(value || "");
-  return (
-    <div onClick={onClose} style={{ position:"fixed", inset:0, zIndex:480, background:"rgba(0,0,0,.6)", display:"flex", alignItems:"center", justifyContent:"center", padding:"24px" }}>
-      <div onClick={e => e.stopPropagation()} style={{ width:"100%", maxWidth:360, background:"var(--bg-1)", borderRadius:"var(--r-card)", padding:"18px" }}>
-        <div style={{ fontSize:15, fontWeight:800, color:"var(--tx)", marginBottom:12 }}>Rename category</div>
-        <input value={v} onChange={e => setV(e.target.value)} autoFocus
-          onKeyDown={e => { if (e.key === "Enter") onSave(v); }}
-          style={{ width:"100%", padding:"12px 14px", background:"var(--bg-2)", border:"1px solid var(--bg-3)", borderRadius:12, color:"var(--tx)", fontFamily:"inherit", fontSize:15, fontWeight:600, outline:"none", boxSizing:"border-box" }} />
-        <div style={{ display:"flex", gap:8, marginTop:14 }}>
-          <button onClick={onClose} style={{ flex:"0 0 32%", padding:"11px 0", borderRadius:12, border:"1px solid var(--bg-3)", background:"transparent", color:"var(--tx-mut)", fontSize:13, fontWeight:700, cursor:"pointer", fontFamily:"inherit" }}>Cancel</button>
-          <button onClick={() => onSave(v)} style={{ flex:1, padding:"11px 0", borderRadius:12, border:"none", background:"var(--acc-budget)", color:"#fff", fontSize:14, fontWeight:800, cursor:"pointer", fontFamily:"inherit" }}>Save</button>
-        </div>
-      </div>
     </div>
   );
 }

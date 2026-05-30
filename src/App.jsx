@@ -15,6 +15,8 @@ import { SplashScreen } from "@capacitor/splash-screen";
 import { BiometricAuth } from "@aparajita/capacitor-biometric-auth";
 import { Keyboard, KeyboardResize } from "@capacitor/keyboard";
 import { signInWithGoogle, signOutGoogle, refreshGoogleAccessToken } from "./auth/googleAuth";
+import { initSessionManager, destroySessionManager, recordActivity } from "./auth/sessionManager";
+import { liabilityExpensesForMonth, liabilityCategories } from "./utils/debtEngine";
 import { downloadSnapshot, uploadSnapshot } from "./sync/driveSync";
 import { gatherSnapshot, applySnapshot, hasLocalData, snapshotFingerprint } from "./sync/dataSnapshot";
 import { inviteFamilyMember, listIncomingFamilyShares, downloadFamilyFile, listOwnedFamilyMembers, removeFamilyMember, pushFamilyFile, releaseFamilyLock, isLockHeldBy, isLockStale, LOCK_STALE_MS, peekFamilyFile } from "./sync/familyShare";
@@ -36,7 +38,7 @@ const PK_USER   = (email, ws) => `aaFamPort6_${email}${wsSuffix(ws)}`;
 const LIMK_USER = (email, ws) => `aaFamLims6_${email}${wsSuffix(ws)}`;
 const CK_USER   = (email, ws) => `aaFamCfg6_${email}${wsSuffix(ws)}`;
 const PLANK_USER = (email, ws) => `aaFamPlan6_${email}${wsSuffix(ws)}`;
-const APP_VERSION = "2026.05.30.1708";
+const APP_VERSION = "2026.05.30.1815";
 
 // ─── AURORA design tokens (ZyncFin 2.0) ───────────────────────────────────────
 // Per-section accents drive the gradient hero color. CSS vars are injected at
@@ -305,8 +307,8 @@ export function getEffectiveLim(cat, yr, mo, lims) {
 // ─── STYLES ──────────────────────────────────────────────────────────────────
 const S = {
   app: { display:"flex", flexDirection:"column", height:"100vh", background:"var(--bg)", color:"var(--aa-text)", fontFamily:"'Inter',system-ui,-apple-system,sans-serif", overflow:"hidden", position:"relative" },
-  // topbar
-  topbar: { display:"flex", alignItems:"center", justifyContent:"space-between", padding:"12px 18px 10px", borderBottom:"1px solid var(--aa-border)", flexShrink:0, background:"var(--aa-bg)" },
+  // topbar — owns safe-area-inset-top so Hero doesn't need it
+  topbar: { display:"flex", alignItems:"center", justifyContent:"space-between", padding:"12px 18px 10px", paddingTop:"calc(12px + env(safe-area-inset-top, 0px))", borderBottom:"1px solid var(--aa-border)", flexShrink:0, background:"var(--aa-bg)" },
   brand: { display:"flex", alignItems:"center", gap:8 },
   brandIco: { width:30, height:30, borderRadius:8, background:"rgba(0,200,120,.12)", border:"1px solid rgba(0,200,120,.20)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:15, flexShrink:0 },
   brandName: { fontSize:15, fontWeight:800, letterSpacing:"-.6px", fontFamily:"'Inter',system-ui,sans-serif" },
@@ -320,7 +322,8 @@ const S = {
   // content
   // Tabs are full-bleed (hero touches the edges) and manage their own inner padding,
   // so the content scroller has no horizontal padding (kills the stray side gutter).
-  content: { flex:1, overflowY:"auto", overflowX:"hidden", padding:0, paddingBottom:"calc(24px + env(safe-area-inset-bottom, 0px))", background:"var(--bg)" },
+  // Left/right safe-area guards handle iPhone landscape notch areas.
+  content: { flex:1, overflowY:"auto", overflowX:"hidden", padding:0, paddingBottom:"calc(24px + env(safe-area-inset-bottom, 0px))", paddingLeft:"env(safe-area-inset-left, 0px)", paddingRight:"env(safe-area-inset-right, 0px)", background:"var(--bg)" },
   // bnav
   bnav: { display:"flex", background:"var(--bg)", borderTop:"1px solid var(--bg-3)", padding:"6px 0 0", paddingBottom:"calc(10px + env(safe-area-inset-bottom, 0px))", flexShrink:0 },
 };
@@ -3070,6 +3073,23 @@ export default function App() {
     return () => { clearInterval(id); document.removeEventListener("visibilitychange", onVis); };
   }, [screen, user]);
 
+  // Inactivity + foreground re-lock via sessionManager.
+  // Activated only after the user is fully inside the app shell (not on login / biolock).
+  // When the manager fires, we route back to "biolock" if Face ID is enrolled, otherwise
+  // the full login screen — the user must re-authenticate before data is visible again.
+  useEffect(() => {
+    if (screen !== "app" || !user) return;
+    initSessionManager({
+      onLock: (reason) => {
+        console.info("[session] locking — reason:", reason);
+        saveSession({ user, lastActive: 0 }); // expire grace so biolock challenges on resume
+        if (bioEmail) setScreen("biolock");
+        else setScreen("login");
+      },
+    });
+    return () => destroySessionManager();
+  }, [screen, user, bioEmail]); // eslint-disable-line
+
   // Inject CSS variables for current theme + per-section accent overrides.
   useEffect(() => {
     function applyTheme(t) {
@@ -3589,19 +3609,32 @@ export default function App() {
     return () => clearInterval(interval);
   }, [workspace, googleToken, screen]); // eslint-disable-line
 
-  function handleLogout() {
+  async function handleLogout() {
     // Best-effort lock release before sign-out
     if (workspace.kind === "family" && googleToken && isLockHeldBy(familyRemote, user)) {
       const pass = getSavedPassphrase(workspace.fileId);
       releaseFamilyLock(googleToken, workspace.fileId, user, pass).catch(() => {});
     }
-    signOutGoogle();
+
+    // Destroy session tracker before clearing state so no stale onLock fires.
+    destroySessionManager();
+
+    // Wipe all OAuth credentials (in-memory cache + native SDK session + init promise).
+    await signOutGoogle();
+
+    // Clear the persisted session + last-user keys so the boot sequence cannot
+    // silently restore the session on next launch (was the bypass vector).
     clearSession();
+    await Promise.allSettled([
+      Preferences.remove({ key: LAST_EMAIL_KEY }),
+      Preferences.remove({ key: "aaFamBioEmail" }),
+      Preferences.remove({ key: `aaFamBioAsked_${user}` }),
+    ]);
+
     setGoogleToken(null);
     setConflict(null);
     setWorkspace({ kind: "solo" });
     setFamilyRemote(null);
-    Preferences.remove({ key: "aaFamBioEmail" });
     setBioEmail(null);
     setShowBioEnroll(false);
     // Reset all in-memory state so the next user starts clean
@@ -3786,6 +3819,7 @@ export default function App() {
   const ptrRef = useRef({ startY: 0, atTop: false });
 
   function onTouchStart(e) {
+    recordActivity(); // reset inactivity timer on any user touch
     const scrollTop = e.currentTarget.scrollTop;
     setSwipeStart({ x: e.touches[0].clientX, y: e.touches[0].clientY, scrollTop });
     ptrRef.current = { startY: e.touches[0].clientY, atTop: scrollTop === 0 };
@@ -3904,21 +3938,41 @@ export default function App() {
             showInr={showInr} onToggleInr={() => setShowInr(v => !v)} fxDate={fxDate}
           />
         )}
-        {tab === "budget" && (
-          <BudgetTab2
-            yr={yr} mo={mo} cats={cats} data={data} plan={plan} lims={lims}
-            onSetData={handleSetData}
-            onSetPlan={handleSetPlan}
-            onAddCat={setAddCatSec}
-            onRenameCat={handleRenameCat}
-            onSetYr={setYr} onSetMo={setMo}
-            fC={fC} fS={fS}
-            MONTHS={MONTHS} MONTHS_FULL={MONTHS_FULL}
-            getMD={getMD} secSum={secSum}
-            CalcInput={CalcInput}
-            impulseItems={impulseItems} onSetImpulse={saveImpulse}
-          />
-        )}
+        {tab === "budget" && (() => {
+          // Inject recurring liability payments (mortgage, car loan, etc.) as synthetic
+          // read-only expense rows so cash-flow accounting is always complete.
+          const liabExpMap  = liabilityExpensesForMonth(liabilities, yr, mo);
+          const liabCatList = liabilityCategories(liabilities);
+          const augCats = liabCatList.length
+            ? { ...cats, exp: [...(cats.exp || []), ...liabCatList] }
+            : cats;
+          // Merge liability amounts into a one-level-deep copy of data so real user entries
+          // are never mutated. The injected keys use the "liab_<id>" prefix which avoids
+          // collision with any user-created category key.
+          const augData = liabCatList.length ? (() => {
+            const d = { ...data };
+            if (!d[yr]) d[yr] = {};
+            const mo0 = { ...(d[yr][mo] || { earn:{}, exp:{}, inv:{} }) };
+            mo0.exp = { ...mo0.exp, ...liabExpMap };
+            d[yr] = { ...d[yr], [mo]: mo0 };
+            return d;
+          })() : data;
+          return (
+            <BudgetTab2
+              yr={yr} mo={mo} cats={augCats} data={augData} plan={plan} lims={lims}
+              onSetData={handleSetData}
+              onSetPlan={handleSetPlan}
+              onAddCat={setAddCatSec}
+              onRenameCat={handleRenameCat}
+              onSetYr={setYr} onSetMo={setMo}
+              fC={fC} fS={fS}
+              MONTHS={MONTHS} MONTHS_FULL={MONTHS_FULL}
+              getMD={getMD} secSum={secSum}
+              CalcInput={CalcInput}
+              impulseItems={impulseItems} onSetImpulse={saveImpulse}
+            />
+          );
+        })()}
         {tab === "save" && (
           <SaveTab
             portSum={portSum} fC={fC} fS={fS}

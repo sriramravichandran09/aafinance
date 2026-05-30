@@ -91,7 +91,44 @@ export async function isGoogleSessionAlive() {
   } catch { return false; }
 }
 
+// Bulletproof sign-out: wipes the in-memory token cache, calls the native SDK logout,
+// then resets the init promise so a subsequent login always re-authenticates from scratch
+// rather than silently restoring a cached session. This closes the bypass where tapping
+// Sign Out appeared to succeed but re-launching the app immediately skipped the login screen.
 export async function signOutGoogle() {
-  await ensureInit();
-  try { await SocialLogin.logout({ provider: "google" }); } catch {}
+  // 1. Destroy in-memory token cache immediately — no residual token can be returned
+  //    by refreshGoogleAccessToken() after this point.
+  _tokenCache = { token: null, gotAt: 0 };
+
+  // 2. Revoke the native SDK session so the device OS and Google's keychain entry
+  //    are cleared. Wrapped in try/catch because the plugin may throw if there is
+  //    no active session (e.g., token already expired).
+  try {
+    await ensureInit();
+    await SocialLogin.logout({ provider: "google" });
+  } catch (e) {
+    // Non-fatal: the local cache is already cleared above; the SDK session may
+    // already be gone (e.g., revoked remotely). Log for debugging but do not rethrow.
+    console.warn("[googleAuth] SocialLogin.logout threw (non-fatal):", e?.message || e);
+  }
+
+  // 3. Reset the init promise so the next signInWithGoogle() call re-runs initialize()
+  //    from scratch. This prevents the SDK from restoring a silent session via its own
+  //    internal cache after a logout.
+  initPromise = null;
+
+  // 4. On native platforms, explicitly check and log-out any lingering session state
+  //    detected by the SDK (defensive, covers edge-cases where logout() succeeds but
+  //    isLoggedIn() still returns true due to OS keychain timing).
+  if (Capacitor.isNativePlatform()) {
+    try {
+      await ensureInit();
+      const { isLoggedIn } = await SocialLogin.isLoggedIn({ provider: "google" });
+      if (isLoggedIn) {
+        await SocialLogin.logout({ provider: "google" });
+      }
+    } catch { /* best-effort cleanup */ }
+    // Reset again after the second attempt so init is clean for the next login.
+    initPromise = null;
+  }
 }

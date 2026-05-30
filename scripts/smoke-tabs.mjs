@@ -110,7 +110,7 @@ check("SaveTab", { Comp: SaveTab, props: {
 check("ToolsTab", { Comp: ToolsTab, props: {
   user:"sri@x.com", cfg:{ displayName:"Sri" }, theme:"dark", bioEmail:"sri@x.com",
   accentVars:{}, onSetAccent:noop, onCycleTheme:noop, onToggleBio:noop, onOpenSettings:noop,
-}}, ["Hub", "Categories", "Face ID", "Theme", "Section accent colors"]);
+}}, ["Hub", "Categories", "Face ID", "Theme", "Accent Colors"]);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
