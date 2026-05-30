@@ -1,25 +1,36 @@
-// Tools tab — colorful tile grid (Buddy-style). Tiles either perform an action directly
-// (Theme cycles) or open the full Settings sheet focused/scrolled. No duplicate inline settings.
+// Tools tab — colorful tile grid (Buddy-style). Each tile opens its OWN focused
+// settings sheet (Categories, Family, Currency, …). Two tiles are self-contained
+// quick toggles that change in place without opening anything:
+//   • Theme   → cycles Auto / Light / Dark
+//   • Face ID → toggles quick-unlock on / off
+// The "All Settings" tile opens the full sheet.
 
 import Hero from "../components/Hero.jsx";
 
-const TILES = [
-  { key:"categories", title:"Categories",     desc:"Add, rename or remove",       icon:"📋", color:"var(--orb-1)" },
-  { key:"family",     title:"Family Sharing",  desc:"Spouse + workspace",          icon:"👨‍👩‍👧", color:"var(--orb-7)" },
-  { key:"security",   title:"Face ID",         desc:"Quick unlock",                icon:"🛡️", color:"var(--orb-3)" },
-  { key:"theme",      title:"Theme",           desc:"Cycle dark / light / auto",   icon:"🎨", color:"var(--orb-2)" },
-  { key:"currency",   title:"Currency",        desc:"Base + convert + live FX",    icon:"💱", color:"var(--orb-5)" },
-  { key:"backup",     title:"Backup",          desc:"Export / restore JSON",       icon:"💾", color:"var(--orb-6)" },
-  { key:"personal",   title:"Personal Info",   desc:"Name, spouse, DOB",           icon:"👤", color:"var(--orb-8)" },
-  { key:"settings",   title:"All Settings",    desc:"Everything in one place",     icon:"⚙️", color:"var(--orb-4)" },
-];
-
-export default function ToolsTab({ user, cfg, theme, onOpenSettings, onCycleTheme, accentVars, onSetAccent }) {
+export default function ToolsTab({
+  user, cfg, theme, bioEmail,
+  onOpenSettings, onCycleTheme, onToggleBio,
+  accentVars, onSetAccent,
+}) {
   const themeLabel = theme === "system" ? "Auto" : theme === "dark" ? "Dark" : "Light";
+  const bioOn = bioEmail === user;
 
-  function handleTile(key) {
-    if (key === "theme") { onCycleTheme(); return; }
-    onOpenSettings(key);
+  // toggle: handled in place. open: routes to a focused settings sheet.
+  const TILES = [
+    { key:"categories", title:"Categories",     desc:"Add, rename or remove",     icon:"📋", color:"var(--orb-1)", action:"open" },
+    { key:"family",     title:"Family Sharing",  desc:"Spouse + workspace",        icon:"👨‍👩‍👧", color:"var(--orb-7)", action:"open" },
+    { key:"security",   title:"Face ID",         desc: bioOn ? "On — tap to turn off" : "Off — tap to turn on", icon:"🛡️", color:"var(--orb-3)", action:"toggleBio", on:bioOn },
+    { key:"theme",      title:"Theme",           desc:`Currently: ${themeLabel}`,  icon:"🎨", color:"var(--orb-2)", action:"cycleTheme" },
+    { key:"currency",   title:"Currency",        desc:"Base + convert + live FX",  icon:"💱", color:"var(--orb-5)", action:"open" },
+    { key:"backup",     title:"Backup",          desc:"Export / restore JSON",     icon:"💾", color:"var(--orb-6)", action:"open" },
+    { key:"personal",   title:"Personal Info",   desc:"Name, spouse, DOB",         icon:"👤", color:"var(--orb-8)", action:"open" },
+    { key:"settings",   title:"All Settings",    desc:"Everything in one place",   icon:"⚙️", color:"var(--orb-4)", action:"open" },
+  ];
+
+  function handleTile(t) {
+    if (t.action === "cycleTheme") return onCycleTheme();
+    if (t.action === "toggleBio")  return onToggleBio();
+    onOpenSettings(t.key === "settings" ? null : t.key);
   }
 
   return (
@@ -35,9 +46,14 @@ export default function ToolsTab({ user, cfg, theme, onOpenSettings, onCycleThem
       <div style={{ padding:"16px" }}>
         <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12, marginBottom:18 }}>
           {TILES.map(t => (
-            <div key={t.key} onClick={() => handleTile(t.key)} style={{
+            <div key={t.key} onClick={() => handleTile(t)} style={{
               background:"var(--bg-1)", borderRadius:"var(--r-tile)", padding:"16px", cursor:"pointer",
+              position:"relative",
             }}>
+              {/* live state dot for the in-place toggles */}
+              {t.action === "toggleBio" && (
+                <div style={{ position:"absolute", top:14, right:14, width:9, height:9, borderRadius:"50%", background: t.on ? "var(--balance)" : "var(--tx-dim)" }} />
+              )}
               <div style={{
                 width:48, height:48, borderRadius:14,
                 display:"flex", alignItems:"center", justifyContent:"center",
@@ -45,9 +61,7 @@ export default function ToolsTab({ user, cfg, theme, onOpenSettings, onCycleThem
                 boxShadow: `0 6px 16px color-mix(in srgb, ${t.color} 40%, transparent)`,
               }}>{t.icon}</div>
               <div style={{ fontSize:14, fontWeight:700, color:"var(--tx)", marginBottom:2 }}>{t.title}</div>
-              <div style={{ fontSize:11, color:"var(--tx-mut)", lineHeight:1.45 }}>
-                {t.key === "theme" ? `Currently: ${themeLabel}` : t.desc}
-              </div>
+              <div style={{ fontSize:11, color:"var(--tx-mut)", lineHeight:1.45 }}>{t.desc}</div>
             </div>
           ))}
         </div>

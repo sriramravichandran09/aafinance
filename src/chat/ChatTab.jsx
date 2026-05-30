@@ -2170,7 +2170,7 @@ export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, c
     <div style={{ display:"flex", flexDirection:"column", height:"100%" }}>
       {/* Header */}
       <div style={{ padding:"12px 16px 10px", borderBottom:"1px solid var(--aa-border)", flexShrink:0, display:"flex", alignItems:"center", gap:10 }}>
-        <div style={{ width:36, height:36, borderRadius:"50%", background:"linear-gradient(135deg,#00c878,#3b8bf0)", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
+        <div style={{ width:36, height:36, borderRadius:"50%", background:"linear-gradient(135deg, var(--acc-overview), var(--acc-budget))", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
           <ZyncBotIcon size={22} />
         </div>
         <div>
@@ -2188,7 +2188,7 @@ export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, c
         {msgs.map((m, i) => (
           <div key={i} style={{ display:"flex", justifyContent: m.role==="user" ? "flex-end" : "flex-start", alignItems:"flex-end", gap:7 }}>
             {m.role === "ai" && (
-              <div style={{ width:26, height:26, borderRadius:"50%", background:"linear-gradient(135deg,#00c878,#3b8bf0)", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, marginBottom:2 }}>
+              <div style={{ width:26, height:26, borderRadius:"50%", background:"linear-gradient(135deg, var(--acc-overview), var(--acc-budget))", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, marginBottom:2 }}>
                 <ZyncBotIcon size={16} />
               </div>
             )}

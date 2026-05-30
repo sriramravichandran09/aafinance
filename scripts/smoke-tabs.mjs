@@ -91,13 +91,13 @@ const ToolsTab    = load(resolve(SRC, "tabs/ToolsTab.jsx")).default;
 check("BudgetTab", { Comp: BudgetTab, props: {
   yr:2026, mo:4, cats, data, plan, lims,
   onSetData:noop, onSetPlan:noop, onSetLim:noop, onAddCat:noop, onSetYr:noop, onSetMo:noop,
-  fC, fS, MONTHS, MONTHS_FULL, getMD, secSum, getEffectiveLim, CalcInput, BarChartSVG,
-}}, ["Income", "Expenses", "Investments", "Rent", "Left this month", "Savings rate", "6-month trend"]);
+  fC, fS, MONTHS, MONTHS_FULL, getMD, secSum, getEffectiveLim, CalcInput,
+}}, ["Income", "Expenses", "Investments", "Rent", "Left this month"]);
 
 check("OverviewTab", { Comp: OverviewTab, props: {
-  user:"sri@x.com", cfg:{ displayName:"Sri" }, yr:2026, mo:4, data, port, portSum, fC,
-  MONTHS_FULL, onOpenChat:noop, onGoTab:noop,
-}}, ["net worth", "ZyncBot"]);
+  user:"sri@x.com", cfg:{ displayName:"Sri" }, yr:2026, mo:4, data, port, portSum, fC, fS,
+  MONTHS, MONTHS_FULL, secSum, BarChartSVG, onOpenChat:noop, onGoTab:noop,
+}}, ["net worth", "ZyncBot", "Insights", "Savings rate", "6-month trend"]);
 
 check("SaveTab", { Comp: SaveTab, props: {
   portSum, fC, fS, yr:2026, mo:4, data, cats, lims,
@@ -106,9 +106,9 @@ check("SaveTab", { Comp: SaveTab, props: {
 }}, ["Portfolio value", "TFSA", "portfolio-component"]);
 
 check("ToolsTab", { Comp: ToolsTab, props: {
-  user:"sri@x.com", cfg:{ displayName:"Sri" }, theme:"dark",
-  accentVars:{}, onSetAccent:noop, onCycleTheme:noop, onOpenSettings:noop,
-}}, ["Tools", "Categories", "Theme", "Section accent colors"]);
+  user:"sri@x.com", cfg:{ displayName:"Sri" }, theme:"dark", bioEmail:"sri@x.com",
+  accentVars:{}, onSetAccent:noop, onCycleTheme:noop, onToggleBio:noop, onOpenSettings:noop,
+}}, ["Tools", "Categories", "Face ID", "Theme", "Section accent colors"]);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

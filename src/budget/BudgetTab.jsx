@@ -19,7 +19,7 @@ export default function BudgetTab({
   onSetData, onSetPlan, onSetLim, onAddCat,
   onSetYr, onSetMo,
   fC, fS, MONTHS, MONTHS_FULL,
-  getMD, secSum, getEffectiveLim, CalcInput, BarChartSVG,
+  getMD, secSum, getEffectiveLim, CalcInput,
 }) {
   const [openKey, setOpenKey] = useState(null);
 
@@ -46,28 +46,11 @@ export default function BudgetTab({
     { sec:"inv",  title:"Investments", accent:"var(--invest)"  },
   ];
 
-  // ── Insights numbers
-  const now = new Date();
-  const isCurMonth = yr === now.getFullYear() && mo === now.getMonth();
-  const daysInMonth = new Date(yr, mo + 1, 0).getDate();
-  const daysElapsed = isCurMonth ? Math.max(1, now.getDate()) : daysInMonth;
-  const daysLeft = Math.max(0, daysInMonth - daysElapsed);
-  const dailyLeft = daysLeft > 0 ? Math.max(0, left) / daysLeft : Math.max(0, left);
-  const savRate = income > 0 ? Math.round((left / income) * 100) : 0;
-
   // Top expenses for donut
   const expEntries = Object.entries(md.exp || {})
     .map(([k, v]) => ({ name: (cats.exp || []).find(c => c.k === k)?.n || k, value: parseFloat(v) || 0 }))
     .filter(x => x.value > 0).sort((a, b) => b.value - a.value).slice(0, 6);
   const donutColors = ORB_VARS;
-
-  // 6-month trend
-  const trend = [];
-  for (let i = 5; i >= 0; i--) {
-    let m = mo - i, y = yr;
-    if (m < 0) { m += 12; y--; }
-    trend.push({ name: MONTHS[m], Income: secSum(data, y, m, "earn"), Expense: secSum(data, y, m, "exp"), Invested: secSum(data, y, m, "inv") });
-  }
 
   return (
     <div style={{ paddingBottom: 90 }}>
@@ -177,33 +160,6 @@ export default function BudgetTab({
             </div>
           );
         })}
-      </div>
-
-      {/* Insights strip */}
-      <div style={{ padding:"0 16px" }}>
-        <div style={{ fontSize:12, fontWeight:800, letterSpacing:1, textTransform:"uppercase", color:"var(--tx-mut)", padding:"4px 4px 10px" }}>Insights</div>
-
-        <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12, marginBottom:12 }}>
-          <div style={{ background:"linear-gradient(135deg, var(--acc-budget), color-mix(in srgb, var(--acc-budget) 55%, var(--bg)))", borderRadius:"var(--r-card)", padding:"14px 16px", color:"#fff" }}>
-            <div style={{ fontSize:10, fontWeight:700, letterSpacing:1, textTransform:"uppercase", opacity:.85, marginBottom:6 }}>Daily budget</div>
-            <div style={{ fontSize:22, fontWeight:900 }}>{fC(dailyLeft)}</div>
-            <div style={{ fontSize:10, fontWeight:600, opacity:.85, marginTop:3 }}>{daysLeft > 0 ? `${daysLeft} days left` : "month ended"}</div>
-          </div>
-          <div style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", padding:"14px 16px" }}>
-            <div style={{ fontSize:10, fontWeight:700, letterSpacing:1, textTransform:"uppercase", color:"var(--tx-mut)", marginBottom:6 }}>Savings rate</div>
-            <div style={{ fontSize:22, fontWeight:900, color: savRate >= 20 ? "var(--balance)" : "var(--tx)" }}>{savRate}%</div>
-            <div style={{ fontSize:10, fontWeight:600, color:"var(--tx-mut)", marginTop:3 }}>{savRate >= 20 ? "✅ on track" : "target ≥ 20%"}</div>
-          </div>
-        </div>
-
-        <div style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", padding:"14px 12px" }}>
-          <div style={{ fontSize:10, fontWeight:700, letterSpacing:1, textTransform:"uppercase", color:"var(--tx-mut)", marginBottom:6, padding:"0 4px" }}>6-month trend</div>
-          <BarChartSVG data={trend} height={170} fmtY={fS} fmtT={fC} series={[
-            { key:"Income",   color:"var(--income)"  },
-            { key:"Expense",  color:"var(--expense)" },
-            { key:"Invested", color:"var(--invest)"  },
-          ]} />
-        </div>
       </div>
     </div>
   );
