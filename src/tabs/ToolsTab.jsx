@@ -37,7 +37,7 @@ export default function ToolsTab({
     <div style={{ paddingBottom: 90 }}>
       <Hero
         accentVar="--acc-tools"
-        smallTopLabel="More"
+        smallTopLabel="Hub"
         bigNumber=""
         innerIcon="💼"
         smallBottomLabel={cfg?.displayName || user}

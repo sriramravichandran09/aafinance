@@ -1,0 +1,223 @@
+// DebtTracker — Universal Liability Tracker for the Vault tab. Tracks multiple loans
+// independently (mortgage, car, personal lines), each on its own amortization instance,
+// handles mid-tenure rate revisions, and includes a live prepayment simulator.
+
+import { useState } from "react";
+import { amortize, currentStatus, simulatePrepayment, periodsToLabel } from "../utils/debtEngine.js";
+
+const LOAN_ICONS = { mortgage:"🏠", car_loan:"🚗", personal:"📉", student:"🎓", other:"🏷️" };
+const FREQS = [["monthly","Monthly"],["biweekly","Biweekly"],["weekly","Weekly"]];
+
+function blankLoan() {
+  return {
+    id: "liab_" + Date.now(),
+    name: "", loanClass: "mortgage",
+    initialPrincipal: "", amortizationYears: "", annualInterestRate: "",
+    paymentFrequency: "monthly", startDate: new Date().toISOString().slice(0, 10),
+    history: [], extraPayments: [],
+  };
+}
+
+// Normalize a stored loan (string fields → numbers, ensure history) for the engine.
+function toEngine(l) {
+  const rate = parseFloat(l.annualInterestRate) || 0;
+  const history = (l.history && l.history.length)
+    ? l.history
+    : [{ effectiveFromPeriod: 0, annualInterestRate: rate / 100 }];
+  return {
+    initialPrincipal: parseFloat(l.initialPrincipal) || 0,
+    amortizationYears: parseFloat(l.amortizationYears) || 0,
+    paymentFrequency: l.paymentFrequency || "monthly",
+    startDate: l.startDate,
+    history,
+    extraPayments: l.extraPayments || [],
+  };
+}
+
+function Ring({ pct, color, size = 54 }) {
+  const r = (size - 8) / 2, c = 2 * Math.PI * r;
+  return (
+    <svg width={size} height={size} style={{ flexShrink:0 }}>
+      <circle cx={size/2} cy={size/2} r={r} fill="none" stroke="var(--bg-3)" strokeWidth="6" />
+      <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={color} strokeWidth="6" strokeLinecap="round"
+        strokeDasharray={c} strokeDashoffset={c * (1 - Math.min(1, pct / 100))}
+        transform={`rotate(-90 ${size/2} ${size/2})`} />
+      <text x="50%" y="52%" dominantBaseline="middle" textAnchor="middle" fontSize="11" fontWeight="800" fill="var(--tx)">{Math.round(pct)}%</text>
+    </svg>
+  );
+}
+
+export default function DebtTracker({ liabilities = [], onSetLiabilities, fC }) {
+  const [openId, setOpenId] = useState(null);
+  const [editing, setEditing] = useState(null); // loan being added/edited (form object)
+
+  function save(form) {
+    const exists = liabilities.some(l => l.id === form.id);
+    onSetLiabilities(exists ? liabilities.map(l => l.id === form.id ? form : l) : [...liabilities, form]);
+    setEditing(null); setOpenId(form.id);
+  }
+  function remove(id) { onSetLiabilities(liabilities.filter(l => l.id !== id)); setOpenId(null); }
+  function patch(id, patchObj) { onSetLiabilities(liabilities.map(l => l.id === id ? { ...l, ...patchObj } : l)); }
+
+  return (
+    <div style={{ padding:"16px 16px 0" }}>
+      <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:"0 4px 8px" }}>
+        <span style={{ fontSize:12, fontWeight:800, letterSpacing:1, textTransform:"uppercase", color:"var(--tx-mut)" }}>Liabilities</span>
+        <button onClick={() => setEditing(blankLoan())} style={{ background:"none", border:"none", color:"var(--acc-save)", fontSize:13, fontWeight:700, cursor:"pointer", fontFamily:"inherit" }}>＋ Add loan</button>
+      </div>
+
+      {liabilities.length === 0 && !editing && (
+        <div style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", padding:"16px", fontSize:12, color:"var(--tx-mut)", lineHeight:1.6 }}>
+          Track mortgages, car loans and personal lines here. Each runs its own amortization with mid-term rate changes and a prepayment simulator.
+        </div>
+      )}
+
+      <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
+        {liabilities.map(l => {
+          const eng = toEngine(l);
+          const status = currentStatus(eng);
+          const open = openId === l.id;
+          return (
+            <div key={l.id} style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", overflow:"hidden" }}>
+              <div onClick={() => setOpenId(open ? null : l.id)} style={{ padding:"14px 16px", cursor:"pointer", display:"flex", alignItems:"center", gap:14 }}>
+                <Ring pct={status.pctPaid} color="var(--acc-save)" />
+                <div style={{ flex:1, minWidth:0 }}>
+                  <div style={{ fontSize:15, fontWeight:700, color:"var(--tx)" }}>{LOAN_ICONS[l.loanClass] || "🏷️"} {l.name || "Untitled loan"}</div>
+                  <div style={{ fontSize:11, color:"var(--tx-mut)", marginTop:3 }}>
+                    Balance {fC(status.balanceNow)} · {fC(status.monthlyPayment)}/{(l.paymentFrequency || "monthly").slice(0,2)}
+                  </div>
+                  <div style={{ fontSize:11, color:"var(--tx-mut)", marginTop:1 }}>
+                    Payoff in {periodsToLabel(status.payoffPeriod - status.elapsedPeriods, status.periodsPerYear)} · interest {fC(status.totalInterest)}
+                  </div>
+                </div>
+              </div>
+
+              {open && (
+                <div style={{ padding:"0 16px 16px", display:"flex", flexDirection:"column", gap:14 }}>
+                  <PrepaymentSim loan={eng} fC={fC} ppy={status.periodsPerYear} />
+                  <RateRevision loan={l} onAdd={(rev) => patch(l.id, { history: [...(l.history || (l.annualInterestRate ? [{ effectiveFromPeriod:0, annualInterestRate: parseFloat(l.annualInterestRate)/100 }] : [])), rev].sort((a,b)=>a.effectiveFromPeriod-b.effectiveFromPeriod) })} ppy={status.periodsPerYear} />
+                  <div style={{ display:"flex", gap:8 }}>
+                    <button onClick={() => setEditing({ ...l })} style={btnGhost}>Edit details</button>
+                    <button onClick={() => { if (confirm(`Delete "${l.name}"?`)) remove(l.id); }} style={{ ...btnGhost, color:"var(--expense)", borderColor:"color-mix(in srgb, var(--expense) 40%, transparent)" }}>Delete</button>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {editing && <LoanForm form={editing} onChange={setEditing} onSave={save} onCancel={() => setEditing(null)} />}
+    </div>
+  );
+}
+
+function PrepaymentSim({ loan, fC, ppy }) {
+  const [amount, setAmount] = useState("");
+  const [period, setPeriod] = useState("1");
+  const amt = parseFloat(amount) || 0;
+  const sim = amt > 0 ? simulatePrepayment(loan, { period: Math.max(0, (parseInt(period) || 1) - 1), amount: amt }) : null;
+  return (
+    <div style={{ background:"var(--bg-2)", borderRadius:14, padding:"12px 14px" }}>
+      <div style={{ fontSize:11, fontWeight:800, letterSpacing:.6, textTransform:"uppercase", color:"var(--tx-mut)", marginBottom:8 }}>Prepayment simulator</div>
+      <div style={{ display:"flex", gap:8 }}>
+        <input value={amount} onChange={e => setAmount(e.target.value.replace(/[^\d.]/g, ""))} inputMode="decimal" placeholder="Extra lump sum"
+          style={{ ...inp, flex:1 }} />
+        <input value={period} onChange={e => setPeriod(e.target.value.replace(/[^\d]/g, ""))} inputMode="numeric" placeholder="At period #"
+          style={{ ...inp, width:96 }} />
+      </div>
+      {sim && (
+        <div style={{ display:"flex", gap:10, marginTop:10 }}>
+          <div style={{ flex:1, background:"color-mix(in srgb, var(--balance) 14%, transparent)", borderRadius:12, padding:"10px 12px" }}>
+            <div style={{ fontSize:10, fontWeight:700, textTransform:"uppercase", color:"var(--tx-mut)" }}>Interest saved</div>
+            <div style={{ fontSize:17, fontWeight:900, color:"var(--balance)" }}>{fC(sim.interestSaved)}</div>
+          </div>
+          <div style={{ flex:1, background:"var(--bg-1)", borderRadius:12, padding:"10px 12px" }}>
+            <div style={{ fontSize:10, fontWeight:700, textTransform:"uppercase", color:"var(--tx-mut)" }}>Time saved</div>
+            <div style={{ fontSize:17, fontWeight:900, color:"var(--tx)" }}>{periodsToLabel(sim.periodsSaved, ppy)}</div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function RateRevision({ loan, onAdd, ppy }) {
+  const [rate, setRate] = useState("");
+  const [atPeriod, setAtPeriod] = useState("");
+  function add() {
+    const r = parseFloat(rate); const p = parseInt(atPeriod);
+    if (!Number.isFinite(r) || !Number.isFinite(p)) return;
+    onAdd({ effectiveFromPeriod: Math.max(0, p), annualInterestRate: r / 100 });
+    setRate(""); setAtPeriod("");
+  }
+  return (
+    <div style={{ background:"var(--bg-2)", borderRadius:14, padding:"12px 14px" }}>
+      <div style={{ fontSize:11, fontWeight:800, letterSpacing:.6, textTransform:"uppercase", color:"var(--tx-mut)", marginBottom:8 }}>Add rate revision</div>
+      <div style={{ display:"flex", gap:8 }}>
+        <input value={rate} onChange={e => setRate(e.target.value.replace(/[^\d.]/g, ""))} inputMode="decimal" placeholder="New rate %" style={{ ...inp, flex:1 }} />
+        <input value={atPeriod} onChange={e => setAtPeriod(e.target.value.replace(/[^\d]/g, ""))} inputMode="numeric" placeholder="From period" style={{ ...inp, width:110 }} />
+        <button onClick={add} style={{ padding:"0 14px", borderRadius:12, border:"none", background:"var(--acc-save)", color:"#fff", fontSize:13, fontWeight:800, cursor:"pointer", fontFamily:"inherit" }}>Add</button>
+      </div>
+      {(loan.history || []).length > 1 && (
+        <div style={{ fontSize:10, color:"var(--tx-mut)", marginTop:6 }}>
+          {loan.history.map((h, i) => `${(h.annualInterestRate * 100).toFixed(2)}% @ p${h.effectiveFromPeriod}`).join("  •  ")}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function LoanForm({ form, onChange, onSave, onCancel }) {
+  const set = (k, v) => onChange({ ...form, [k]: v });
+  const valid = form.name.trim() && parseFloat(form.initialPrincipal) > 0 && parseFloat(form.amortizationYears) > 0;
+  return (
+    <div onClick={onCancel} style={{ position:"fixed", inset:0, zIndex:420, background:"rgba(0,0,0,.7)", display:"flex", alignItems:"flex-end" }}>
+      <div onClick={e => e.stopPropagation()} style={{ width:"100%", background:"var(--bg-1)", borderRadius:"22px 22px 0 0", padding:"18px 18px calc(24px + env(safe-area-inset-bottom,0px))", maxHeight:"88vh", overflowY:"auto" }}>
+        <div style={{ width:34, height:4, background:"var(--bg-3)", borderRadius:2, margin:"0 auto 14px" }} />
+        <div style={{ fontSize:16, fontWeight:800, color:"var(--tx)", marginBottom:14 }}>{form.name ? "Edit loan" : "New loan"}</div>
+
+        <Field label="Name"><input value={form.name} onChange={e => set("name", e.target.value)} placeholder="Main Home Mortgage" style={inp} /></Field>
+        <Field label="Type">
+          <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
+            {Object.entries(LOAN_ICONS).map(([k, ic]) => (
+              <button key={k} onClick={() => set("loanClass", k)} style={{ padding:"8px 12px", borderRadius:10, border:`1px solid ${form.loanClass===k?"var(--acc-save)":"var(--bg-3)"}`, background: form.loanClass===k?"color-mix(in srgb, var(--acc-save) 16%, transparent)":"transparent", color:"var(--tx)", fontSize:13, fontWeight:600, cursor:"pointer", fontFamily:"inherit" }}>{ic} {k.replace("_"," ")}</button>
+            ))}
+          </div>
+        </Field>
+        <div style={{ display:"flex", gap:10 }}>
+          <Field label="Principal" style={{ flex:1 }}><input value={form.initialPrincipal} onChange={e => set("initialPrincipal", e.target.value.replace(/[^\d.]/g,""))} inputMode="decimal" placeholder="45000" style={inp} /></Field>
+          <Field label="Years" style={{ flex:1 }}><input value={form.amortizationYears} onChange={e => set("amortizationYears", e.target.value.replace(/[^\d.]/g,""))} inputMode="decimal" placeholder="5" style={inp} /></Field>
+        </div>
+        <div style={{ display:"flex", gap:10 }}>
+          <Field label="Interest rate %" style={{ flex:1 }}><input value={form.annualInterestRate} onChange={e => set("annualInterestRate", e.target.value.replace(/[^\d.]/g,""))} inputMode="decimal" placeholder="6.49" style={inp} /></Field>
+          <Field label="Start date" style={{ flex:1 }}><input type="date" value={form.startDate} onChange={e => set("startDate", e.target.value)} style={inp} /></Field>
+        </div>
+        <Field label="Payment frequency">
+          <div style={{ display:"flex", gap:6 }}>
+            {FREQS.map(([k, lbl]) => (
+              <button key={k} onClick={() => set("paymentFrequency", k)} style={{ flex:1, padding:"9px 0", borderRadius:10, border:`1px solid ${form.paymentFrequency===k?"var(--acc-save)":"var(--bg-3)"}`, background: form.paymentFrequency===k?"color-mix(in srgb, var(--acc-save) 16%, transparent)":"transparent", color:"var(--tx)", fontSize:12, fontWeight:700, cursor:"pointer", fontFamily:"inherit" }}>{lbl}</button>
+            ))}
+          </div>
+        </Field>
+
+        <div style={{ display:"flex", gap:8, marginTop:6 }}>
+          <button onClick={onCancel} style={{ ...btnGhost, flex:"0 0 30%" }}>Cancel</button>
+          <button onClick={() => valid && onSave(form)} disabled={!valid} style={{ flex:1, padding:"13px 0", borderRadius:12, border:"none", background:"var(--acc-save)", color:"#fff", fontSize:15, fontWeight:800, cursor: valid?"pointer":"default", opacity: valid?1:.5, fontFamily:"inherit" }}>Save loan</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Field({ label, children, style }) {
+  return (
+    <div style={{ marginBottom:12, ...style }}>
+      <div style={{ fontSize:10, fontWeight:700, letterSpacing:.6, textTransform:"uppercase", color:"var(--tx-mut)", marginBottom:5 }}>{label}</div>
+      {children}
+    </div>
+  );
+}
+
+const inp = { width:"100%", padding:"10px 12px", background:"var(--bg-2)", border:"1px solid var(--bg-3)", borderRadius:12, color:"var(--tx)", fontFamily:"inherit", fontSize:14, outline:"none", boxSizing:"border-box" };
+const btnGhost = { flex:1, padding:"11px 0", borderRadius:12, border:"1px solid var(--bg-3)", background:"transparent", color:"var(--tx)", fontSize:13, fontWeight:700, cursor:"pointer", fontFamily:"inherit" };

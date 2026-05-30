@@ -75,19 +75,6 @@ export default function OverviewTab({
         </div>
       )}
 
-      {/* ZyncBot launcher */}
-      <div onClick={onOpenChat} style={{ margin:"0 16px 16px", padding:"16px 18px", background:"linear-gradient(135deg, var(--acc-overview), color-mix(in srgb, var(--acc-overview) 50%, var(--bg)))", borderRadius:"var(--r-card)", color:"#fff", cursor:"pointer" }}>
-        <div style={{ fontSize:11, fontWeight:700, letterSpacing:1.4, textTransform:"uppercase", opacity:.85, marginBottom:6 }}>Ask ZyncBot</div>
-        <div style={{ fontSize:14, fontWeight:600, lineHeight:1.5 }}>
-          "How am I doing?" · "Net worth" · "Can I afford 500?" · "Max out RRSP"
-        </div>
-        <div style={{ marginTop:10, display:"flex", flexWrap:"wrap", gap:6 }}>
-          {["How am I doing?", "Spending trend", "Net worth"].map(q => (
-            <span key={q} style={{ background:"rgba(255,255,255,.18)", borderRadius:"var(--r-pill)", padding:"5px 11px", fontSize:11, fontWeight:600 }}>{q}</span>
-          ))}
-        </div>
-      </div>
-
       {/* Insights */}
       <div style={{ padding:"0 16px" }}>
         <div style={{ fontSize:12, fontWeight:800, letterSpacing:1, textTransform:"uppercase", color:"var(--tx-mut)", padding:"4px 4px 10px" }}>Insights</div>
@@ -115,6 +102,19 @@ export default function OverviewTab({
             ]} />
           </div>
         )}
+      </div>
+
+      {/* ZyncBot launcher — pinned to the baseline, after the analytics charts */}
+      <div onClick={onOpenChat} style={{ margin:"16px", padding:"16px 18px", background:"linear-gradient(135deg, #f6c343, #d99815)", borderRadius:"var(--r-card)", color:"#3a2a05", cursor:"pointer", boxShadow:"0 8px 24px rgba(217,152,21,.28)" }}>
+        <div style={{ fontSize:11, fontWeight:800, letterSpacing:1.4, textTransform:"uppercase", opacity:.75, marginBottom:6 }}>$ Ask ZyncBot</div>
+        <div style={{ fontSize:14, fontWeight:700, lineHeight:1.5 }}>
+          "How am I doing?" · "Net worth" · "Can I afford 500?" · "Max out RRSP"
+        </div>
+        <div style={{ marginTop:10, display:"flex", flexWrap:"wrap", gap:6 }}>
+          {["How am I doing?", "Spending trend", "Net worth"].map(q => (
+            <span key={q} style={{ background:"rgba(58,42,5,.14)", borderRadius:"var(--r-pill)", padding:"5px 11px", fontSize:11, fontWeight:700 }}>{q}</span>
+          ))}
+        </div>
       </div>
     </div>
   );

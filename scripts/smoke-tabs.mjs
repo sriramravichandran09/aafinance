@@ -90,8 +90,9 @@ const ToolsTab    = load(resolve(SRC, "tabs/ToolsTab.jsx")).default;
 check("BudgetTab", { Comp: BudgetTab, props: {
   yr:2026, mo:4, cats, data, plan,
   onSetData:noop, onSetPlan:noop, onAddCat:noop, onRenameCat:noop, onSetYr:noop, onSetMo:noop,
-  fC, fS, MONTHS, MONTHS_FULL, getMD, secSum, CalcInput,
-}}, ["Income", "Expenses", "Rent", "Left this month"]);
+  fC, fS, MONTHS, MONTHS_FULL, getMD, secSum,
+  impulseItems:[], onSetImpulse:noop,
+}}, ["Income", "Expenses", "Rent", "Left this month", "Impulse buffer"]);
 
 check("OverviewTab", { Comp: OverviewTab, props: {
   user:"sri@x.com", cfg:{ displayName:"Sri" }, yr:2026, mo:4, data, port, portSum, fC, fS,
@@ -102,12 +103,13 @@ check("SaveTab", { Comp: SaveTab, props: {
   portSum, fC, fS, yr:2026, mo:4, data, cats, lims,
   getEffectiveLim, MONTHS, getMD, onSetData:noop, onSetLim:noop, CalcInput,
   PortfolioTab, portfolioProps:{},
-}}, ["Portfolio value", "TFSA", "portfolio-component"]);
+  liabilities:[], onSetLiabilities:noop,
+}}, ["Portfolio value", "TFSA", "portfolio-component", "Liabilities"]);
 
 check("ToolsTab", { Comp: ToolsTab, props: {
   user:"sri@x.com", cfg:{ displayName:"Sri" }, theme:"dark", bioEmail:"sri@x.com",
   accentVars:{}, onSetAccent:noop, onCycleTheme:noop, onToggleBio:noop, onOpenSettings:noop,
-}}, ["More", "Categories", "Face ID", "Theme", "Section accent colors"]);
+}}, ["Hub", "Categories", "Face ID", "Theme", "Section accent colors"]);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

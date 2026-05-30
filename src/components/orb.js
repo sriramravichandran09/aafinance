@@ -35,7 +35,24 @@ export const CAT_EMOJI = {
   landmark:"🏛️", key:"🔑", lock:"🔒",
 };
 
+// Name-keyword → emoji, checked in order (most specific first). Lets the blueprint's
+// named accounts (Car Extra EMI 🚀, Indian Stocks 🐂, etc.) get a distinct glyph even
+// when the underlying icon code is generic.
+const NAME_KEYWORDS = [
+  ["car extra","🚀"], ["car emi","🚗"], ["car loan","🚗"], ["car insurance","🛡️"],
+  ["mortgage","🏠"], ["rent","🏠"], ["hydro","🔌"], ["day care","🧸"], ["daycare","🧸"],
+  ["debit","💵"], ["credit card","💳"],
+  ["saru sal","💼"], ["sri sal","👔"], ["emp contrib","🏢"], ["cra","🍁"], ["other inc","⚡"],
+  ["tfsa","🛡️"], ["fhsa","🔑"], ["rrsp","🎯"], ["profit shar","🤝"],
+  ["indian stock","🐂"], ["canada stock","📈"], ["stock","📈"],
+  ["saving","🏦"], ["chitti","👶"], ["gold","🪙"], ["pension","⏳"],
+  ["ppf","📅"], ["lic","📜"], ["blr","🗺️"], ["plot","🗺️"], ["real estate","🗺️"],
+  ["salary","💼"], ["loan","📉"], ["misc","📦"], ["insurance","🛡️"],
+];
+
 export function catEmoji(cat) {
+  const name = (cat?.n || "").toLowerCase();
+  for (const [kw, emo] of NAME_KEYWORDS) if (name.includes(kw)) return emo;
   const i = cat?.i;
   if (!i) return "💠";
   if (CAT_EMOJI[i]) return CAT_EMOJI[i];

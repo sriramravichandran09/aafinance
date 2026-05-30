@@ -1,18 +1,18 @@
-// Budget tab — monthly cash-flow: income vs expenses only.
-// Investments live entirely on the Save tab now, so they're not shown here.
+// Flow tab — monthly cash-flow: income vs expenses only (investments live in the Vault tab).
 //
-// One scroll:
-//   • Gradient hero: "$X left this month" + gauge (spent vs income)
-//   • Month navigator
-//   • Breakdown card (Income / Spent / Left with colored squares + donut)
-//   • Income / Expenses section cards — tap a row to:
-//       – rename the category
-//       – edit the ACTUAL amount
-//       – (expenses only) optionally set a monthly budget target, revealed on demand
+// Dual-Tap Interceptor: on each category row,
+//   • tapping the NAME label opens a rename modal
+//   • tapping the AMOUNT cell opens the slide-up CalcKeypad to log the value
+// Expenses also expose a low-visibility "＋ budget" link (progressive disclosure) that opens
+// the keypad for a monthly target. Income rows have no budget field.
+//
+// The 24-Hour Dopamine Buffer (impulse kill-switch) sits at the bottom of the tab.
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Hero from "../components/Hero.jsx";
 import DonutSVG from "../components/DonutSVG.jsx";
+import CalcKeypad from "../components/CalcKeypad.jsx";
+import DopamineBuffer from "../components/DopamineBuffer.jsx";
 import { ORB_VARS, orbColor, catEmoji } from "../components/orb.js";
 
 export default function BudgetTab({
@@ -20,10 +20,11 @@ export default function BudgetTab({
   onSetData, onSetPlan, onAddCat, onRenameCat,
   onSetYr, onSetMo,
   fC, fS, MONTHS, MONTHS_FULL,
-  getMD, secSum, CalcInput,
+  getMD, secSum,
+  impulseItems, onSetImpulse,
 }) {
-  const [openKey, setOpenKey] = useState(null);
-  const [budgetEditors, setBudgetEditors] = useState({}); // expense rows where the budget input is revealed
+  const [keypad, setKeypad] = useState(null);   // { sec, k, kind:"actual"|"budget", value, label, accent }
+  const [renaming, setRenaming] = useState(null); // { sec, k, value }
 
   const md = getMD(data, yr, mo);
   const mp = (plan?.[yr]?.[mo]) || { earn:{}, exp:{}, inv:{} };
@@ -32,25 +33,33 @@ export default function BudgetTab({
   const left   = income - spent;
   const usedPct = income > 0 ? Math.min(100, (spent / income) * 100) : 0;
 
-  function prevMonth() {
-    if (mo === 0) { onSetMo(11); onSetYr(yr - 1); } else onSetMo(mo - 1);
-    setOpenKey(null);
-  }
-  function nextMonth() {
-    if (mo === 11) { onSetMo(0); onSetYr(yr + 1); } else onSetMo(mo + 1);
-    setOpenKey(null);
-  }
+  const now = new Date();
+  const isCurMonth = yr === now.getFullYear() && mo === now.getMonth();
+  const daysElapsed = isCurMonth ? Math.max(1, now.getDate()) : new Date(yr, mo + 1, 0).getDate();
+  const avgDailySpend = spent / daysElapsed;
+
+  function prevMonth() { if (mo === 0) { onSetMo(11); onSetYr(yr - 1); } else onSetMo(mo - 1); }
+  function nextMonth() { if (mo === 11) { onSetMo(0); onSetYr(yr + 1); } else onSetMo(mo + 1); }
 
   const SECTIONS = [
     { sec:"earn", title:"Income",   accent:"var(--income)"  },
     { sec:"exp",  title:"Expenses", accent:"var(--expense)" },
   ];
 
-  // Top expenses for donut
   const expEntries = Object.entries(md.exp || {})
-    .map(([k, v]) => ({ name: (cats.exp || []).find(c => c.k === k)?.n || k, value: parseFloat(v) || 0 }))
+    .map(([k, v]) => ({ value: parseFloat(v) || 0 }))
     .filter(x => x.value > 0).sort((a, b) => b.value - a.value).slice(0, 6);
-  const donutColors = ORB_VARS;
+
+  function commitKeypad(val) {
+    if (!keypad) return;
+    if (keypad.kind === "actual") onSetData(keypad.sec, keypad.k, val);
+    else onSetPlan("exp", keypad.k, val);
+    setKeypad(null);
+  }
+  function commitRename(name) {
+    if (renaming && name.trim()) onRenameCat(renaming.sec, renaming.k, name.trim());
+    setRenaming(null);
+  }
 
   return (
     <div style={{ paddingBottom: 90 }}>
@@ -75,7 +84,7 @@ export default function BudgetTab({
       {/* Breakdown card */}
       <div style={{ padding:"12px 16px 0" }}>
         <div style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", padding:"16px 18px", display:"flex", gap:16, alignItems:"center" }}>
-          <DonutSVG size={104} thickness={13} segments={expEntries.map((e, i) => ({ value: e.value, color: donutColors[i % 8] }))}>
+          <DonutSVG size={104} thickness={13} segments={expEntries.map((e, i) => ({ value: e.value, color: ORB_VARS[i % 8] }))}>
             <div style={{ fontSize:9, fontWeight:700, letterSpacing:1, color:"var(--tx-mut)", textTransform:"uppercase" }}>Spent</div>
             <div style={{ fontSize:14, fontWeight:800, color:"var(--tx)" }}>{fS(spent)}</div>
           </DonutSVG>
@@ -100,22 +109,20 @@ export default function BudgetTab({
               </div>
               <div style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", overflow:"hidden" }}>
                 {list.map(cat => {
-                  const rowKey = `${sec}_${cat.k}`;
                   const actual = parseFloat(md?.[sec]?.[cat.k] || 0);
                   const planned = sec === "exp" ? (parseFloat(mp?.exp?.[cat.k] || 0) || null) : null;
                   const pct = planned ? Math.min(100, (actual / planned) * 100) : null;
                   const over = planned != null && actual > planned;
-                  const open = openKey === rowKey;
                   const color = orbColor(cat);
-                  const budgetShown = sec === "exp" && (planned != null || budgetEditors[cat.k]);
                   return (
-                    <div key={cat.k} style={{ borderBottom:"1px solid var(--bg-3)" }}>
-                      <div onClick={() => setOpenKey(open ? null : rowKey)}
-                        style={{ display:"flex", alignItems:"center", gap:12, padding:"12px 16px", cursor:"pointer" }}>
+                    <div key={cat.k} style={{ borderBottom:"1px solid var(--bg-3)", padding:"11px 16px" }}>
+                      <div style={{ display:"flex", alignItems:"center", gap:12 }}>
                         <div style={{ width:34, height:34, borderRadius:"50%", background:color, boxShadow:`0 0 12px ${color}55`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:17, flexShrink:0 }}>
                           {catEmoji(cat)}
                         </div>
-                        <div style={{ flex:1, minWidth:0 }}>
+                        {/* Tap NAME → rename */}
+                        <div onClick={() => setRenaming({ sec, k: cat.k, value: cat.n })}
+                          style={{ flex:1, minWidth:0, cursor:"pointer" }}>
                           <div style={{ fontSize:14, fontWeight:600, color:"var(--tx)", whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis" }}>{cat.n}</div>
                           {planned != null && (
                             <div style={{ height:4, background:"var(--bg-3)", borderRadius:2, overflow:"hidden", marginTop:5 }}>
@@ -123,31 +130,18 @@ export default function BudgetTab({
                             </div>
                           )}
                         </div>
-                        <div style={{ textAlign:"right", flexShrink:0 }}>
-                          <div style={{ fontSize:14, fontWeight:800, color: actual > 0 ? "var(--tx)" : "var(--tx-dim)" }}>{fC(actual)}</div>
+                        {/* Tap AMOUNT → calculator keypad */}
+                        <div onClick={() => setKeypad({ sec, k: cat.k, kind:"actual", value: String(md?.[sec]?.[cat.k] || ""), label: `${cat.n} — ${MONTHS[mo]}`, accent })}
+                          style={{ textAlign:"right", flexShrink:0, cursor:"pointer", padding:"2px 0 2px 8px" }}>
+                          <div style={{ fontSize:15, fontWeight:800, color: actual > 0 ? "var(--tx)" : "var(--tx-dim)" }}>{fC(actual)}</div>
                           {planned != null && <div style={{ fontSize:10, color: over ? "var(--expense)" : "var(--tx-mut)", fontWeight:600 }}>of {fS(planned)}</div>}
                         </div>
                       </div>
-                      {open && (
-                        <div style={{ padding:"0 16px 14px 62px", display:"flex", flexDirection:"column", gap:10 }}>
-                          <RenameField label="Name" value={cat.n} onSave={v => onRenameCat(sec, cat.k, v)} />
-                          <LabeledInput label={`Actual — ${MONTHS[mo]}`} accent={accent}
-                            value={String(md?.[sec]?.[cat.k] || "")}
-                            CalcInput={CalcInput}
-                            onChange={v => onSetData(sec, cat.k, v)} />
-                          {sec === "exp" && (
-                            budgetShown ? (
-                              <LabeledInput label="Monthly budget" accent="var(--tx-mut)"
-                                value={String(mp?.exp?.[cat.k] || "")}
-                                CalcInput={CalcInput}
-                                onChange={v => onSetPlan("exp", cat.k, v)} />
-                            ) : (
-                              <button onClick={() => setBudgetEditors(b => ({ ...b, [cat.k]: true }))}
-                                style={{ alignSelf:"flex-start", background:"none", border:"none", color:"var(--acc-budget)", fontSize:12, fontWeight:700, cursor:"pointer", fontFamily:"inherit", padding:"2px 0" }}>
-                                ＋ Set monthly budget
-                              </button>
-                            )
-                          )}
+                      {/* Expense-only progressive budget disclosure */}
+                      {sec === "exp" && planned == null && (
+                        <div onClick={() => setKeypad({ sec, k: cat.k, kind:"budget", value:"", label:`Monthly budget — ${cat.n}`, accent:"var(--tx-mut)" })}
+                          style={{ marginLeft:46, marginTop:6, fontSize:11, fontWeight:600, color:"var(--tx-dim)", cursor:"pointer" }}>
+                          ＋ set monthly budget
                         </div>
                       )}
                     </div>
@@ -161,6 +155,24 @@ export default function BudgetTab({
           );
         })}
       </div>
+
+      {/* 24-Hour Dopamine Buffer */}
+      <DopamineBuffer items={impulseItems || []} onSetItems={onSetImpulse} fC={fC} monthlyIncome={income} avgDailySpend={avgDailySpend} />
+
+      {/* Calculator keypad overlay */}
+      <CalcKeypad
+        open={!!keypad}
+        value={keypad?.value}
+        label={keypad?.label}
+        accent={keypad?.accent}
+        onConfirm={commitKeypad}
+        onClose={() => setKeypad(null)}
+      />
+
+      {/* Rename modal */}
+      {renaming && (
+        <RenameModal value={renaming.value} onSave={commitRename} onClose={() => setRenaming(null)} />
+      )}
     </div>
   );
 }
@@ -177,30 +189,20 @@ function BreakdownRow({ color, label, value, bold }) {
   );
 }
 
-function LabeledInput({ label, value, onChange, accent, CalcInput }) {
+function RenameModal({ value, onSave, onClose }) {
+  const [v, setV] = useState(value || "");
   return (
-    <div>
-      <div style={{ fontSize:10, fontWeight:700, letterSpacing:.6, textTransform:"uppercase", color:"var(--tx-mut)", marginBottom:5 }}>{label}</div>
-      <CalcInput value={value} accent={accent} onChange={onChange} />
-    </div>
-  );
-}
-
-// Plain text field for renaming a category. Commits on blur or Enter.
-function RenameField({ label, value, onSave }) {
-  const [v, setV] = useState(value);
-  useEffect(() => { setV(value); }, [value]);
-  function commit() { const t = v.trim(); if (t && t !== value) onSave(t); }
-  return (
-    <div>
-      <div style={{ fontSize:10, fontWeight:700, letterSpacing:.6, textTransform:"uppercase", color:"var(--tx-mut)", marginBottom:5 }}>{label}</div>
-      <input
-        value={v}
-        onChange={e => setV(e.target.value)}
-        onBlur={commit}
-        onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }}
-        style={{ width:"100%", padding:"10px 12px", background:"var(--bg-2)", border:"1px solid var(--bg-3)", borderRadius:12, color:"var(--tx)", fontFamily:"inherit", fontSize:14, fontWeight:600, outline:"none", boxSizing:"border-box" }}
-      />
+    <div onClick={onClose} style={{ position:"fixed", inset:0, zIndex:480, background:"rgba(0,0,0,.6)", display:"flex", alignItems:"center", justifyContent:"center", padding:"24px" }}>
+      <div onClick={e => e.stopPropagation()} style={{ width:"100%", maxWidth:360, background:"var(--bg-1)", borderRadius:"var(--r-card)", padding:"18px" }}>
+        <div style={{ fontSize:15, fontWeight:800, color:"var(--tx)", marginBottom:12 }}>Rename category</div>
+        <input value={v} onChange={e => setV(e.target.value)} autoFocus
+          onKeyDown={e => { if (e.key === "Enter") onSave(v); }}
+          style={{ width:"100%", padding:"12px 14px", background:"var(--bg-2)", border:"1px solid var(--bg-3)", borderRadius:12, color:"var(--tx)", fontFamily:"inherit", fontSize:15, fontWeight:600, outline:"none", boxSizing:"border-box" }} />
+        <div style={{ display:"flex", gap:8, marginTop:14 }}>
+          <button onClick={onClose} style={{ flex:"0 0 32%", padding:"11px 0", borderRadius:12, border:"1px solid var(--bg-3)", background:"transparent", color:"var(--tx-mut)", fontSize:13, fontWeight:700, cursor:"pointer", fontFamily:"inherit" }}>Cancel</button>
+          <button onClick={() => onSave(v)} style={{ flex:1, padding:"11px 0", borderRadius:12, border:"none", background:"var(--acc-budget)", color:"#fff", fontSize:14, fontWeight:800, cursor:"pointer", fontFamily:"inherit" }}>Save</button>
+        </div>
+      </div>
     </div>
   );
 }

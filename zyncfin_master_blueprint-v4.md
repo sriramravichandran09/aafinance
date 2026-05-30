@@ -1,14 +1,36 @@
-# ZyncFin — Premium Master Blueprint
+# ZyncFin — Ultimate Premium Master Specification
 
-A private family finance and cross-border wealth tracking engine for iOS. Log income, expenses, and investments month-by-month, watch your global stock portfolio with live price feeds, and interact with **ZyncBot** using natural language. Everything is end-to-end encrypted, backed up securely via your private Google Drive infrastructure, and shared seamlessly with a spouse.
+A private family finance and cross-border wealth tracking engine for iOS. Log income, expenses, and investments month-by-month, watch your global stock portfolio with live price feeds, optimize multi-type debt payoff paths (mortgages, car loans), and interact with **ZyncBot** using natural language. Everything is end-to-end encrypted, backed up securely via your private Google Drive infrastructure, and shared seamlessly with a spouse.
 
-Built with React 19 + Vite 8 + Capacitor 8. Designed with a custom "Liquid Glass" neo-minimalist visual layout inspired by elite mobile banking and budgeting software (such as Buddy and Copilot), completely bypassing third-party cloud costs through serverless local-first synchronization.
+Built with React 19 + Vite 8 + Capacitor 8. Designed with a premium "Liquid Glass" tactile design language inspired by elite mobile budgeting platforms, completely bypassing third-party subscription or cloud costs through serverless local-first coordination.
+
+---
+
+## Implementation Status (updated 2026-05-30)
+
+**Shipped**
+- Trendy tab routing: **Pulse / Flow / Vault / Hub**.
+- Single-line header `[Z] ZyncFin · <Name> Finances` (FX chip + settings cog removed); workspace switcher + Face-ID indicator inline.
+- Full-bleed heroes, uniform dark canvas (`--bg`), no stray side gutters.
+- Gold `$` ZyncBot trigger; the "Ask ZyncBot" launcher pinned to the Pulse baseline below the charts.
+- **Pulse** insights: gauge + daily-budget / savings-rate tiles + 6-month vector bar chart.
+- **Flow**: investments stripped out; income has no budget field; expense budget is a progressive-disclosure link; **Dual-Tap** rows (name → rename modal, amount → `CalcKeypad`); **24-Hour Dopamine Buffer** (`src/components/DopamineBuffer.jsx`) with opportunity-cost framing.
+- **Inline calculator keypad** (`src/components/CalcKeypad.jsx`) — slide-up, safe expression eval (no `eval`).
+- **Vault**: gradient portfolio panel + **Universal Liability Tracker** (`src/vault/DebtTracker.jsx`) on the period-by-period **debt engine** (`src/utils/debtEngine.js`: variable mid-tenure rates, extra payments, prepayment simulator, SVG progress ring). Unit-tested in `scripts/test-debt.mjs` (8/8).
+- **Hub**: decomposed atomic settings sheets (Categories / Personal / Currency / Family); Theme + Face ID one-tap inline toggles; category icon taxonomy (by name) in circular orbs.
+- Face-ID quick-unlock with a 12-hour grace window (no prompt on every refresh).
+
+**Pending (not yet built)**
+- Remittance Strike FX ribbon + "In My Pocket" daily-burn metric (Pulse).
+- Gamified SVG goal thermometers + haptics; Dynamic Tax Runway Exporter (CRA / India bundles).
+- Onboarding carousel + offline-mode bypass; MCP adapter.
+- Append-only LWW sync (`reconcileEngine.js`) and Tailwind v4 migration — intentionally deferred to protect the working snapshot sync and avoid a large no-functional-gain rewrite.
 
 ---
 
 ## Onboarding & First-Time Launch Experience
 
-ZyncFin implements an automated, high-conversion visual onboarding funnel for first-time launches, explicitly eliminating initial user friction.
+ZyncFin implements an automated, high-conversion visual onboarding funnel for first-time launches to ensure a frictionless introduction.
 
 ```
 ┌────────────────────────────────────────────────────────┐
@@ -27,19 +49,19 @@ ZyncFin implements an automated, high-conversion visual onboarding funnel for fi
 └────────────────────────────────────────────────────────┘
 ```
 
-### 1. The Interactive Carousel Funnel
+### The Interactive Carousel Funnel
 - **Dynamic Onboarding Sheets**: If no local cache keys are found on app initialization, a smooth horizontal paging card carousel (`src/components/OnboardingCarousel.jsx`) activates with native-feeling momentum scrolling. 
-- **The Dual-Action Gateway**: Offers a prominent primary action trigger to link a Google account for cross-device syncing, paired with an explicit, friction-free alternative option button: **"Run Offline Mode"**. This local-first bypass allows the user to immediately initialize local ledger memory stores (`localStorage`) without requiring network connectivity, web configurations, or cloud credential screens.
+- **The Dual-Action Gateway**: Offers a prominent primary action trigger to link a Google account for cross-device syncing, paired with an explicit alternative option button: **"Run Offline Mode"**. This local-first bypass allows the user to immediately initialize local ledger memory stores (`localStorage`) without requiring network connectivity, web configurations, or cloud credential screens.
 
 ---
 
 ## Architecture & Visual System
 
-ZyncFin features a highly refined, card-centric design framework optimized for haptic scannability, structural consistency, and fluid screen transactions.
+ZyncFin implements an ultra-responsive, card-centric design framework optimized for haptic scannability, structural consistency, and full-bleed fluid transitions across viewports.
 
 ```
 ┌────────────────────────────────────────────────────────┐
-│  [Family Workspace ▾]                   [ CAD / INR ]  │ ← Global Workspace & FX Bar
+│  ZyncFin - Sriram Finances                             │ ← Single-Line Header Layout
 ├────────────────────────────────────────────────────────┤
 │                 💳 In My Pocket Today                  │
 │                        $142.50                         │ ← Rolling Daily Burn Velocity
@@ -53,71 +75,147 @@ ZyncFin features a highly refined, card-centric design framework optimized for h
 ├────────────────────────────────────────────────────────┤
 │  SPENDS PROGRESSIVE METERS (Ours / Sri / Saru)         │
 │  ┌──────────────────────────────────────────────────┐  │
-│  │ 🛒 Day Care     (●) [██████████░░░░] 65%   $1,400 │  │ ← Circular Emoji & Filled Progress Bar
+│  │ 🛒 Day Care     (●) [██████████░░░░] 65%   $1,400 │  │ ← Predefined Category Icon & Progress Bar
 │  │ ⚡ Hydro Bill   (●) [████░░░░░░░░░░] 32%     $150 │  │
 │  └──────────────────────────────────────────────────┘  │
 ├────────────────────────────────────────────────────────┤
-│  [Home]        [Sections]     [Forecast]      [Chat]   │ ← Fixed Tab-Bar Navigation
+│  [📈 Pulse]     [💸 Flow]      [🔒 Vault]     [⚙️ Hub]  │ ← Fixed Native Trendy Haptic Tab Bar
 └────────────────────────────────────────────────────────┘
 ```
 
 ### Advanced UI Subsystems
-- **Tactile Grid Panels**: Ledger layout containers utilize rounded corners (`border-radius: 16px`), rich structural drop-shadow boundaries, high-contrast values, and clean borders over a unified dark sheet context.
-- **Micro-Icon Category Indicators**: Every finance target row embeds a crisp, circular background emblem housing an emoji indicator or shorthand symbol matching its category identity, improving scanning efficiency during fast screen scrolls.
+- **"Liquid Glass" Card-Centric Visuals**: The layout structures utilize rounded corners (`border-radius: 16px`), rich structural depth shadowing, and high-contrast typography markers over a clean black dark canvas. To maximize premium interface styling, the layout uses deep backdrop blur layers (`backdrop-filter: blur(24px)`) and semi-transparent panes (`rgba(255, 255, 255, 0.04)`).
+- **Full-Bleed Sheet Extensions**: The color gradients of the prominent hero modules at the top of **each tab** extend all the way to the physical edges of the screen (full-bleed left and right via negative margins like `-mx-4` or explicit absolute edge pinning) instead of being wrapped inside bounded, restricted grid boxes.
+- **Dark Mode Uniformity**: The entire application workspace, including nested configuration drawers, settings panels, and tools sheets, implements a uniform dark-mode color scheme (`#0B0E14`) extending across all device screen borders. This completely eliminates uneven boxing anomalies or white outer border lines.
 - **"In My Pocket" Velocity Vector**: Displays an automated, rolling disposable income metric for the current day or week. Computed dynamically on initialization by calculating: `[Total Projected Income] - [Fixed Expenses] - [Target Savings/Investment Allocations]`, providing immediate spending parameters without manual calculations.
 - **Embedded Math Keypad (`src/components/CalcKeypad.jsx`)**: Active transactional forms call a smooth, native-feeling calculator overlay panel. Inputs process evaluation expressions locally (`1500+2500`) and pipe the computed totals directly into the underlying category row upon confirmation.
 - **Reactive UI Synchronization**: Modifying ledger amounts, logging items via chat, or flipping the global currency slide recalculates all downstream data matrix structures (Net Worth, Profit %, and FX conversion views) immediately in-memory without initiating page or tab re-renders.
 
 ---
 
-## ZyncBot Chat Assistant Interface & Visual Design
+## Trendy Application Tab Routing Matrix
 
-The chatbot interface is engineered to feel integrated, lightweight, and modern, mirroring premium iOS native interaction modules.
+The core navigation interface breaks away from standard financial terminology to leverage four sleek, intuitive tabs:
 
+### 1. 📈 Pulse (Dashboard / Central Insights)
+- **Central Intelligence Center**: Hosts your aggregated financial status data blocks. 
+- **Visual Insights Charts**: Displays financial health, burn rates, and savings trends as beautiful vector graphics and interactive charts rather than static rows of raw text lines.
+- **Remittance Strike Trigger Dashboard**: Features an integrated FX monitoring ribbon. When live-fetched exchange parameters match user-defined strike boundaries (e.g., `1 CAD = 62.10 INR`), a prominent gold ambient alert bar illuminates across the top layout node, calculating the immediate real-world cash advantage of transferring funds back home right now.
+- **ZyncBot Module Re-alignment**: The "Ask ZyncBot" chat panel is located at the **absolute baseline** of the view layout hierarchy, launching beneath your insights charts.
+- **ZyncBot Trigger Element**: The floating chat access icon uses a clean **Dollar Symbol ($) backed by a premium Gold gradient fill container**.
+
+### 2. 💸 Flow (Budget / Core Ledger Entries)
+- **Earnings Card Configurations**: Displays active income tracks cleanly (Saru Salary, Sri Salary, etc.). The legacy "monthly budget optional" constraint field has been completely removed from this card.
+- **Outlays Card Configurations**: Displays active expenses (Rent, Hydro, Day Care, etc.). The monthly target budget row is completely hidden by default. It exists as a tiny, low-visibility optional link; tapping it opens a progressive disclosure input animation to allow explicit value assignment without cluttering the screen.
+- **The 24-Hour Dopamine Buffer Sheet**: Incorporates an impulse kill-switch subsystem. High-cost, non-essential luxury desires are dropped here first and locked behind a strict 24-hour cache countdown timer array. While active, the UI displays dynamic opportunity cost calculations showing exactly how many loan cycles or essential categories that dollar amount would cover, cooling emotional buying behavior before cash leaves your pocket.
+- **Dual-Tap Interceptor Matrix**: Tapping a category row splits the intent execution depending on where you press:
+  * Clicking on the **Category Name Text** triggers an editing modal to let you rename the element (e.g., changing "Salary" to a customized label).
+  * Clicking on the **Value Cell or Amount Box** launches the custom numerical calculator keypad for logging financial values.
+- **Pure Cash Flow Allocation**: All long-term investment details have been stripped from this tab entirely to isolate active daily cash performance metrics.
+
+### 3. 🔒 Vault (Savings / Wealth Portfolio / Universal Liability Tracker)
+- **Consolidated Assets Hub**: Serves as the single source of truth for all family investments, mid-to-long-term savings instruments, and long-term liabilities. Houses your TFSA, FHSA, RRSP limits, Profit Sharing, Gold accounts, Pension streams, and Indian/Canadian Stock tracks.
+- **Universal Liability Tracker Module**: A dedicated debt sub-panel that unifies and tracks multiple long-term liabilities independently (e.g., Primary Mortgage, Car Loan, Personal Lines). Each loan runs on an independent instance of the period-by-period calculation core.
+- **Gamified Milestone Thermometers**: Replaces flat data rows with high-fidelity, hand-rolled responsive SVG geometric progress rings and goal thermometer graphics. Logging wealth or loan milestones fires clean haptic vibrations on the phone shell as the SVG rings expand visually toward completion.
+- **Premium Asset Rows**: Re-skins legacy design elements into modern premium gradient panel components.
+- **Macro Wealth Forecasting (`src/components/ForecastTab.jsx`)**: Evaluates compounding interest run-rates, year-to-date registered headroom metrics, and multi-currency property assets (such as the BLR Plot and localized PPF tracks) to model future retirement projections.
+
+### 4. ⚙️ Hub (Tools / Settings Workspaces)
+- **Decomposed Setting Workspaces**: Tapping items inside the Hub tab (Categories, Family Sharing, Face ID, Personal Info, Currency) maps directly to isolated, atomic editing sheets rather than launching a bulky configuration window.
+- **Dynamic Tax Runway Exporter (`src/utils/taxFilters.js`)**: Features an automated export layout layer. Background boolean markers (`isTaxDeductible: true`) track core qualified categories (Day Care, RRSP layers, PPF investments). Tapping export compiles and routes cleanly formatted deduction data direct to your private Google Drive sandbox, partitioned into independent **Canada CRA** and **India IT Return** filing bundles.
+- **Personal Info Option**: Opens an exclusive editing container focused solely on user profile identifiers.
+- **Currency Option**: Displays dedicated currency parameters and selection tokens.
+- **Dynamic Accent Tiles**: Selecting color accent rows opens localized options directly inside the tile asset block to let you modify or cycle application theme highlights seamlessly.
+- **Theme Matching Engine**: Syncs configuration modules with our existing one-tap Theme logic, switching application components cleanly across Dark, Auto, and Light viewport properties.
+
+---
+
+## Predefined Category Icon Taxonomy
+
+To ensure sharp scannability without complex server lookups, ZyncFin binds an internal, zero-dependency icon mapping directory to all core structural accounts:
+
+### Earnings & Income Records
+* `Saru Salary` ── 💼 (Professional Briefcase)
+* `Sri Salary` ── 👔 (Executive Tie)
+* `Emp Contribution` ── 🏢 (Corporate Asset Node)
+* `Other Income` ── ⚡ (Dynamic Lightning Bolt)
+* `Canada CRA amt` ── 🍁 (Maple Leaf Node)
+
+### Outlays & Expenses Records
+* `Rent` ── 🏠 (Residential Home Shield)
+* `Hydro Bill` ── 🔌 (Power Utility Vector)
+* `Day Care` ── 🧸 (Family Childcare Token)
+* `Sri - Credit Card` ── 💳 (Platinum Core Card)
+* `Saru - Credit Card` ── 💳 (Emerald Sapphire Card)
+* `Debit Card` ── 💵 (Liquid Asset Ledger)
+* `Car EMI` ── 🚗 (Automotive Asset Node)
+* `Car Extra EMI` ── 🚀 (Velocity Acceleration Indicator)
+* `Car Insurance` ── 🛡️ (Vehicle Defensive Boundary)
+* `Miscellaneous` ── 📦 (General Container Loop)
+* `Loan` ── 📉 (Liability Reduction Metric)
+
+### Vault Savings, Long-Term Investments, Mortgages & Car Loans
+* `Sri TFSA` / `Saru TFSA` ── 🛡️ (Tax-Sheltered Shield)
+* `Sri FHSA` / `Saru FHSA` ── 🔑 (First Home Growth Key)
+* `Sri RRSP` / `Saru RRSP` ── 🎯 (Retirement Capital Target)
+* `Profit Sharing Tracks` ── 🤝 (Collaborative Equity Node)
+* `Indian Stocks` ── 🐂 (Global Equity Market Bull)
+* `Canada Stocks` ── 📈 (North American Capital Vector)
+* `Savings Accounts` ── 🏦 (Institutional Asset Vault)
+* `Captain Chitti Investment` ── 👶 (Next-Gen Growth Shield)
+* `Gold Accounts` ── 🪙 (High-Entropy Bullion Gold Ring)
+* `Pensions` ── ⏳ (Temporal Capital Horizon)
+* `PPF Layers (2034)` ── 📅 (Fixed Horizon Term Lock)
+* `LIC Elements (2048)` ── 📜 (Generational Insurance Envelope)
+* `Main Home Mortgage` ── 🏠 (Amortized Debt Vector)
+* `Family Car Loan` ── 🚗 (Automotive Liability Tracker)
+* `BLR Plot` ── 🗺️ (Real Estate Structural Asset)
+
+---
+
+## Universal Multi-Asset Debt Payoff & Acceleration Engine
+
+ZyncFin features an advanced, period-by-period optimization matrix built directly inside the **🔒 Vault** dashboard to track mortgages and car loans independently, manage biweekly or monthly intervals, simulate real-time prepayment benefits, and dynamically adapt to mid-term interest shifts.
+
+### 1. Mathematical Amortization Formula
+The regular periodic payment $M$ for any loan configuration instance is derived sequentially via:
+
+$$M = P rac{r(1+r)^n}{(1+r)^n - 1}$$
+
+Where:
+* $P$ = Outstanding Principal Balance
+* $r$ = Periodic Interest Rate (Annual Rate / 12 for monthly, Annual Rate / 26 for biweekly parameters)
+* $n$ = Remaining Compounding Periods inside the designated repayment tenure
+
+### 2. Architectural Strategy: Sequential Amortization Array
+To bypass the limitations of simple closed-form financial equations, the math core runs a fluid chronological loop. Each liability asset (Mortgage, Car Loan) instantiates a clean tracker object model inside `localStorage`:
+
+```json
+{
+  "id": "liability-car-loan",
+  "updatedAt": "2026-05-30T13:45:00.000Z",
+  "type": "liability",
+  "loanClass": "car_loan",
+  "name": "Family Car Loan",
+  "initialPrincipal": 45000,
+  "amortizationYears": 5,
+  "paymentFrequency": "monthly", 
+  "history": [
+    { "effectiveFromPeriod": 0, "annualInterestRate": 0.0649 },
+    { "effectiveFromPeriod": 12, "annualInterestRate": 0.0699 }
+  ],
+  "extraPayments": [
+    { "period": 3, "amount": 250 },
+    { "period": 6, "amount": 500 }
+  ]
+}
 ```
-┌────────────────────────────────────────────────────────┐
-│  ✨ ZyncBot                  ● Online   [April 2026]   │ ← Translucent Header
-├────────────────────────────────────────────────────────┤
-│                                                        │
-│  ┌──────────────────────────────────────────────────┐  │
-│  │ Hey Sriram! I'm your financial assistant. 👋     │  │ ← ZyncBot Glass Bubble
-│  └──────────────────────────────────────────────────┘  │
-│                                                        │
-│                    ┌────────────────────────────────┐  │
-│                    │ add daycare 1400 for april     │  │ ← User Core Bubble
-│                    └────────────────────────────────┘  │
-│  ┌──────────────────────────────────────────────────┐  │
-│  │ ✅ Done! Added $1,400 to Day Care.               │  │
-│  │ Previous: $0 → New: $1,400                       │  │ ← Action State Confirmation
-│  └──────────────────────────────────────────────────┘  │
-│                                                        │
-│  [ How am I doing? ]  [ Show expenses ]  [ Trend ]     │ ← Micro-Action Layout Chips
-├────────────────────────────────────────────────────────┤
-│  [ Ask anything or log an entry...               ] [▲] │ ← Floating Input Deck
-└────────────────────────────────────────────────────────┘
-```
 
-### 1. Color System Tokens (Dark Palette)
-The chat interface targets a deep, balanced dark spectrum mixed with neon status anchors:
+### 3. Mid-Tenure Variable Interest Rate Modification Rule
+When an interest rate adjustments occur at period $k$ (e.g., after 12 months on a car loan), the application isolates the outstanding principal balance baseline ($B_k$). It automatically spins up a localized calculation matrix where $P' = B_k$ and the remaining tenure periods $n' = n - k$, updating interest velocity parameters without corrupting past payment logs.
 
-| UI Token Element | Color Assignment (HEX / RGBA) | Functional Intent |
-|---|---|---|
-| **App Canvas Background** | `#0B0E14` | Deep pitch base eliminating screen bleed on OLED viewports |
-| **Glass Card Fill** | `rgba(255, 255, 255, 0.04)` | Semi-transparent pane base for conversational tracks |
-| **Glass Boundary Stroke**| `rgba(255, 255, 255, 0.08)` | Razor-thin border defining content container margins |
-| **User Message Bubble** | `linear-gradient(135deg, #1E293B, #0F172A)` | Muted structural tone containing user message arrays |
-| **ZyncBot Primary Glow** | `linear-gradient(135deg, #00C878, #3B8BF0)` | Ambient signature gradient accent denoting active intelligence |
-| **Emerald Neon (State)** | `#00C878` | Applied to positive updates, income logs, and safe spending boundaries |
-| **Warm Amber (State)** | `#F59E0B` | Triggers whenever category tracking lines scale past 80% capacity |
-| **Pulsing Coral (State)**| `#EF4444` | Enforced when budget ceilings are violated or metrics fall out of bounds |
-
-### 2. Layout & Typography Matrix
-- **Overlay Transition Sheet**: The chat context materializes via a smooth bottom slide-up overlay sheet (`translate-y`), taking up 100% of the native view frame. It applies an isolated background filter (`backdrop-filter: blur(24px)`) to keep layers legible.
-- **Asymmetrical Message Bubbles**:
-  * **User Element**: Pushed to the right flank. Sharp bottom-right edge tracing (`border-radius: 16px 16px 4px 16px`), using white high-contrast text (`#FFFFFF`) to pop against the slate base.
-  * **ZyncBot Element**: Anchored to the left flank. Sharp bottom-left edge tracing (`border-radius: 4px 16px 16px 16px`). Content uses structural line-height configuration (`line-height: 1.65`) and thin inner card spacing rules (`padding: 10px 14px`).
-- **Dynamic Context Pill Track**: Horizontal swipe-scrolling micro-action chips sit right above the input deck. These pills use a completely borderless glass token structure (`rgba(255,255,255,0.03)`) and use clear typography labels (`font-size: 11px; color: #94A3B8`). Tapping a chip immediately passes its string statement directly into the processing engine stack.
-- **The Floating Input Deck**: Fixed strictly to the bottom viewport safe-area boundaries to prevent keyboard overlay collisions. Incorporates an inline text container with borderless dimensions and houses a circular execution trigger button (`width: 38px; height: 38px`). The button changes color dynamically—shifting from neutral gray to vibrant **Emerald Neon** the microsecond text is registered in the field.
+### 4. Prepayment Tip Simulator Module (`src/utils/debtEngine.js`)
+An interactive simulator widget provides immediate visual feedback on debt acceleration. For instance, inputting an extra payment today instantly triggers an in-memory recalculation pass, displaying exactly how many interest dollars are eliminated and how many amortization periods are shaved off the remaining lifecycle.
 
 ---
 
@@ -141,13 +239,9 @@ Every record created inside the application is treated as a trackable lifecycle 
 }
 ```
 
-- **`id`**: Cryptographically secure local UUID-v4 identifier. Prevents row key collisions globally.
-- **`updatedAt`**: High-precision ISO sub-millisecond timestamp documenting the exact moment of user save.
-- **`deleted`**: Soft delete boolean flag. When a row is cleared, this switches to `true`, ensuring deletion metrics propagate smoothly to your spouse's device instead of re-pulling old file records.
-
 ### 2. Serverless Coordination Layer (Google Drive REST API)
-- **The Core File Location**: The primary wallet manager generates an hidden file asset named `ZyncFin-Family.json` inside their root space via the native `drive.file` scope.
-- **Instant Spouse Invitation Protocol**: Inviting a family member bypasses verification systems entirely. The app initiates a direct background `POST` request to the Google Access Control List (ACL) endpoint:
+- **The Core File Location**: The primary manager generates a hidden file asset named `ZyncFin-Family.json` inside their root space via the native `drive.file` scope.
+- **Instant Spouse Invitation Protocol**: Inviting a family member maps directly to a background `POST` request to the Google Access Control List (ACL) endpoint:
   ```http
   POST https://www.googleapis.com/drive/v3/files/{fileId}/permissions
   Content-Type: application/json
@@ -159,7 +253,6 @@ Every record created inside the application is treated as a trackable lifecycle 
     "emailAddress": "swaroopa3090@gmail.com"
   }
   ```
-- **Spouse Side Onboarding**: When your spouse signs in, the app queries Drive under the parameter query string `name = 'ZyncFin-Family.json' and sharedWithMe = true`. Once localized, both applications are automatically pinned to the exact same file infrastructure.
 
 ### 3. Conflict Reconciliation Routine (Last-Write-Wins Element Set)
 Because your data models exist as atomic elements with explicit timestamps, synchronization conflicts are logically impossible. If edits happen concurrently or while completely disconnected, the system automatically resolves the records on network reconnect using a localized merge function:
@@ -168,21 +261,16 @@ Because your data models exist as atomic elements with explicit timestamps, sync
 export function reconcileLogs(localLog, remoteLog) {
   const masterLogMap = new Map();
 
-  // 1. Map down the incoming cloud dataset state
   remoteLog.forEach(record => masterLogMap.set(record.id, record));
 
-  // 2. Overlay local ledger mutations against timestamps
   localLog.forEach(localRecord => {
     const remoteRecord = masterLogMap.get(localRecord.id);
     
     if (!remoteRecord) {
-      // Unseen transaction event on this device, retain it
       masterLogMap.set(localRecord.id, localRecord);
     } else if (new Date(localRecord.updatedAt) > new Date(remoteRecord.updatedAt)) {
-      // Local transaction contains a newer modification timestamp, overwrite cloud entry
       masterLogMap.set(localRecord.id, localRecord);
     }
-    // Else: Remote cloud record is strictly newer or identical, discard local stale node
   });
 
   return Array.from(masterLogMap.values());
@@ -192,27 +280,58 @@ export function reconcileLogs(localLog, remoteLog) {
 ### 4. Background Execution Lifecycle Plan
 1. **Local Isolation Interceptor**: When entries are added, deleted, or edited, update your `localStorage` arrays immediately. The UI layer always reads directly from local memory frames, guaranteeing a 100% functional experience with zero interface lag even while offline.
 2. **Network Listener Hook**: Integrates the native `@capacitor/network` monitoring plug. The second a state shift changes from `offline` to `online`, it invokes a background execution pass of `triggerSync()`.
-3. **The Sync Execution Loop**:
-   - **PULL**: Performs a single non-blocking stream read from the shared cloud file ID.
-   - **RECONCILE**: Feeds arrays into `reconcileLogs(local, remote)`.
-   - **COMMIT**: Commits the deduplicated array cleanly back into local device cache storage.
-   - **PUSH**: Executes a single non-blocking upload pass of the unified file log array upward into the Google Drive node.
-4. **Passive Synchronization Heartbeat**: Configures a non-obtrusive background loop worker via a basic interval script (`setInterval`), triggering a background **Pull & Reconcile** pass every 3 to 5 minutes while the app is active to absorb new data logged concurrently by your spouse.
+3. **Passive Synchronization Heartbeat**: Configures a non-obtrusive background loop worker via a basic interval script (`setInterval`), triggering a background **Pull & Reconcile** pass every 3 to 5 minutes while the app is active to absorb new data logged concurrently by your spouse.
 
 ---
 
-## Core Feature Set
+## ZyncBot: Proactive Financial Intelligence
 
-### 1. Cross-Border Wealth & Forecasting Engine
-- **Unified Section Ledgers**: Manages entries across Earn, Spend, and Invest parameters. Individual row entries map dynamically to master lists with deep structural validation.
-- **Tax-Advantaged Headroom Gauges**: Automatically tracks and enforces maximum annual contribution limits across registered products (Sri RRSP: `$16,500.00`, Saru RRSP: `$17,000.00`, TFSA, FHSA, and maturity horizons like PPF `Year: 2034`).
-- **Deep Portfolio Layout (`portfolio_data`)**: Parses transactional assets against structural indices: `Name`, `CURRENCY`, `AccountShare`, `NameInstrument`, `Position`, `Avg Price`, `Current price`, `Change %`, `BuyValue`, `MarketValue`, `CAD MarketValue`, `Profit %`, `P&L - Base CUR`, `CADINR`.
-- **Macro Wealth Forecasting (`src/components/ForecastTab.jsx`)**: A calculation tab that evaluates historical monthly cash flows, compounding interest velocities, investment run-rates, and multi-currency property assets (e.g., the BLR Plot) to forecast long-term multi-year retirement outcomes and milestone trajectories under customizable "what-if" models.
+ZyncBot operates out of an intuitive overlay panel, utilizing on-device token extraction engines to parse and evaluate transactional data streams without requiring network access.
 
-### 2. Privacy & Drive Infrastructure
-- **Biometric Lockout**: Integrates Face ID/Touch ID verification chains directly over the application state, encrypting and isolating local client data stores (`localStorage`).
-- **Hidden AppData Sandbox**: Backup operations route natively through Google Drive's hidden `appDataFolder` scope, separating core data storage layers from accidental user deletion or modification.
-- **Passphrase-Derived AES-GCM Envelope**: Sync data strings are fully encrypted locally via the Web Crypto API using keys derived from user passphrases before network flight.
+### Model Context Protocol (MCP) Integration
+ZyncFin incorporates a built-in **MCP Server Layer** (`src/chat/mcpAdapter.js`). This standardizes your encrypted financial data schema into a uniform, readable context format. When exploring deep data correlations, you can connect your local workspace securely to advanced developer configurations (such as Claude Desktop or custom script sandboxes), enabling complex data parsing without sharing your cloud credentials or exposed keys.
+
+### Core Command & Verification Capabilities
+
+```
+                ┌──────────────────────────────────┐
+                │        User Input String         │
+                │ "spent 1500+2500 on daycare apr" │
+                └─────────────────┬────────────────┘
+                                  ▼
+                ┌──────────────────────────────────┐
+                │    Compromise.js Token Engine    │
+                │ Math: 4000 | Cat: daycare | Apr  │
+                └─────────────────┬────────────────┘
+                                  ▼
+                ┌──────────────────────────────────┐
+                │      Dynamic Context Router      │
+                │  Matches: log_expense -> Day Care│
+                └─────────────────┬────────────────┘
+                                  ▼
+     ┌────────────────────────────┴────────────────────────────┐
+     ▼                                                         ▼
+[Context Rule: Normal]                                   [Context Rule: >80% Cap]
+"Logged $4,000 to Day Care."                   "Day Care updated. ⚠️ Heads up, this 
+                                                puts you over 80% of your income!"
+```
+
+| Action Cluster | Linguistic Input Examples | Data Extraction & Intent Optimization |
+|---|---|---|
+| **Log Earnings** | `add sri salary 5800`, `got 350 cra refund`, `saru paycheck 4500` | Identifies numerical values and allocates to target income rows. |
+| **Log Expense** | `rent 2300 in april`, `spent 145 on hydro bill`, `paid daycare 1400` | Extracts category labels and logs target transaction items. |
+| **Log Investment**| `stashed 7000 in sri tfsa`, `put 500 into gold`, `blr plot +25000` | Adds items to wealth engines and adjusts global balances. |
+| **Debt Optimization** | `how much time left on car loan`, `mortgage payoff calculations` | Directs intent tokens to underlying sequential arrays to evaluate remaining liabilities. |
+| **Prepayment Sim** | `what happens if i pay 5000 extra on loan`, `simulate 200 early pay` | Invokes the array calculation model to predict lifetime interest savings. |
+| **Impulse Purchases** | `i want to buy a 1000 watch`, `add luxury item wishlist` | Routes statements to the 24-hour dopamine buffer sheet, starting the countdown timer. |
+| **FX & Remittances** | `remittance target check`, `set inr alert 62.5` | Captures conversion limits, monitoring live exchange parameters to frame alert cards. |
+| **Headroom Audits** | `how much room left in sri rrsp`, `check saru tfsa limit` | Evaluates cumulative yearly targets against master account limits. |
+| **Asset Evaluation**| `what is the blr plot worth right now`, `show total yield profit` | Polls current position values to compute compound net appreciation. |
+| **System Correction**| `clear rent input`, `undo last daycare entry`, `reset misc to 0` | Resets structural nodes to empty arrays, clearing transactional rows. |
+
+### Failure Mitigation & Error Protection
+1. **Dynamic Levenshtein Correction**: Text patterns evaluate against known account strings to correct parsing typos automatically (e.g., `tsfa` ↔ `TFSA`, `daycare` ↔ `Day Care`).
+2. **Interactive Visual Shortcuts**: When a numerical value is registered without an explicit category destination, ZyncBot renders three contextual suggestion buttons ("Did you mean...?") based on top historical spending profiles, allowing for rapid categorization with a single tap.
 
 ---
 
@@ -252,6 +371,9 @@ src/
     ProgressBar.jsx        # Smooth "Liquid Glass" layout fill elements with custom animations
     ForecastTab.jsx        # Algorithmic modeling tab for multi-year cash flow simulations
     OnboardingCarousel.jsx # Momentum paging system for frictionless first-launch setup configurations
+    OnboardingCarousel.jsx # Momentum paging system for frictionless first-launch setup configurations
+    DebtTracker.jsx        # Universal independent mortgage and automotive liability processor
+    DopamineBuffer.jsx     # Cache-backed delayed countdown sheet regulating impulsive buys
 scripts/
   generate-bot-dataset.mjs # Produces ~5,200 testing utterances parameterized for shared names
   audit-bot.mjs            # Runs local verification checks to monitor intent processing margins
@@ -259,15 +381,6 @@ ios/                       # Core native Xcode project structure mappings
 public/
   bot-dataset.json         # Master testing dataset array compiled for local classification verification
 ```
-
----
-
-## ZyncBot: Proactive Financial Intelligence
-
-ZyncBot operates out of an intuitive overlay panel, utilizing on-device token extraction engines to parse and evaluate transactional data streams without requiring network access.
-
-### Model Context Protocol (MCP) Integration
-ZyncFin incorporates a built-in **MCP Server Layer** (`src/chat/mcpAdapter.js`). This standardizes your encrypted financial data schema into a uniform, readable context format. When exploring deep data correlations, you can connect your local workspace securely to advanced developer configurations (such as Claude Desktop or custom script sandboxes), enabling complex data parsing without sharing your cloud credentials or exposed keys.
 
 ---
 

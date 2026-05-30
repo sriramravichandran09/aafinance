@@ -35,7 +35,7 @@ const PK_USER   = (email, ws) => `aaFamPort6_${email}${wsSuffix(ws)}`;
 const LIMK_USER = (email, ws) => `aaFamLims6_${email}${wsSuffix(ws)}`;
 const CK_USER   = (email, ws) => `aaFamCfg6_${email}${wsSuffix(ws)}`;
 const PLANK_USER = (email, ws) => `aaFamPlan6_${email}${wsSuffix(ws)}`;
-const APP_VERSION = "2026.05.30.1101";
+const APP_VERSION = "2026.05.30.1619";
 
 // ─── AURORA design tokens (ZyncFin 2.0) ───────────────────────────────────────
 // Per-section accents drive the gradient hero color. CSS vars are injected at
@@ -86,6 +86,10 @@ const THEME_CSS = {
     --aa-odk-card:rgba(0,0,0,.05);--aa-odk-border:rgba(0,0,0,.10);}`
 };
 const SESSION_KEY    = "aaFamSess";
+// How long after the last activity a Face-ID-enrolled user can re-open/refresh the
+// app without being challenged again. Stops the "asks for Face ID on every refresh"
+// annoyance while still locking after a real idle gap.
+const BIO_UNLOCK_GRACE_MS = 12 * 60 * 60 * 1000; // 12 hours
 const LIVE_PX_KEY    = "aaFamLivePx";
 // Hours of day (24h) at which to auto-fetch live prices
 const LIVE_FETCH_HOURS_WEEKDAY = [9.583, 13.0, 16.0]; // 09:35, 13:00, 16:00
@@ -299,7 +303,7 @@ export function getEffectiveLim(cat, yr, mo, lims) {
 
 // ─── STYLES ──────────────────────────────────────────────────────────────────
 const S = {
-  app: { display:"flex", flexDirection:"column", height:"100vh", background:"var(--aa-bg)", color:"var(--aa-text)", fontFamily:"'Inter',system-ui,-apple-system,sans-serif", overflow:"hidden", position:"relative" },
+  app: { display:"flex", flexDirection:"column", height:"100vh", background:"var(--bg)", color:"var(--aa-text)", fontFamily:"'Inter',system-ui,-apple-system,sans-serif", overflow:"hidden", position:"relative" },
   // topbar
   topbar: { display:"flex", alignItems:"center", justifyContent:"space-between", padding:"12px 18px 10px", borderBottom:"1px solid var(--aa-border)", flexShrink:0, background:"var(--aa-bg)" },
   brand: { display:"flex", alignItems:"center", gap:8 },
@@ -313,9 +317,11 @@ const S = {
   timebar: { display:"flex", alignItems:"center", gap:6, padding:"7px 18px", borderBottom:"1px solid var(--aa-border)", flexShrink:0, background:"var(--aa-bg)" },
   yrSel: { display:"flex", alignItems:"center", gap:4, padding:"5px 10px", background:"var(--aa-bg2)", border:"1px solid var(--aa-border2)", borderRadius:8, fontSize:12, fontWeight:700, flexShrink:0, color:"var(--aa-text)" },
   // content
-  content: { flex:1, overflowY:"auto", overflowX:"hidden", padding:"14px 18px", paddingBottom:"calc(24px + env(safe-area-inset-bottom, 0px))", background:"var(--aa-bg)" },
+  // Tabs are full-bleed (hero touches the edges) and manage their own inner padding,
+  // so the content scroller has no horizontal padding (kills the stray side gutter).
+  content: { flex:1, overflowY:"auto", overflowX:"hidden", padding:0, paddingBottom:"calc(24px + env(safe-area-inset-bottom, 0px))", background:"var(--bg)" },
   // bnav
-  bnav: { display:"flex", background:"var(--aa-bg)", borderTop:"1px solid var(--aa-border)", padding:"6px 0 0", paddingBottom:"calc(10px + env(safe-area-inset-bottom, 0px))", flexShrink:0 },
+  bnav: { display:"flex", background:"var(--bg)", borderTop:"1px solid var(--bg-3)", padding:"6px 0 0", paddingBottom:"calc(10px + env(safe-area-inset-bottom, 0px))", flexShrink:0 },
 };
 
 // ─── TINY UI ATOMS ───────────────────────────────────────────────────────────
@@ -1744,34 +1750,36 @@ function _PortfolioTabImpl({ port, portSum, cadInr, showInr, onSetPort, livePric
 
   return (
     <div>
-      {/* Summary */}
-      <div style={{ background:"var(--aa-card)", border:"1px solid var(--aa-border)", borderRadius:18, padding:18, marginBottom:12 }}>
-        <div style={{ fontSize:10, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color:"var(--aa-text3)", marginBottom:6 }}>Total Portfolio</div>
-        <div style={{ fontSize:28, fontWeight:800, color:"var(--aa-text)", fontFamily:"'Inter',system-ui,sans-serif" }}>{fC(mv)}</div>
-        {showInr && cadInr && <div style={{ fontSize:11, color:"var(--aa-text3)", fontFamily:"monospace", marginTop:1 }}>{fI(mv,cadInr)}</div>}
-        <div style={{ display:"flex", gap:20, marginTop:14 }}>
-          {[["Total P&L", fC(profit), profit>=0?"var(--aa-acc-earn)":"var(--aa-acc-exp)"], ["Return", (profit>=0?"+":"")+pct.toFixed(2)+"%", profit>=0?"var(--aa-acc-earn)":"var(--aa-acc-exp)"]].map(([l,v,c]) => (
-            <div key={l}>
-              <div style={{ fontSize:10, fontWeight:700, textTransform:"uppercase", color:"var(--aa-text3)", marginBottom:3 }}>{l}</div>
-              <div style={{ fontSize:18, fontWeight:800, color:c, fontFamily:"'Inter',system-ui,sans-serif" }}>{v}</div>
+      {/* Summary — Aurora gradient panel (full-bleed feel, matches the tab hero) */}
+      <div style={{ margin:"0 16px 12px", padding:"18px 20px", borderRadius:"var(--r-card)", color:"#fff",
+        background:"linear-gradient(135deg, var(--acc-save), color-mix(in srgb, var(--acc-save) 50%, var(--bg)))",
+        boxShadow:"0 10px 30px color-mix(in srgb, var(--acc-save) 28%, transparent)" }}>
+        <div style={{ fontSize:10, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", opacity:.85, marginBottom:6 }}>Total Portfolio</div>
+        <div style={{ fontSize:30, fontWeight:900, letterSpacing:"-.5px" }}>{fC(mv)}</div>
+        {showInr && cadInr && <div style={{ fontSize:11, opacity:.8, fontFamily:"monospace", marginTop:1 }}>{fI(mv,cadInr)}</div>}
+        <div style={{ display:"flex", gap:12, marginTop:16 }}>
+          {[["Total P&L", fC(profit)], ["Return", (profit>=0?"+":"")+pct.toFixed(2)+"%"]].map(([l,v]) => (
+            <div key={l} style={{ flex:1, background:"rgba(255,255,255,.14)", borderRadius:14, padding:"10px 12px" }}>
+              <div style={{ fontSize:10, fontWeight:700, textTransform:"uppercase", opacity:.85, marginBottom:3 }}>{l}</div>
+              <div style={{ fontSize:18, fontWeight:900 }}>{profit>=0?"▲ ":"▼ "}{v}</div>
             </div>
           ))}
         </div>
       </div>
 
-      <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:4 }}>
-        <div style={{ fontSize:9, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color:"var(--aa-text3)", paddingTop:10 }}>{port.length} Holdings</div>
+      <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:6, padding:"0 20px" }}>
+        <div style={{ fontSize:9, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color:"var(--tx-mut)", paddingTop:6 }}>{port.length} Holdings</div>
         {port.some(p=>p.ticker) && (
           <div style={{ display:"flex", flexDirection:"column", alignItems:"flex-end", gap:2 }}>
-            {liveFetchTs && <div style={{ fontSize:8, color:"var(--aa-text4)" }}>Updated {new Date(liveFetchTs).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</div>}
-            <button onClick={() => !liveLoading && onFetchLive && onFetchLive()} style={{ background:"var(--aa-bg2)", border:"1px solid var(--aa-border2)", borderRadius:8, padding:"4px 10px", color: liveLoading?"var(--aa-text3)":"var(--aa-acc-earn)", fontSize:10, fontWeight:700, cursor: liveLoading?"not-allowed":"pointer", fontFamily:"inherit" }}>
+            {liveFetchTs && <div style={{ fontSize:8, color:"var(--tx-dim)" }}>Updated {new Date(liveFetchTs).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</div>}
+            <button onClick={() => !liveLoading && onFetchLive && onFetchLive()} style={{ background:"var(--bg-2)", border:"1px solid var(--bg-3)", borderRadius:8, padding:"4px 10px", color: liveLoading?"var(--tx-mut)":"var(--acc-save)", fontSize:10, fontWeight:700, cursor: liveLoading?"not-allowed":"pointer", fontFamily:"inherit" }}>
               {liveLoading ? "Fetching…" : "↻ Refresh"}
             </button>
           </div>
         )}
       </div>
-      <div style={{ background:"var(--aa-card)", border:"1px solid rgba(255,255,255,.06)", borderRadius:12, overflow:"hidden", marginBottom:12 }}>
-        <div style={{ display:"grid", gridTemplateColumns:"1fr 68px 58px", padding:"7px 12px", background:"var(--aa-bg2)", borderBottom:"1px solid rgba(255,255,255,.05)" }}>
+      <div style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", overflow:"hidden", margin:"0 16px 12px" }}>
+        <div style={{ display:"grid", gridTemplateColumns:"1fr 68px 58px", padding:"9px 14px", background:"var(--bg-2)", borderBottom:"1px solid var(--bg-3)" }}>
           {["Holding","Value CAD","P&L%"].map((h,i) => <div key={h} style={{ fontSize:9, fontWeight:700, letterSpacing:.8, textTransform:"uppercase", color:"var(--aa-text3)", textAlign:i===0?"left":"right" }}>{h}</div>)}
         </div>
         {port.map((p, idx) => {
@@ -2108,7 +2116,23 @@ function FamilySharingCard({ user, googleToken, onReloadUserData, showToast, onS
   );
 }
 
-function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, onClear, onExport, onImport, user, theme, onToggleTheme, onFetchFX, showToast, googleToken, onReloadUserData, onSwitchWorkspace, onRefreshAvailableFamilies, onAskPassphrase, bioEmail, onEnableBio, onDisableBio, onReconnectGoogle }) {
+// Header title for each focused settings sheet (keyed by the Hub tile).
+const SETTINGS_TITLES = { categories:"Categories", family:"Family Sharing", currency:"Currency", backup:"Backup", personal:"Personal Info", security:"Security" };
+// Which SettingsTab sub-sections each focus reveals.
+const SETTINGS_FOCUS_MAP = {
+  personal:   ["account","personal"],
+  currency:   ["currency"],
+  backup:     ["data"],
+  family:     ["family"],
+  categories: ["categories"],
+  security:   ["security"],
+  theme:      ["theme"],
+};
+
+function SettingsTab({ focus, cats, onAddCat, onRenameCat, onDeleteCat, cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, onClear, onExport, onImport, user, theme, onToggleTheme, onFetchFX, showToast, googleToken, onReloadUserData, onSwitchWorkspace, onRefreshAvailableFamilies, onAskPassphrase, bioEmail, onEnableBio, onDisableBio, onReconnectGoogle }) {
+  // When opened from a specific tile, render only that section; otherwise show all.
+  const allowed = focus ? (SETTINGS_FOCUS_MAP[focus] || []) : null;
+  const show = (k) => !allowed || allowed.includes(k);
   const importInputRef = useRef(null);
   const [editCfg,        setEditCfg]        = useState(false);
   const [editPersonal,   setEditPersonal]   = useState(false);
@@ -2185,10 +2209,15 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, o
 
   return (
     <div>
+      {show("categories") && (
+        <CategoryManager cats={cats} onAddCat={onAddCat} onRenameCat={onRenameCat} onDeleteCat={onDeleteCat} />
+      )}
+
+      {show("account") && (<>
       <SLabel>Account</SLabel>
       <Card style={{ marginBottom:8 }}>
         <div style={{ display:"flex", alignItems:"center", gap:12 }}>
-          <div style={{ width:46, height:46, borderRadius:"50%", background:"linear-gradient(135deg,#00c878,#3b8bf0)", display:"flex", alignItems:"center", justifyContent:"center", fontSize:18, fontWeight:800, color:"#000", flexShrink:0 }}>
+          <div style={{ width:46, height:46, borderRadius:"50%", background:"linear-gradient(135deg, var(--acc-overview), var(--acc-budget))", display:"flex", alignItems:"center", justifyContent:"center", fontSize:18, fontWeight:800, color:"#fff", flexShrink:0 }}>
             {shownName.slice(0,2).toUpperCase()}
           </div>
           <div style={{ flex:1, minWidth:0 }}>
@@ -2216,7 +2245,9 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, o
           </div>
         </div>
       </Card>
+      </>)}
 
+      {show("personal") && (<>
       <SLabel>Personal Info</SLabel>
       <Card style={{ marginBottom:8 }}>
         {!editPersonal ? (
@@ -2264,7 +2295,9 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, o
           </div>
         )}
       </Card>
+      </>)}
 
+      {show("currency") && (<>
       <SLabel>Currency</SLabel>
       {/* Base currency — country selector */}
       <Card style={{ marginBottom:8 }}>
@@ -2309,7 +2342,9 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, o
           <Toggle on={showInr} onClick={onToggleInr} />
         </div>
       </Card>
+      </>)}
 
+      {show("theme") && (<>
       <SLabel>Display</SLabel>
       <Card style={{ padding:"4px 14px" }}>
         <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:"11px 0" }}>
@@ -2327,7 +2362,9 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, o
           </div>
         </div>
       </Card>
+      </>)}
 
+      {show("data") && (<>
       <SLabel>Data</SLabel>
       <Card style={{ padding:"4px 14px", marginBottom:8 }}>
         <SettingRow label="Export backup" sub="Download a JSON snapshot of all your data" right={
@@ -2348,7 +2385,9 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, o
           <button onClick={onClear} style={{ background:"rgba(224,80,104,.08)", border:"1px solid rgba(224,80,104,.22)", borderRadius:8, padding:"6px 12px", color:"var(--aa-acc-exp)", fontSize:12, fontWeight:600, cursor:"pointer", fontFamily:"inherit" }}>Clear</button>
         } />
       </Card>
+      </>)}
 
+      {show("security") && (<>
       <SLabel>Security</SLabel>
       <Card style={{ padding:"4px 14px", marginBottom:8 }}>
         <SettingRow
@@ -2359,20 +2398,77 @@ function SettingsTab({ cfg, cadInr, showInr, onToggleInr, onSaveCfg, onLogout, o
           }
         />
       </Card>
+      </>)}
 
+      {show("family") && (<>
       <SLabel>Family Sharing</SLabel>
       <FamilySharingCard user={user} googleToken={googleToken} onReloadUserData={onReloadUserData} showToast={showToast} onSwitchWorkspace={onSwitchWorkspace} onRefreshAvailable={onRefreshAvailableFamilies} onAskPassphrase={onAskPassphrase} onReconnectGoogle={onReconnectGoogle} />
+      </>)}
 
+      {show("account") && (<>
       <SLabel>Account</SLabel>
       <Card style={{ padding:"4px 14px", marginBottom:8 }}>
         <SettingRow label="Sign Out" sub={`Signed in as ${user}`} right={
           <button onClick={onLogout} style={{ background:"rgba(224,80,104,.08)", border:"1px solid rgba(224,80,104,.22)", borderRadius:8, padding:"6px 14px", color:"#e05068", fontSize:12, fontWeight:600, cursor:"pointer", fontFamily:"inherit" }}>Sign out</button>
         } />
       </Card>
+      </>)}
 
-      <div style={{ textAlign:"center", padding:"20px 0 8px", color:"var(--aa-text4)", fontSize:11 }}>
-        ZyncFin · v{APP_VERSION}
-      </div>
+      {!allowed && (
+        <div style={{ textAlign:"center", padding:"20px 0 8px", color:"var(--aa-text4)", fontSize:11 }}>
+          ZyncFin · v{APP_VERSION}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── CATEGORY MANAGER (Categories tile in Hub) ───────────────────────────────
+function CategoryManager({ cats, onAddCat, onRenameCat, onDeleteCat }) {
+  const [editKey, setEditKey] = useState(null);
+  const [draft, setDraft] = useState("");
+  const SECTIONS = [["earn","Income"],["exp","Expenses"],["inv","Investments"]];
+
+  function startEdit(c) { setEditKey(c.k); setDraft(c.n); }
+  function commit(sec) {
+    if (draft.trim()) onRenameCat(sec, editKey, draft.trim());
+    setEditKey(null); setDraft("");
+  }
+
+  return (
+    <div>
+      {SECTIONS.map(([sec, label]) => {
+        const list = cats?.[sec] || [];
+        return (
+          <div key={sec} style={{ marginBottom:14 }}>
+            <SLabel>{label}</SLabel>
+            <Card style={{ padding:"4px 14px" }}>
+              {list.map(c => (
+                <div key={c.k} style={{ display:"flex", alignItems:"center", gap:10, padding:"10px 0", borderBottom:"1px solid var(--aa-line)" }}>
+                  {editKey === c.k ? (
+                    <>
+                      <input value={draft} onChange={e => setDraft(e.target.value)} autoFocus
+                        onKeyDown={e => { if (e.key === "Enter") commit(sec); }}
+                        style={{ flex:1, padding:"7px 10px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:8, color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none" }} />
+                      <button onClick={() => commit(sec)} style={{ padding:"7px 12px", borderRadius:8, border:"none", cursor:"pointer", fontSize:12, fontWeight:700, color:"#fff", background:"var(--aa-acc-earn)", fontFamily:"inherit" }}>Save</button>
+                      <button onClick={() => { setEditKey(null); setDraft(""); }} style={{ padding:"7px 10px", borderRadius:8, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:12, color:"var(--aa-text3)", background:"transparent", fontFamily:"inherit" }}>✕</button>
+                    </>
+                  ) : (
+                    <>
+                      <span style={{ flex:1, fontSize:14, fontWeight:600, color:"var(--aa-text)" }}>{c.n}</span>
+                      <button onClick={() => startEdit(c)} style={{ background:"none", border:"none", cursor:"pointer", fontSize:14, padding:"2px 4px", lineHeight:1, color:"var(--aa-text3)" }} aria-label="Rename">✏️</button>
+                      <button onClick={() => { if (confirm(`Remove "${c.n}"? Its saved amounts stay but the row is hidden.`)) onDeleteCat(sec, c.k); }} style={{ background:"none", border:"none", cursor:"pointer", fontSize:15, padding:"2px 4px", lineHeight:1, color:"var(--aa-acc-exp)" }} aria-label="Delete">🗑️</button>
+                    </>
+                  )}
+                </div>
+              ))}
+              <button onClick={() => onAddCat(sec)} style={{ width:"100%", padding:"11px 0", marginTop:4, borderRadius:10, border:"1px dashed var(--aa-border2)", background:"transparent", color:"var(--aa-text2)", fontSize:13, fontWeight:600, cursor:"pointer", fontFamily:"inherit" }}>
+                ＋ Add to {label}
+              </button>
+            </Card>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -2434,7 +2530,7 @@ function AddCatModal({ sec, onAdd, onClose, cats, cfg }) {
   }
 
   return (
-    <div onClick={onClose} style={{ position:"absolute", inset:0, background:"rgba(0,0,0,.78)", zIndex:60, display:"flex", alignItems:"flex-end" }}>
+    <div onClick={onClose} style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.78)", zIndex:400, display:"flex", alignItems:"flex-end" }}>
       <div onClick={e=>e.stopPropagation()} style={{ background:"var(--aa-bg3)", borderRadius:"20px 20px 0 0", padding:"18px 20px 32px", width:"100%", border:"1px solid rgba(255,255,255,.08)", borderBottom:"none" }}>
         <div style={{ width:34, height:4, background:"var(--aa-border2)", borderRadius:2, margin:"0 auto 14px" }} />
         <div style={{ fontSize:16, fontWeight:800, marginBottom:4 }}>Add to {labels[sec]}</div>
@@ -2539,20 +2635,21 @@ const saveSession = async (patch) => {
 const clearSession = async () => { try { await Preferences.remove({ key: SESSION_KEY }); } catch {} };
 
 
-export function ZyncBotIcon({ size = 24 }) {
+export function ZyncBotIcon({ size = 24, color = "#fff" }) {
   // Bot face: rounded square head, antenna, two eyes, and a big "$" as the mouth.
+  // Strokes use the passed color (white by default) so it reads on the gradient orb.
   return (
     <svg width={size} height={size * 28 / 24} viewBox="0 0 24 28" fill="none" xmlns="http://www.w3.org/2000/svg">
       {/* Antenna */}
-      <line x1="12" y1="2" x2="12" y2="5" stroke="#000" strokeWidth="2" strokeLinecap="round" />
-      <circle cx="12" cy="2" r="1.4" fill="#000" />
+      <line x1="12" y1="2" x2="12" y2="5" stroke={color} strokeWidth="2" strokeLinecap="round" />
+      <circle cx="12" cy="2" r="1.4" fill={color} />
       {/* Head */}
-      <rect x="3" y="5" width="18" height="20" rx="5" ry="5" stroke="#000" strokeWidth="2" fill="none" />
+      <rect x="3" y="5" width="18" height="20" rx="5" ry="5" stroke={color} strokeWidth="2" fill="none" />
       {/* Eyes */}
-      <circle cx="8.5"  cy="11" r="1.4" fill="#000" />
-      <circle cx="15.5" cy="11" r="1.4" fill="#000" />
+      <circle cx="8.5"  cy="11" r="1.4" fill={color} />
+      <circle cx="15.5" cy="11" r="1.4" fill={color} />
       {/* $ mouth */}
-      <text x="12" y="20.5" textAnchor="middle" fontSize="9" fontWeight="900" fontFamily="-apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" fill="#000">$</text>
+      <text x="12" y="20.5" textAnchor="middle" fontSize="9" fontWeight="900" fontFamily="-apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif" fill={color}>$</text>
     </svg>
   );
 }
@@ -2789,7 +2886,18 @@ export default function App() {
   const [insight, setInsight] = useState(null);
   const [showUpdate, setShowUpdate] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false); // full Settings sheet, opened from Tools
+  const [settingsOpen, setSettingsOpen] = useState(false); // Settings sheet, opened from Tools
+  const [settingsFocus, setSettingsFocus] = useState(null); // which section the sheet shows (null = all)
+  // Local-first, per-user stores for the debt tracker (Vault) and impulse buffer (Flow).
+  const [liabilities, setLiabilities] = useState([]);
+  const [impulseItems, setImpulseItems] = useState([]);
+  const saveLiabilities = (next) => { setLiabilities(next); if (user) ls.set(`aaFamLiab_${user}`, next); };
+  const saveImpulse = (next) => { setImpulseItems(next); if (user) ls.set(`aaFamImpulse_${user}`, next); };
+  useEffect(() => {
+    if (!user) return;
+    setLiabilities(ls.get(`aaFamLiab_${user}`) || []);
+    setImpulseItems(ls.get(`aaFamImpulse_${user}`) || []);
+  }, [user]);
   const [chatMessages, setChatMessages] = useState([]);
   // Track the visible viewport so the chat modal shrinks when the iOS keyboard appears.
   // Without this, the panel stays full-height and the input gets hidden behind the keyboard.
@@ -2904,7 +3012,18 @@ export default function App() {
           setBioEmail(enrolledEmail);
           setUser(enrolledEmail);
           loadUserData(enrolledEmail);
-          setScreen("biolock");
+          // Only re-prompt Face ID after a real idle gap — a reload/quick re-open within
+          // the grace window goes straight to the app instead of challenging every refresh.
+          const sess = await getSession();
+          const recentlyUnlocked = sess?.lastActive && (Date.now() - sess.lastActive) < BIO_UNLOCK_GRACE_MS;
+          if (recentlyUnlocked) {
+            const onboarded = ls.get(`aaFamOnb_${enrolledEmail}`);
+            setScreen(onboarded ? "app" : "onboard");
+            if (onboarded && ls.get(UPDATE_SEEN_KEY) !== APP_VERSION) setShowUpdate(true);
+            refreshGoogleAccessToken().then(token => { if (token) setGoogleToken(token); }).catch(() => {});
+          } else {
+            setScreen("biolock");
+          }
           return;
         }
         const { value: lastEmail } = await Preferences.get({ key: LAST_EMAIL_KEY });
@@ -2925,6 +3044,18 @@ export default function App() {
     }
     boot();
   }, []);
+
+  // Keep the session's lastActive timestamp fresh while the app is open, so the
+  // Face ID grace window tracks real usage instead of only the last login.
+  useEffect(() => {
+    if (screen !== "app" || !user) return;
+    const beat = () => saveSession({ user, lastActive: Date.now() });
+    beat();
+    const id = setInterval(beat, 60 * 1000);
+    const onVis = () => { if (document.visibilityState === "visible") beat(); };
+    document.addEventListener("visibilitychange", onVis);
+    return () => { clearInterval(id); document.removeEventListener("visibilitychange", onVis); };
+  }, [screen, user]);
 
   // Inject CSS variables for current theme + per-section accent overrides.
   useEffect(() => {
@@ -3629,7 +3760,7 @@ export default function App() {
   // ZyncFin 2.0 — four-tab IA. Old tabs map: home→overview, earn/exp/inv→budget,
   // port + savings rate→save, settings→tools. Legacy "home" keys still work because
   // setTab("home") is treated as overview below.
-  const navItems = [["overview","Home"],["budget","Flow"],["save","Grow"],["tools","More"]];
+  const navItems = [["overview","Pulse"],["budget","Flow"],["save","Vault"],["tools","Hub"]];
   const tabItems = navItems;
   const swipeTabs = ["overview","budget","save","tools"];
   const [swipeStart, setSwipeStart] = useState(null);
@@ -3677,38 +3808,24 @@ export default function App() {
 
   return (
     <div style={S.app}>
-      {/* NAVBAR — single bar: [ZyncFin center] [FX|User] */}
-      <div style={{ position:"relative", display:"flex", alignItems:"center", paddingLeft:14, paddingRight:14, paddingBottom:9, paddingTop:"calc(9px + env(safe-area-inset-top, 0px))", borderBottom:"1px solid var(--aa-border)", flexShrink:0, background:"var(--aa-bg)" }}>
+      {/* NAVBAR — clean single-line header: [logo] ZyncFin · <Name> Finances (+ workspace switcher) */}
+      <div style={{ display:"flex", alignItems:"center", gap:10, paddingLeft:16, paddingRight:16, paddingBottom:10, paddingTop:"calc(10px + env(safe-area-inset-top, 0px))", borderBottom:"1px solid var(--bg-3)", flexShrink:0, background:"var(--bg)" }}>
+        {/* Premium app glyph */}
+        <div onClick={() => setTab("overview")} style={{ width:30, height:30, borderRadius:9, flexShrink:0, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", background:"linear-gradient(135deg, var(--acc-overview), var(--acc-budget))", boxShadow:"0 4px 12px color-mix(in srgb, var(--acc-overview) 40%, transparent)", color:"#fff", fontWeight:900, fontSize:16, letterSpacing:"-1px" }}>Z</div>
 
-        {/* Left: FX chip */}
-        <div style={{ display:"flex", alignItems:"center" }}>
-          {showInr && (
-            <div style={{ ...S.fxChip, opacity: cadInr ? 1 : .5 }} onClick={() => fetchFX(true)}>
-              {cadInr && cadInr !== 1 ? `${_convCur} ${cadInr.toFixed(2)}` : `${_convCur} …`}
-            </div>
+        {/* Single-line title + workspace switcher */}
+        <div onClick={() => availableFamilies.length > 0 && setWsMenuOpen(o => !o)}
+          style={{ display:"flex", alignItems:"baseline", gap:7, minWidth:0, cursor: availableFamilies.length > 0 ? "pointer" : "default", userSelect:"none" }}>
+          <span style={{ fontSize:17, fontWeight:800, letterSpacing:"-.3px", color:"var(--tx)", fontFamily:"'Inter',system-ui,sans-serif", flexShrink:0 }}>ZyncFin</span>
+          <span style={{ fontSize:13, fontWeight:600, color:"var(--tx-mut)", whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis" }}>
+            · {workspace.kind === "family"
+                ? `${workspace.ownerEmail === user ? "Family" : workspace.ownerEmail} `
+                : `${(cfg?.displayName || user.split("@")[0])} `}Finances
+            {availableFamilies.length > 0 && <span style={{ marginLeft:4, color:"var(--tx-dim)" }}>▾</span>}
+          </span>
+          {bioEmail === user && (
+            <span title="Face ID quick unlock enabled" style={{ fontSize:11, flexShrink:0 }} aria-label="Face ID enabled">🛡️</span>
           )}
-        </div>
-
-        {/* Center: ZyncFin brand — absolutely centered. Subtitle = workspace switcher */}
-        <div style={{ position:"absolute", left:"50%", transform:"translateX(-50%)", textAlign:"center", userSelect:"none" }}>
-          <div onClick={() => setTab("home")} style={{ fontSize:20, fontWeight:900, letterSpacing:"2px", fontFamily:"'Inter',system-ui,sans-serif", color:"var(--aa-text)", textTransform:"uppercase", cursor:"pointer" }}>ZyncFin</div>
-          <div onClick={() => availableFamilies.length > 0 && setWsMenuOpen(o => !o)}
-            style={{ fontSize:9, color:"var(--aa-text3)", letterSpacing:.5, marginTop:-1, cursor: availableFamilies.length > 0 ? "pointer" : "default", display:"inline-flex", alignItems:"center", justifyContent:"center", gap:5 }}>
-            {bioEmail === user && (
-              <span title="Face ID quick unlock enabled" style={{ fontSize:10, color:"var(--aa-acc-earn)", fontWeight:700 }} aria-label="Face ID enabled">🛡️</span>
-            )}
-            <span>
-              {workspace.kind === "family"
-                ? `Family · ${workspace.ownerEmail === user ? "yours" : workspace.ownerEmail}`
-                : `${(cfg?.displayName||user.split("@")[0])}'s Finances`}
-              {availableFamilies.length > 0 && <span style={{ marginLeft:4 }}>▾</span>}
-            </span>
-          </div>
-        </div>
-
-        {/* Right: settings */}
-        <div style={{ marginLeft:"auto", display:"flex", alignItems:"center" }}>
-          <div onClick={() => setSettingsOpen(true)} style={{ width:36, height:36, borderRadius:"50%", display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", fontSize:26, color:"var(--aa-text3)" }}>⚙️</div>
         </div>
       </div>
 
@@ -3762,7 +3879,8 @@ export default function App() {
           <OverviewTab
             user={user} cfg={cfg} yr={yr} mo={mo}
             data={data} plan={plan} port={port} portSum={portSum} cadInr={cadInr}
-            fC={fC} fS={fS} MONTHS_FULL={MONTHS_FULL}
+            fC={fC} fS={fS} MONTHS={MONTHS} MONTHS_FULL={MONTHS_FULL}
+            secSum={secSum} BarChartSVG={BarChartSVG}
             onOpenChat={() => setChatOpen(true)}
             onGoTab={setTab}
           />
@@ -3772,14 +3890,14 @@ export default function App() {
             yr={yr} mo={mo} cats={cats} data={data} plan={plan} lims={lims}
             onSetData={handleSetData}
             onSetPlan={handleSetPlan}
-            onSetLim={handleSetLim}
             onAddCat={setAddCatSec}
+            onRenameCat={handleRenameCat}
             onSetYr={setYr} onSetMo={setMo}
             fC={fC} fS={fS}
             MONTHS={MONTHS} MONTHS_FULL={MONTHS_FULL}
-            getMD={getMD} secSum={secSum} getEffectiveLim={getEffectiveLim}
+            getMD={getMD} secSum={secSum}
             CalcInput={CalcInput}
-            BarChartSVG={BarChartSVG}
+            impulseItems={impulseItems} onSetImpulse={saveImpulse}
           />
         )}
         {tab === "save" && (
@@ -3790,11 +3908,12 @@ export default function App() {
             onSetData={handleSetData} onSetLim={handleSetLim} CalcInput={CalcInput}
             PortfolioTab={PortfolioTab}
             portfolioProps={{ port, portSum, cadInr, showInr, onSetPort: handleSetPort, livePrices, onFetchLive: fetchLivePrices, liveLoading, liveFetchTs, cfg }}
+            liabilities={liabilities} onSetLiabilities={saveLiabilities}
           />
         )}
         {tab === "tools" && (
           <ToolsTab
-            user={user} cfg={cfg} theme={theme}
+            user={user} cfg={cfg} theme={theme} bioEmail={bioEmail}
             accentVars={accentVars}
             onSetAccent={setAccentVar}
             onCycleTheme={() => {
@@ -3803,7 +3922,8 @@ export default function App() {
               setTheme(next);
               showToast(`Theme: ${next === "system" ? "Auto" : next === "dark" ? "Dark" : "Light"}`);
             }}
-            onOpenSettings={() => setSettingsOpen(true)}
+            onToggleBio={() => bioEmail === user ? disableBioUnlock() : enableBioUnlock()}
+            onOpenSettings={(key) => { setSettingsFocus(key || null); setSettingsOpen(true); }}
           />
         )}
       </div>
@@ -3815,13 +3935,13 @@ export default function App() {
         ))}
       </div>
 
-      {/* ZYNCBOT FAB */}
+      {/* ZYNCBOT FAB — clean Dollar Symbol on a rich gold gradient */}
       {!chatOpen && (
         <div
           onClick={() => setChatOpen(true)}
-          style={{ position:"fixed", right:16, bottom:"calc(68px + env(safe-area-inset-bottom, 0px))", width:52, height:52, borderRadius:"50%", background:"linear-gradient(135deg,#00c878,#3b8bf0)", display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", zIndex:100, boxShadow:"0 4px 20px rgba(0,200,120,.4)", userSelect:"none" }}
+          style={{ position:"fixed", right:16, bottom:"calc(68px + env(safe-area-inset-bottom, 0px))", width:54, height:54, borderRadius:"50%", background:"linear-gradient(145deg, #ffe08a 0%, #f6c343 45%, #d99815 100%)", display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", zIndex:100, boxShadow:"0 6px 22px rgba(217,152,21,.5), inset 0 1px 2px rgba(255,255,255,.5)", userSelect:"none" }}
         >
-          <ZyncBotIcon size={30} />
+          <span style={{ fontSize:28, fontWeight:900, color:"#3a2a05", lineHeight:1, fontFamily:"-apple-system, 'SF Pro Display', system-ui, sans-serif", textShadow:"0 1px 1px rgba(255,255,255,.35)" }}>$</span>
         </div>
       )}
 
@@ -3870,15 +3990,20 @@ export default function App() {
       {/* FAMILY PASSPHRASE PROMPT — for encrypted family files */}
       <PassphrasePromptModal prompt={passphrasePrompt} />
 
-      {/* SETTINGS SHEET — opened from Tools tiles */}
+      {/* SETTINGS SHEET — opened from Hub tiles (focused to one section, or all) */}
       {settingsOpen && (
-        <div style={{ position:"fixed", inset:0, zIndex:300, background:"var(--aa-bg)", display:"flex", flexDirection:"column" }}>
-          <div style={{ display:"flex", alignItems:"center", gap:12, padding:"calc(12px + env(safe-area-inset-top,0px)) 16px 12px", borderBottom:"1px solid var(--aa-border)", flexShrink:0 }}>
+        <div style={{ position:"fixed", inset:0, zIndex:300, background:"var(--bg)", display:"flex", flexDirection:"column" }}>
+          <div style={{ display:"flex", alignItems:"center", gap:12, padding:"calc(12px + env(safe-area-inset-top,0px)) 16px 12px", borderBottom:"1px solid var(--bg-3)", flexShrink:0 }}>
             <button onClick={() => setSettingsOpen(false)} style={{ width:36, height:36, borderRadius:"50%", border:"1px solid var(--aa-border2)", background:"transparent", color:"var(--aa-text)", fontSize:20, cursor:"pointer", lineHeight:1 }}>‹</button>
-            <div style={{ fontSize:18, fontWeight:800, color:"var(--aa-text)" }}>Settings</div>
+            <div style={{ fontSize:18, fontWeight:800, color:"var(--aa-text)" }}>{SETTINGS_TITLES[settingsFocus] || "Settings"}</div>
           </div>
           <div style={{ flex:1, overflowY:"auto", padding:"14px 16px calc(24px + env(safe-area-inset-bottom,0px))" }}>
             <SettingsTab
+              focus={settingsFocus}
+              cats={cats}
+              onAddCat={setAddCatSec}
+              onRenameCat={handleRenameCat}
+              onDeleteCat={handleDeleteCat}
               cfg={cfg} cadInr={cadInr} showInr={showInr}
               onToggleInr={() => setShowInr(v => !v)}
               onSaveCfg={f => { setCfg(f); showToast("Config saved ✓"); }}
