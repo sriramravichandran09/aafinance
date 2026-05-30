@@ -35,7 +35,7 @@ const PK_USER   = (email, ws) => `aaFamPort6_${email}${wsSuffix(ws)}`;
 const LIMK_USER = (email, ws) => `aaFamLims6_${email}${wsSuffix(ws)}`;
 const CK_USER   = (email, ws) => `aaFamCfg6_${email}${wsSuffix(ws)}`;
 const PLANK_USER = (email, ws) => `aaFamPlan6_${email}${wsSuffix(ws)}`;
-const APP_VERSION = "2026.05.30.1050";
+const APP_VERSION = "2026.05.30.1101";
 
 // ─── AURORA design tokens (ZyncFin 2.0) ───────────────────────────────────────
 // Per-section accents drive the gradient hero color. CSS vars are injected at
@@ -3629,7 +3629,7 @@ export default function App() {
   // ZyncFin 2.0 — four-tab IA. Old tabs map: home→overview, earn/exp/inv→budget,
   // port + savings rate→save, settings→tools. Legacy "home" keys still work because
   // setTab("home") is treated as overview below.
-  const navItems = [["overview","Overview"],["budget","Budget"],["save","Save"],["tools","Tools"]];
+  const navItems = [["overview","Home"],["budget","Flow"],["save","Grow"],["tools","More"]];
   const tabItems = navItems;
   const swipeTabs = ["overview","budget","save","tools"];
   const [swipeStart, setSwipeStart] = useState(null);

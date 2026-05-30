@@ -1,4 +1,4 @@
-// Category-icon → orb color mapping. Pure module (no App import) so components stay
+// Category-icon → orb color + emoji mapping. Pure module (no App import) so components stay
 // free of circular dependencies and remain unit/SSR testable.
 
 export const ORB_FOR_ICON = {
@@ -20,4 +20,26 @@ export const ORB_VARS = [
 export function orbColor(cat) {
   const idx = ORB_FOR_ICON[cat?.i] || ((cat?.k?.length || 0) % 8) + 1;
   return ORB_VARS[(idx - 1) % 8];
+}
+
+// Icon-code → emoji. Predefined categories store a short code in `cat.i`
+// (e.g. "home", "cart"); custom categories store an emoji directly.
+export const CAT_EMOJI = {
+  user:"🧑", building:"🏢", users:"👨‍👩‍👧",
+  home:"🏠", cart:"🛒", fork:"🍴",
+  car:"🚗", plane:"✈️",
+  bolt:"⚡", card:"💳",
+  shield:"🛡️", heart:"❤️", health:"🏥",
+  coin:"🪙", plus:"➕", trending:"📈", chart:"📊",
+  package:"📦", gift:"🎁", file:"📄",
+  landmark:"🏛️", key:"🔑", lock:"🔒",
+};
+
+export function catEmoji(cat) {
+  const i = cat?.i;
+  if (!i) return "💠";
+  if (CAT_EMOJI[i]) return CAT_EMOJI[i];
+  // a non-alphabetic value means the user stored a literal emoji
+  if (!/^[a-z]+$/i.test(i)) return i;
+  return "💠";
 }

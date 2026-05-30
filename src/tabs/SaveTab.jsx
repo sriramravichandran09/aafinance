@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import Hero from "../components/Hero.jsx";
+import { orbColor, catEmoji } from "../components/orb.js";
 
 export default function SaveTab({
   portSum, fC, fS, yr, mo, data, cats, lims,
@@ -41,11 +42,15 @@ export default function SaveTab({
               const pct = lim ? Math.min(100, (ytd / lim) * 100) : null;
               const over = lim != null && ytd > lim;
               const open = openKey === cat.k;
+              const color = orbColor(cat);
               return (
                 <div key={cat.k} style={{ borderBottom:"1px solid var(--bg-3)" }}>
                   <div onClick={() => setOpenKey(open ? null : cat.k)} style={{ padding:"12px 16px", cursor:"pointer" }}>
-                    <div style={{ display:"flex", justifyContent:"space-between", marginBottom: pct != null ? 7 : 0 }}>
-                      <span style={{ fontSize:14, fontWeight:600, color:"var(--tx)" }}>{cat.n}</span>
+                    <div style={{ display:"flex", alignItems:"center", gap:12, marginBottom: pct != null ? 7 : 0 }}>
+                      <div style={{ width:34, height:34, borderRadius:"50%", background:color, boxShadow:`0 0 12px ${color}55`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:17, flexShrink:0 }}>
+                        {catEmoji(cat)}
+                      </div>
+                      <span style={{ flex:1, fontSize:14, fontWeight:600, color:"var(--tx)" }}>{cat.n}</span>
                       <span style={{ fontSize:14, fontWeight:800, color:"var(--invest)" }}>
                         {fC(ytd)}{lim ? <span style={{ color:"var(--tx-mut)", fontWeight:600 }}> / {fS(lim)}</span> : null}
                       </span>
@@ -55,7 +60,7 @@ export default function SaveTab({
                         <div style={{ width:`${pct}%`, height:"100%", background: over ? "var(--expense)" : "var(--invest)" }} />
                       </div>
                     )}
-                    <div style={{ fontSize:10, color:"var(--tx-mut)", marginTop:5, fontWeight:600 }}>
+                    <div style={{ fontSize:10, color:"var(--tx-mut)", marginTop:5, fontWeight:600, paddingLeft:46 }}>
                       {MONTHS[mo]}: {fC(thisMo)} · tap to edit
                     </div>
                   </div>

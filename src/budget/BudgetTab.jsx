@@ -1,35 +1,36 @@
-// Budget tab — a single unified, actuals-first view (replaces the old Plan/Remaining/Insights
-// 3-lens model that confused users because actuals had no entry point).
+// Budget tab — monthly cash-flow: income vs expenses only.
+// Investments live entirely on the Save tab now, so they're not shown here.
 //
 // One scroll:
-//   • Gradient hero: "$X left this month" + gauge (spent+invested vs income)
+//   • Gradient hero: "$X left this month" + gauge (spent vs income)
 //   • Month navigator
-//   • Breakdown card (Income / Spent / Invested / Left with colored squares)
-//   • Income / Expenses / Investments section cards — tap a row to edit the ACTUAL amount,
-//     and optionally a monthly BUDGET target; a progress bar shows actual vs target.
-//   • Insights strip: daily burn, savings rate, 6-month trend.
+//   • Breakdown card (Income / Spent / Left with colored squares + donut)
+//   • Income / Expenses section cards — tap a row to:
+//       – rename the category
+//       – edit the ACTUAL amount
+//       – (expenses only) optionally set a monthly budget target, revealed on demand
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Hero from "../components/Hero.jsx";
 import DonutSVG from "../components/DonutSVG.jsx";
-import { ORB_VARS, orbColor } from "../components/orb.js";
+import { ORB_VARS, orbColor, catEmoji } from "../components/orb.js";
 
 export default function BudgetTab({
-  yr, mo, cats, data, plan, lims,
-  onSetData, onSetPlan, onSetLim, onAddCat,
+  yr, mo, cats, data, plan,
+  onSetData, onSetPlan, onAddCat, onRenameCat,
   onSetYr, onSetMo,
   fC, fS, MONTHS, MONTHS_FULL,
-  getMD, secSum, getEffectiveLim, CalcInput,
+  getMD, secSum, CalcInput,
 }) {
   const [openKey, setOpenKey] = useState(null);
+  const [budgetEditors, setBudgetEditors] = useState({}); // expense rows where the budget input is revealed
 
   const md = getMD(data, yr, mo);
   const mp = (plan?.[yr]?.[mo]) || { earn:{}, exp:{}, inv:{} };
-  const income   = secSum(data, yr, mo, "earn");
-  const spent    = secSum(data, yr, mo, "exp");
-  const invested = secSum(data, yr, mo, "inv");
-  const left     = income - spent - invested;
-  const usedPct  = income > 0 ? Math.min(100, ((spent + invested) / income) * 100) : 0;
+  const income = secSum(data, yr, mo, "earn");
+  const spent  = secSum(data, yr, mo, "exp");
+  const left   = income - spent;
+  const usedPct = income > 0 ? Math.min(100, (spent / income) * 100) : 0;
 
   function prevMonth() {
     if (mo === 0) { onSetMo(11); onSetYr(yr - 1); } else onSetMo(mo - 1);
@@ -41,9 +42,8 @@ export default function BudgetTab({
   }
 
   const SECTIONS = [
-    { sec:"earn", title:"Income",      accent:"var(--income)"  },
-    { sec:"exp",  title:"Expenses",    accent:"var(--expense)" },
-    { sec:"inv",  title:"Investments", accent:"var(--invest)"  },
+    { sec:"earn", title:"Income",   accent:"var(--income)"  },
+    { sec:"exp",  title:"Expenses", accent:"var(--expense)" },
   ];
 
   // Top expenses for donut
@@ -80,9 +80,8 @@ export default function BudgetTab({
             <div style={{ fontSize:14, fontWeight:800, color:"var(--tx)" }}>{fS(spent)}</div>
           </DonutSVG>
           <div style={{ flex:1, display:"flex", flexDirection:"column", gap:8 }}>
-            <BreakdownRow color="var(--income)"  label="Income"   value={fC(income)} />
-            <BreakdownRow color="var(--expense)" label="Spent"    value={fC(spent)} />
-            <BreakdownRow color="var(--invest)"  label="Invested" value={fC(invested)} />
+            <BreakdownRow color="var(--income)"  label="Income" value={fC(income)} />
+            <BreakdownRow color="var(--expense)" label="Spent"  value={fC(spent)} />
             <BreakdownRow color="var(--balance)" label={left >= 0 ? "Left" : "Over"} value={fC(Math.abs(left))} bold />
           </div>
         </div>
@@ -103,20 +102,18 @@ export default function BudgetTab({
                 {list.map(cat => {
                   const rowKey = `${sec}_${cat.k}`;
                   const actual = parseFloat(md?.[sec]?.[cat.k] || 0);
-                  // budget target: for invest use limit system, otherwise the plan blob
-                  const planned = sec === "inv"
-                    ? getEffectiveLim(cat, yr, mo, lims)
-                    : parseFloat(mp?.[sec]?.[cat.k] || 0) || null;
+                  const planned = sec === "exp" ? (parseFloat(mp?.exp?.[cat.k] || 0) || null) : null;
                   const pct = planned ? Math.min(100, (actual / planned) * 100) : null;
                   const over = planned != null && actual > planned;
                   const open = openKey === rowKey;
                   const color = orbColor(cat);
+                  const budgetShown = sec === "exp" && (planned != null || budgetEditors[cat.k]);
                   return (
                     <div key={cat.k} style={{ borderBottom:"1px solid var(--bg-3)" }}>
                       <div onClick={() => setOpenKey(open ? null : rowKey)}
                         style={{ display:"flex", alignItems:"center", gap:12, padding:"12px 16px", cursor:"pointer" }}>
-                        <div style={{ width:34, height:34, borderRadius:"50%", background:color, boxShadow:`0 0 12px ${color}55`, display:"flex", alignItems:"center", justifyContent:"center", color:"#fff", fontWeight:800, fontSize:14, flexShrink:0 }}>
-                          {(cat.n || "?").trim().charAt(0).toUpperCase()}
+                        <div style={{ width:34, height:34, borderRadius:"50%", background:color, boxShadow:`0 0 12px ${color}55`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:17, flexShrink:0 }}>
+                          {catEmoji(cat)}
                         </div>
                         <div style={{ flex:1, minWidth:0 }}>
                           <div style={{ fontSize:14, fontWeight:600, color:"var(--tx)", whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis" }}>{cat.n}</div>
@@ -133,20 +130,23 @@ export default function BudgetTab({
                       </div>
                       {open && (
                         <div style={{ padding:"0 16px 14px 62px", display:"flex", flexDirection:"column", gap:10 }}>
+                          <RenameField label="Name" value={cat.n} onSave={v => onRenameCat(sec, cat.k, v)} />
                           <LabeledInput label={`Actual — ${MONTHS[mo]}`} accent={accent}
                             value={String(md?.[sec]?.[cat.k] || "")}
                             CalcInput={CalcInput}
                             onChange={v => onSetData(sec, cat.k, v)} />
-                          {sec === "inv" ? (
-                            <LabeledInput label="Annual limit" accent="var(--tx-mut)"
-                              value={String(getEffectiveLim(cat, yr, mo, lims) ?? "")}
-                              CalcInput={CalcInput}
-                              onChange={v => onSetLim(cat.k, yr, parseFloat(v) || null)} />
-                          ) : (
-                            <LabeledInput label="Monthly budget (optional)" accent="var(--tx-mut)"
-                              value={String(mp?.[sec]?.[cat.k] || "")}
-                              CalcInput={CalcInput}
-                              onChange={v => onSetPlan(sec, cat.k, v)} />
+                          {sec === "exp" && (
+                            budgetShown ? (
+                              <LabeledInput label="Monthly budget" accent="var(--tx-mut)"
+                                value={String(mp?.exp?.[cat.k] || "")}
+                                CalcInput={CalcInput}
+                                onChange={v => onSetPlan("exp", cat.k, v)} />
+                            ) : (
+                              <button onClick={() => setBudgetEditors(b => ({ ...b, [cat.k]: true }))}
+                                style={{ alignSelf:"flex-start", background:"none", border:"none", color:"var(--acc-budget)", fontSize:12, fontWeight:700, cursor:"pointer", fontFamily:"inherit", padding:"2px 0" }}>
+                                ＋ Set monthly budget
+                              </button>
+                            )
                           )}
                         </div>
                       )}
@@ -182,6 +182,25 @@ function LabeledInput({ label, value, onChange, accent, CalcInput }) {
     <div>
       <div style={{ fontSize:10, fontWeight:700, letterSpacing:.6, textTransform:"uppercase", color:"var(--tx-mut)", marginBottom:5 }}>{label}</div>
       <CalcInput value={value} accent={accent} onChange={onChange} />
+    </div>
+  );
+}
+
+// Plain text field for renaming a category. Commits on blur or Enter.
+function RenameField({ label, value, onSave }) {
+  const [v, setV] = useState(value);
+  useEffect(() => { setV(value); }, [value]);
+  function commit() { const t = v.trim(); if (t && t !== value) onSave(t); }
+  return (
+    <div>
+      <div style={{ fontSize:10, fontWeight:700, letterSpacing:.6, textTransform:"uppercase", color:"var(--tx-mut)", marginBottom:5 }}>{label}</div>
+      <input
+        value={v}
+        onChange={e => setV(e.target.value)}
+        onBlur={commit}
+        onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }}
+        style={{ width:"100%", padding:"10px 12px", background:"var(--bg-2)", border:"1px solid var(--bg-3)", borderRadius:12, color:"var(--tx)", fontFamily:"inherit", fontSize:14, fontWeight:600, outline:"none", boxSizing:"border-box" }}
+      />
     </div>
   );
 }

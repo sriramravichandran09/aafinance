@@ -2,7 +2,7 @@
 // and asserts no exception is thrown + key strings appear. Catches undefined-ref / bad-destructure
 // bugs without needing a browser or auth. Run: node scripts/smoke-tabs.mjs
 //
-// Uses esbuild (a vite dep) to transpile JSX on the fly, and react-dom/server to render.
+// Uses TypeScript's transpileModule to compile JSX on the fly, and react-dom/server to render.
 
 import { readFileSync } from "fs";
 import { dirname, resolve } from "path";
@@ -68,7 +68,6 @@ const noop = () => {};
 const CalcInput = ({ value }) => React.createElement("input", { defaultValue: value, readOnly: true });
 const BarChartSVG = () => React.createElement("div", null, "chart");
 const PortfolioTab = () => React.createElement("div", null, "portfolio-component");
-const SettingsTab = () => React.createElement("div", null, "settings-component");
 
 // ── Test runner ────────────────────────────────────────────────────────────────
 let pass = 0, fail = 0;
@@ -89,10 +88,10 @@ const SaveTab     = load(resolve(SRC, "tabs/SaveTab.jsx")).default;
 const ToolsTab    = load(resolve(SRC, "tabs/ToolsTab.jsx")).default;
 
 check("BudgetTab", { Comp: BudgetTab, props: {
-  yr:2026, mo:4, cats, data, plan, lims,
-  onSetData:noop, onSetPlan:noop, onSetLim:noop, onAddCat:noop, onSetYr:noop, onSetMo:noop,
-  fC, fS, MONTHS, MONTHS_FULL, getMD, secSum, getEffectiveLim, CalcInput,
-}}, ["Income", "Expenses", "Investments", "Rent", "Left this month"]);
+  yr:2026, mo:4, cats, data, plan,
+  onSetData:noop, onSetPlan:noop, onAddCat:noop, onRenameCat:noop, onSetYr:noop, onSetMo:noop,
+  fC, fS, MONTHS, MONTHS_FULL, getMD, secSum, CalcInput,
+}}, ["Income", "Expenses", "Rent", "Left this month"]);
 
 check("OverviewTab", { Comp: OverviewTab, props: {
   user:"sri@x.com", cfg:{ displayName:"Sri" }, yr:2026, mo:4, data, port, portSum, fC, fS,
@@ -108,7 +107,7 @@ check("SaveTab", { Comp: SaveTab, props: {
 check("ToolsTab", { Comp: ToolsTab, props: {
   user:"sri@x.com", cfg:{ displayName:"Sri" }, theme:"dark", bioEmail:"sri@x.com",
   accentVars:{}, onSetAccent:noop, onCycleTheme:noop, onToggleBio:noop, onOpenSettings:noop,
-}}, ["Tools", "Categories", "Face ID", "Theme", "Section accent colors"]);
+}}, ["More", "Categories", "Face ID", "Theme", "Section accent colors"]);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
