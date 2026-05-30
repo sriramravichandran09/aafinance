@@ -2,17 +2,7 @@
 // Used in the Remaining lens of the Budget tab. Compact variant (smallish orb on left) is
 // used in the Plan lens via `compact`.
 
-import { ORB_FOR_ICON } from "../App.jsx";
-
-const ORB_VARS = [
-  "var(--orb-1)","var(--orb-2)","var(--orb-3)","var(--orb-4)",
-  "var(--orb-5)","var(--orb-6)","var(--orb-7)","var(--orb-8)",
-];
-
-function orbColorFor(cat) {
-  const idx = ORB_FOR_ICON[cat?.i] || ((cat?.k?.length || 0) % 8) + 1;
-  return ORB_VARS[(idx - 1) % 8];
-}
+import { orbColor as orbColorFor } from "./orb.js";
 
 export function Pendant({ cat, value, label, hue, onClick }) {
   const color = hue || orbColorFor(cat);

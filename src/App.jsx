@@ -35,7 +35,7 @@ const PK_USER   = (email, ws) => `aaFamPort6_${email}${wsSuffix(ws)}`;
 const LIMK_USER = (email, ws) => `aaFamLims6_${email}${wsSuffix(ws)}`;
 const CK_USER   = (email, ws) => `aaFamCfg6_${email}${wsSuffix(ws)}`;
 const PLANK_USER = (email, ws) => `aaFamPlan6_${email}${wsSuffix(ws)}`;
-const APP_VERSION = "2026.05.30.0348";
+const APP_VERSION = "2026.05.30.1020";
 
 // ─── AURORA design tokens (ZyncFin 2.0) ───────────────────────────────────────
 // Per-section accents drive the gradient hero color. CSS vars are injected at
@@ -84,18 +84,6 @@ const THEME_CSS = {
     --aa-acc-earn:#007a47;--aa-acc-exp:#c42d40;--aa-acc-inv:#1a5cc8;
     --aa-odk2:#000000;--aa-odk3:rgba(0,0,0,.68);--aa-odk4:rgba(0,0,0,.44);
     --aa-odk-card:rgba(0,0,0,.05);--aa-odk-border:rgba(0,0,0,.10);}`
-};
-
-// Mapping from category icon key → orb index (1..8). Used by Pendant.
-export const ORB_FOR_ICON = {
-  home:1, building:1,
-  cart:2, fork:2,
-  car:3, plane:3,
-  bolt:4, card:4,
-  shield:5, heart:5,
-  coin:6, plus:6, trending:6,
-  package:7, gift:7,
-  user:8, landmark:8, key:8, lock:8,
 };
 const SESSION_KEY    = "aaFamSess";
 const LIVE_PX_KEY    = "aaFamLivePx";
@@ -2801,6 +2789,7 @@ export default function App() {
   const [insight, setInsight] = useState(null);
   const [showUpdate, setShowUpdate] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false); // full Settings sheet, opened from Tools
   const [chatMessages, setChatMessages] = useState([]);
   // Track the visible viewport so the chat modal shrinks when the iOS keyboard appears.
   // Without this, the panel stays full-height and the input gets hidden behind the keyboard.
@@ -3719,7 +3708,7 @@ export default function App() {
 
         {/* Right: settings */}
         <div style={{ marginLeft:"auto", display:"flex", alignItems:"center" }}>
-          <div onClick={() => setTab("settings")} style={{ width:36, height:36, borderRadius:"50%", display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", fontSize:26, color:"var(--aa-text3)" }}>⚙️</div>
+          <div onClick={() => setSettingsOpen(true)} style={{ width:36, height:36, borderRadius:"50%", display:"flex", alignItems:"center", justifyContent:"center", cursor:"pointer", fontSize:26, color:"var(--aa-text3)" }}>⚙️</div>
         </div>
       </div>
 
@@ -3780,51 +3769,41 @@ export default function App() {
         )}
         {tab === "budget" && (
           <BudgetTab2
-            yr={yr} mo={mo} cats={cats} data={data} plan={plan}
+            yr={yr} mo={mo} cats={cats} data={data} plan={plan} lims={lims}
+            onSetData={handleSetData}
             onSetPlan={handleSetPlan}
+            onSetLim={handleSetLim}
+            onAddCat={setAddCatSec}
+            onSetYr={setYr} onSetMo={setMo}
             fC={fC} fS={fS}
             MONTHS={MONTHS} MONTHS_FULL={MONTHS_FULL}
+            getMD={getMD} secSum={secSum} getEffectiveLim={getEffectiveLim}
             CalcInput={CalcInput}
             BarChartSVG={BarChartSVG}
           />
         )}
         {tab === "save" && (
           <SaveTab
-            portSum={portSum} fC={fC}
+            portSum={portSum} fC={fC} fS={fS}
             yr={yr} mo={mo} data={data} cats={cats} lims={lims}
             getEffectiveLim={getEffectiveLim} MONTHS={MONTHS} getMD={getMD}
+            onSetData={handleSetData} onSetLim={handleSetLim} CalcInput={CalcInput}
             PortfolioTab={PortfolioTab}
             portfolioProps={{ port, portSum, cadInr, showInr, onSetPort: handleSetPort, livePrices, onFetchLive: fetchLivePrices, liveLoading, liveFetchTs, cfg }}
           />
         )}
         {tab === "tools" && (
           <ToolsTab
-            user={user} cfg={cfg} fC={fC}
-            SettingsTab={SettingsTab}
+            user={user} cfg={cfg} theme={theme}
             accentVars={accentVars}
             onSetAccent={setAccentVar}
-            settingsProps={{
-              cfg, cadInr, showInr,
-              onToggleInr: () => setShowInr(v => !v),
-              onSaveCfg: f => { setCfg(f); showToast("Config saved ✓"); },
-              onLogout: () => { if (confirm("Sign out?")) handleLogout(); },
-              onClear: () => { if (confirm("Delete ALL local data?")) { setData({}); setCats({ earn:[...DCATS.earn], exp:[...DCATS.exp], inv:[...DCATS.inv] }); setPort([]); setLims({}); showToast("Data cleared"); } },
-              onExport: handleExportData,
-              onImport: handleImportData,
-              user, theme,
-              onToggleTheme: t => setTheme(t),
-              onFetchFX: fetchFX,
-              showToast,
-              googleToken,
-              onReloadUserData: () => loadUserData(user),
-              onSwitchWorkspace: switchWorkspace,
-              onRefreshAvailableFamilies: refreshAvailableFamilies,
-              onAskPassphrase: askPassphrase,
-              bioEmail,
-              onEnableBio: enableBioUnlock,
-              onDisableBio: disableBioUnlock,
-              onReconnectGoogle: reconnectGoogle,
+            onCycleTheme={() => {
+              const order = ["system","light","dark"];
+              const next = order[(order.indexOf(theme) + 1) % order.length];
+              setTheme(next);
+              showToast(`Theme: ${next === "system" ? "Auto" : next === "dark" ? "Dark" : "Light"}`);
             }}
+            onOpenSettings={() => setSettingsOpen(true)}
           />
         )}
       </div>
@@ -3890,6 +3869,40 @@ export default function App() {
 
       {/* FAMILY PASSPHRASE PROMPT — for encrypted family files */}
       <PassphrasePromptModal prompt={passphrasePrompt} />
+
+      {/* SETTINGS SHEET — opened from Tools tiles */}
+      {settingsOpen && (
+        <div style={{ position:"fixed", inset:0, zIndex:300, background:"var(--aa-bg)", display:"flex", flexDirection:"column" }}>
+          <div style={{ display:"flex", alignItems:"center", gap:12, padding:"calc(12px + env(safe-area-inset-top,0px)) 16px 12px", borderBottom:"1px solid var(--aa-border)", flexShrink:0 }}>
+            <button onClick={() => setSettingsOpen(false)} style={{ width:36, height:36, borderRadius:"50%", border:"1px solid var(--aa-border2)", background:"transparent", color:"var(--aa-text)", fontSize:20, cursor:"pointer", lineHeight:1 }}>‹</button>
+            <div style={{ fontSize:18, fontWeight:800, color:"var(--aa-text)" }}>Settings</div>
+          </div>
+          <div style={{ flex:1, overflowY:"auto", padding:"14px 16px calc(24px + env(safe-area-inset-bottom,0px))" }}>
+            <SettingsTab
+              cfg={cfg} cadInr={cadInr} showInr={showInr}
+              onToggleInr={() => setShowInr(v => !v)}
+              onSaveCfg={f => { setCfg(f); showToast("Config saved ✓"); }}
+              onLogout={() => { if (confirm("Sign out?")) { setSettingsOpen(false); handleLogout(); } }}
+              onClear={() => { if (confirm("Delete ALL local data?")) { setData({}); setCats({ earn:[...DCATS.earn], exp:[...DCATS.exp], inv:[...DCATS.inv] }); setPort([]); setLims({}); showToast("Data cleared"); } }}
+              onExport={handleExportData}
+              onImport={handleImportData}
+              user={user} theme={theme}
+              onToggleTheme={t => setTheme(t)}
+              onFetchFX={fetchFX}
+              showToast={showToast}
+              googleToken={googleToken}
+              onReloadUserData={() => loadUserData(user)}
+              onSwitchWorkspace={switchWorkspace}
+              onRefreshAvailableFamilies={refreshAvailableFamilies}
+              onAskPassphrase={askPassphrase}
+              bioEmail={bioEmail}
+              onEnableBio={enableBioUnlock}
+              onDisableBio={disableBioUnlock}
+              onReconnectGoogle={reconnectGoogle}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

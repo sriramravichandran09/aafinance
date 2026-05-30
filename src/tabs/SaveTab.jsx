@@ -1,19 +1,27 @@
-// Save tab — Aurora hero + the existing PortfolioTab for holdings + a YTD investment summary.
+// Save tab — Aurora hero + editable YTD investment rows + the existing portfolio component.
+// Tapping an investment row reveals inline editors for this month's actual and the annual limit.
 
+import { useState } from "react";
 import Hero from "../components/Hero.jsx";
 
-export default function SaveTab({ portSum, fC, yr, mo, data, cats, lims, getEffectiveLim, MONTHS, getMD, PortfolioTab, portfolioProps }) {
-  // YTD invested per category, against contribution limit if present
+export default function SaveTab({
+  portSum, fC, fS, yr, mo, data, cats, lims,
+  getEffectiveLim, MONTHS, getMD,
+  onSetData, onSetLim, CalcInput,
+  PortfolioTab, portfolioProps,
+}) {
+  const [openKey, setOpenKey] = useState(null);
   const invCats = (cats?.inv || []);
-  const ytdRows = invCats.map(c => {
+  const md = getMD(data, yr, mo);
+
+  const rows = invCats.map(c => {
     let ytd = 0;
     for (let m = 0; m <= mo; m++) ytd += parseFloat(getMD(data, yr, m)?.inv?.[c.k] || 0);
-    const lim = getEffectiveLim(c, yr, mo, lims);
-    return { cat: c, ytd, lim };
-  }).filter(r => r.ytd > 0 || r.lim != null).sort((a, b) => b.ytd - a.ytd);
+    return { cat: c, ytd, lim: getEffectiveLim(c, yr, mo, lims), thisMo: parseFloat(md?.inv?.[c.k] || 0) };
+  });
 
   return (
-    <div style={{ paddingBottom: 80 }}>
+    <div style={{ paddingBottom: 90 }}>
       <Hero
         accentVar="--acc-save"
         smallTopLabel="Portfolio value"
@@ -23,23 +31,44 @@ export default function SaveTab({ portSum, fC, yr, mo, data, cats, lims, getEffe
           : `▼ ${fC(Math.abs(portSum.profit))} (${Math.abs(portSum.pct).toFixed(1)}%)`}
       />
 
-      {ytdRows.length > 0 && (
+      {rows.length > 0 && (
         <div style={{ padding:"16px 16px 0" }}>
-          <div style={{ fontSize:11, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color:"var(--tx-mut)", padding:"0 4px 8px" }}>
-            YTD contributions
+          <div style={{ fontSize:12, fontWeight:800, letterSpacing:1, textTransform:"uppercase", color:"var(--tx-mut)", padding:"0 4px 8px" }}>
+            Contributions · {MONTHS[mo]} {yr}
           </div>
-          <div style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", padding:"6px 16px" }}>
-            {ytdRows.map(({ cat, ytd, lim }) => {
+          <div style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", overflow:"hidden" }}>
+            {rows.map(({ cat, ytd, lim, thisMo }) => {
               const pct = lim ? Math.min(100, (ytd / lim) * 100) : null;
+              const over = lim != null && ytd > lim;
+              const open = openKey === cat.k;
               return (
-                <div key={cat.k} style={{ padding:"10px 0", borderBottom:"1px solid var(--bg-3)" }}>
-                  <div style={{ display:"flex", justifyContent:"space-between", marginBottom:6 }}>
-                    <span style={{ fontSize:13, fontWeight:600, color:"var(--tx)" }}>{cat.n}</span>
-                    <span style={{ fontSize:13, fontWeight:700, color:"var(--invest)" }}>{fC(ytd)}{lim ? ` / ${fC(lim)}` : ""}</span>
+                <div key={cat.k} style={{ borderBottom:"1px solid var(--bg-3)" }}>
+                  <div onClick={() => setOpenKey(open ? null : cat.k)} style={{ padding:"12px 16px", cursor:"pointer" }}>
+                    <div style={{ display:"flex", justifyContent:"space-between", marginBottom: pct != null ? 7 : 0 }}>
+                      <span style={{ fontSize:14, fontWeight:600, color:"var(--tx)" }}>{cat.n}</span>
+                      <span style={{ fontSize:14, fontWeight:800, color:"var(--invest)" }}>
+                        {fC(ytd)}{lim ? <span style={{ color:"var(--tx-mut)", fontWeight:600 }}> / {fS(lim)}</span> : null}
+                      </span>
+                    </div>
+                    {pct != null && (
+                      <div style={{ height:6, background:"var(--bg-3)", borderRadius:3, overflow:"hidden" }}>
+                        <div style={{ width:`${pct}%`, height:"100%", background: over ? "var(--expense)" : "var(--invest)" }} />
+                      </div>
+                    )}
+                    <div style={{ fontSize:10, color:"var(--tx-mut)", marginTop:5, fontWeight:600 }}>
+                      {MONTHS[mo]}: {fC(thisMo)} · tap to edit
+                    </div>
                   </div>
-                  {pct != null && (
-                    <div style={{ height:6, background:"var(--bg-3)", borderRadius:3, overflow:"hidden" }}>
-                      <div style={{ width:`${pct}%`, height:"100%", background: pct >= 100 ? "var(--expense)" : "var(--invest)" }} />
+                  {open && (
+                    <div style={{ padding:"0 16px 14px", display:"flex", flexDirection:"column", gap:10 }}>
+                      <div>
+                        <div style={{ fontSize:10, fontWeight:700, letterSpacing:.6, textTransform:"uppercase", color:"var(--tx-mut)", marginBottom:5 }}>{MONTHS[mo]} {yr} contribution</div>
+                        <CalcInput value={String(md?.inv?.[cat.k] || "")} accent="var(--invest)" onChange={v => onSetData("inv", cat.k, v)} />
+                      </div>
+                      <div>
+                        <div style={{ fontSize:10, fontWeight:700, letterSpacing:.6, textTransform:"uppercase", color:"var(--tx-mut)", marginBottom:5 }}>Annual limit</div>
+                        <CalcInput value={String(getEffectiveLim(cat, yr, mo, lims) ?? "")} accent="var(--tx-mut)" onChange={v => onSetLim(cat.k, yr, parseFloat(v) || null)} />
+                      </div>
                     </div>
                   )}
                 </div>

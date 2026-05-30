@@ -3,7 +3,7 @@
 import Hero from "../components/Hero.jsx";
 
 export default function OverviewTab({
-  user, cfg, yr, mo, data, plan, port, portSum, cadInr, fC, fS,
+  user, cfg, yr, mo, data, port, portSum, fC,
   MONTHS_FULL, onOpenChat, onGoTab,
 }) {
   const md = data?.[yr]?.[mo] || { earn:{}, exp:{}, inv:{} };
@@ -19,15 +19,19 @@ export default function OverviewTab({
     if (r) ytdInv += Object.values(r).reduce((s, v) => s + (parseFloat(v) || 0), 0);
   }
   const netWorth = portMV + ytdInv;
+  // Decorative gauge: share of income kept this month (capped 0..100). Gives the ring meaning
+  // while keeping the net-worth number centered inside it (Buddy-style).
+  const savePct = earn > 0 ? Math.max(0, Math.min(100, (surplus / earn) * 100)) : 0;
 
   return (
     <div style={{ paddingBottom: 80 }}>
       <Hero
         accentVar="--acc-overview"
         smallTopLabel={`${(cfg?.displayName || user.split("@")[0])}'s net worth`}
+        gaugePct={savePct}
+        innerIcon="💎"
         bigNumber={fC(netWorth)}
         smallBottomLabel={`As of ${MONTHS_FULL[mo]} ${yr}`}
-        innerIcon={null}
       />
 
       {/* Quick stats grid */}

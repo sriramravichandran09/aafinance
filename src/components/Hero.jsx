@@ -10,7 +10,6 @@ export default function Hero({
   smallBottomLabel,
   gaugePct = null,
   innerIcon = null,
-  height = 280,
   children,
 }) {
   const accent = `var(${accentVar})`;
