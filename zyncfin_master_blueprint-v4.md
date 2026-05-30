@@ -13,18 +13,30 @@ Built with React 19 + Vite 8 + Capacitor 8. Designed with a premium "Liquid Glas
 - Single-line header `[Z] ZyncFin · <Name> Finances` (FX chip + settings cog removed); workspace switcher + Face-ID indicator inline.
 - Full-bleed heroes, uniform dark canvas (`--bg`), no stray side gutters.
 - Gold `$` ZyncBot trigger; the "Ask ZyncBot" launcher pinned to the Pulse baseline below the charts.
-- **Pulse** insights: gauge + daily-budget / savings-rate tiles + 6-month vector bar chart.
+- **Pulse** insights: gauge + **"In My Pocket Today"** daily-burn tile (surplus ÷ days remaining, with days-left + monthly-surplus subtitle) + savings-rate tile + 6-month vector bar chart.
+- **Pulse FX mirror toggle**: INR quick-toggle row above ZyncBot launcher; shows live rate when fresh, amber `⚠ stale` badge when cached rate is not from today (`fxDate` state in App.jsx).
 - **Flow**: investments stripped out; income has no budget field; expense budget is a progressive-disclosure link; **Dual-Tap** rows (name → rename modal, amount → `CalcKeypad`); **24-Hour Dopamine Buffer** (`src/components/DopamineBuffer.jsx`) with opportunity-cost framing.
 - **Inline calculator keypad** (`src/components/CalcKeypad.jsx`) — slide-up, safe expression eval (no `eval`).
 - **Vault**: gradient portfolio panel + **Universal Liability Tracker** (`src/vault/DebtTracker.jsx`) on the period-by-period **debt engine** (`src/utils/debtEngine.js`: variable mid-tenure rates, extra payments, prepayment simulator, SVG progress ring). Unit-tested in `scripts/test-debt.mjs` (8/8).
 - **Hub**: decomposed atomic settings sheets (Categories / Personal / Currency / Family); Theme + Face ID one-tap inline toggles; category icon taxonomy (by name) in circular orbs.
 - Face-ID quick-unlock with a 12-hour grace window (no prompt on every refresh).
+- **Offline / guest login path**: "Use offline (no account)" secondary button on `LoginScreen`; boots as `GUEST_EMAIL = "guest@local"` — skips Google OAuth, Drive token refresh, and Face ID enroll prompt; data stays fully local.
+- **ZyncBot anagram typo resilience**: `_fuzzyScore` in `ChatTab.jsx` now checks sorted-character anagrams before Levenshtein (score 0.88), fixing `"tsfa"` → TFSA and similar 4-letter transpositions that previously scored 0.50 and silently fell through.
+- **ZyncBot theme control**: `"change theme to dark/light/auto"` intent branch wired; calls `onSetTheme` prop (passed from App.jsx), persists to `THEME_K`, shows toast. Falls back gracefully if prop absent.
 
 **Pending (not yet built)**
-- Remittance Strike FX ribbon + "In My Pocket" daily-burn metric (Pulse).
-- Gamified SVG goal thermometers + haptics; Dynamic Tax Runway Exporter (CRA / India bundles).
-- Onboarding carousel + offline-mode bypass; MCP adapter.
+- Remittance Strike FX ribbon — gold alert bar when live CAD/INR crosses user-defined strike (e.g., 62.10); calculates real-world remittance advantage in CAD.
+- Gamified SVG goal thermometers + haptics (Vault investment rows).
+- Dynamic Tax Runway Exporter — `isTaxDeductible` category flag → CRA / India IT bundles exported to Drive.
+- Full `OnboardingCarousel.jsx` — horizontal momentum-paging cards for first-launch funnel (offline bypass is live on login screen; the carousel wrapper itself is not built).
+- MCP adapter (`src/chat/mcpAdapter.js`) for Claude Desktop / external tool integrations.
 - Append-only LWW sync (`reconcileEngine.js`) and Tailwind v4 migration — intentionally deferred to protect the working snapshot sync and avoid a large no-functional-gain rewrite.
+
+**QA / Beta Test Findings (2026-05-30)**
+- 104/104 stress tests pass (`node scripts/qa-stress-tests.mjs`): LWW merge, CalcKeypad boundaries, Drive retry protocol, AES-GCM crypto, snapshot persistence, biometric grace window, debt engine regressions.
+- `BUG-LWW-01` fixed: cats[] now uses keyed-map diff (`diffCats`/`mergeCats` in `src/sync/mergeSnapshot.js`) instead of coarse array replace — concurrent category additions from two devices are both preserved.
+- Node.js 25 `localStorage` stub fixed in all test scripts (force-replace unconditionally before any `load()` calls).
+- Beta test identified and fixed: offline login blocked (fixed), `"tsfa"` anagram not resolved (fixed), theme intent missing in ZyncBot (fixed), "In My Pocket" metric absent (shipped), FX toggle buried in Settings (surfaced to Pulse), stale FX rate silent (amber badge added).
 
 ---
 
