@@ -16,7 +16,7 @@ import { BiometricAuth } from "@aparajita/capacitor-biometric-auth";
 import { Keyboard, KeyboardResize } from "@capacitor/keyboard";
 import { signInWithGoogle, signOutGoogle, refreshGoogleAccessToken } from "./auth/googleAuth";
 import { initSessionManager, destroySessionManager, recordActivity } from "./auth/sessionManager";
-import { liabilityExpensesForMonth, liabilityCategories } from "./utils/debtEngine";
+import { liabilityExpensesForMonth, liabilityCategories, recordLiabilityPayment } from "./utils/debtEngine";
 import { downloadSnapshot, uploadSnapshot } from "./sync/driveSync";
 import { gatherSnapshot, applySnapshot, hasLocalData, snapshotFingerprint } from "./sync/dataSnapshot";
 import { inviteFamilyMember, listIncomingFamilyShares, downloadFamilyFile, listOwnedFamilyMembers, removeFamilyMember, pushFamilyFile, releaseFamilyLock, isLockHeldBy, isLockStale, LOCK_STALE_MS, peekFamilyFile } from "./sync/familyShare";
@@ -38,7 +38,7 @@ const PK_USER   = (email, ws) => `aaFamPort6_${email}${wsSuffix(ws)}`;
 const LIMK_USER = (email, ws) => `aaFamLims6_${email}${wsSuffix(ws)}`;
 const CK_USER   = (email, ws) => `aaFamCfg6_${email}${wsSuffix(ws)}`;
 const PLANK_USER = (email, ws) => `aaFamPlan6_${email}${wsSuffix(ws)}`;
-const APP_VERSION = "2026.05.30.1815";
+const APP_VERSION = "2026.05.30.2305";
 
 // ─── AURORA design tokens (ZyncFin 2.0) ───────────────────────────────────────
 // Per-section accents drive the gradient hero color. CSS vars are injected at
@@ -2906,6 +2906,23 @@ export default function App() {
   const [liabilities, setLiabilities] = useState([]);
   const [impulseItems, setImpulseItems] = useState([]);
   const saveLiabilities = (next) => { setLiabilities(next); if (user) ls.set(`aaFamLiab_${user}`, next); };
+
+  // Handles a user entering more than the scheduled EMI on a liability row in the Flow tab.
+  // Persists the extra principal payment to localStorage history and updates the loan's
+  // extraPayments array so future amortizations factor it in (lower balance, shorter term).
+  function handlePrepayLiability(loanId, surplus, engineLoan, period) {
+    // 1. Append to the per-loan persistent payment history
+    recordLiabilityPayment(loanId, engineLoan, { period, extraAmount: surplus });
+
+    // 2. Update in-memory + localStorage extraPayments so the amortization engine
+    //    sees the prepayment in its next run (idempotent — replaces same-period entry)
+    const next = liabilities.map(l => {
+      if (l.id !== loanId) return l;
+      const filtered = (l.extraPayments || []).filter(ep => ep.period !== period);
+      return { ...l, extraPayments: [...filtered, { period, amount: surplus }] };
+    });
+    saveLiabilities(next);
+  }
   const saveImpulse = (next) => { setImpulseItems(next); if (user) ls.set(`aaFamImpulse_${user}`, next); };
   useEffect(() => {
     if (!user) return;
@@ -2930,6 +2947,8 @@ export default function App() {
   // When local + Drive snapshots disagree on sign-in, we pause here for the user to choose.
   // { email, accessToken, remote, localTs, remoteTs }
   const [conflict, setConflict] = useState(null);
+  // True while the sign-out final-sync gate is running — blocks re-render and shows "Saving…" toast
+  const [logoutSyncing, setLogoutSyncing] = useState(false);
   // Guard so the first auto-upload doesn't fire from the snapshot we just pulled
   const skipNextUploadRef = useRef(false);
   // Email of the user who's enrolled in Face ID quick-unlock on this device (null if not enrolled)
@@ -3610,20 +3629,44 @@ export default function App() {
   }, [workspace, googleToken, screen]); // eslint-disable-line
 
   async function handleLogout() {
-    // Best-effort lock release before sign-out
+    // ── GATE 0: Final Drive sync before any credential wipe ──────────────────
+    // For Google-authenticated users with a live token, flush the current in-memory
+    // state to Drive before destroying the session. This prevents data loss when the
+    // user signs out mid-session without waiting for the debounced auto-upload.
+    // Guests (no token) and failed syncs are non-blocking — we continue regardless.
+    if (user !== GUEST_EMAIL && googleToken) {
+      setLogoutSyncing(true);
+      showToast("Saving your data…");
+      try {
+        const snap = gatherSnapshot(user, workspace.kind === "family" ? workspace : undefined);
+        if (workspace.kind === "family" && isLockHeldBy(familyRemote, user)) {
+          const pass = getSavedPassphrase(workspace.fileId);
+          await pushFamilyFile(googleToken, workspace.fileId, snap, { email: user, passphrase: pass });
+        } else if (workspace.kind !== "family") {
+          await uploadSnapshot(googleToken, snap);
+        }
+      } catch (e) {
+        console.warn("[logout] final Drive sync failed (non-fatal):", e?.message || e);
+      }
+      setLogoutSyncing(false);
+    }
+
+    // ── GATE 1: Best-effort family lock release ───────────────────────────────
     if (workspace.kind === "family" && googleToken && isLockHeldBy(familyRemote, user)) {
       const pass = getSavedPassphrase(workspace.fileId);
       releaseFamilyLock(googleToken, workspace.fileId, user, pass).catch(() => {});
     }
 
-    // Destroy session tracker before clearing state so no stale onLock fires.
+    // ── GATE 2: Destroy session tracker ──────────────────────────────────────
+    // Must fire before clearing state so no stale onLock callback fires after logout.
     destroySessionManager();
 
-    // Wipe all OAuth credentials (in-memory cache + native SDK session + init promise).
+    // ── GATE 3: Wipe OAuth credentials ───────────────────────────────────────
     await signOutGoogle();
 
-    // Clear the persisted session + last-user keys so the boot sequence cannot
-    // silently restore the session on next launch (was the bypass vector).
+    // ── GATE 4: Clear persisted session + last-user keys ─────────────────────
+    // Without this, the boot sequence finds LAST_EMAIL_KEY and re-enters the app
+    // directly, bypassing the login screen entirely (was the bypass vector).
     clearSession();
     await Promise.allSettled([
       Preferences.remove({ key: LAST_EMAIL_KEY }),
@@ -3965,17 +4008,22 @@ export default function App() {
               onAddCat={setAddCatSec}
               onRenameCat={handleRenameCat}
               onSetYr={setYr} onSetMo={setMo}
-              fC={fC} fS={fS}
+              fC={fC} fS={fS} fI={fI}
+              showInr={showInr} cadInr={cadInr}
               MONTHS={MONTHS} MONTHS_FULL={MONTHS_FULL}
               getMD={getMD} secSum={secSum}
               CalcInput={CalcInput}
               impulseItems={impulseItems} onSetImpulse={saveImpulse}
+              liabilities={liabilities}
+              liabBaselineMap={liabExpMap}
+              onPrepayLiability={handlePrepayLiability}
             />
           );
         })()}
         {tab === "save" && (
           <SaveTab
-            portSum={portSum} fC={fC} fS={fS}
+            portSum={portSum} fC={fC} fS={fS} fI={fI}
+            showInr={showInr} cadInr={cadInr}
             yr={yr} mo={mo} data={data} cats={cats} lims={lims}
             getEffectiveLim={getEffectiveLim} MONTHS={MONTHS} getMD={getMD}
             onSetData={handleSetData} onSetLim={handleSetLim} CalcInput={CalcInput}

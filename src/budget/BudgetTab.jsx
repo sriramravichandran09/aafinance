@@ -6,25 +6,31 @@
 //   • A dedicated in-sheet numpad for the transaction amount
 // Both live in the same sheet so the user modifies what they need and taps Save once.
 //
+// Prepayment Detection: When a liability row receives an amount greater than the
+// baseline scheduled payment, the surplus is flagged as a principal prepayment.
+// The sheet immediately shows lifetime interest saved + amortization months shaved off,
+// and the delta is recorded to localStorage via onPrepayLiability.
+//
 // The CalcKeypad overlay is reserved for the optional budget-target sub-picker,
 // keeping the two pickers non-overlapping.
-//
-// The 24-Hour Dopamine Buffer (impulse kill-switch) sits at the bottom of the tab.
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import Hero from "../components/Hero.jsx";
 import DonutSVG from "../components/DonutSVG.jsx";
-import CalcKeypad, { evalExpr } from "../components/CalcKeypad.jsx";
+import CalcKeypad, { evalExpr, keyStyle } from "../components/CalcKeypad.jsx";
 import DopamineBuffer from "../components/DopamineBuffer.jsx";
 import { ORB_VARS, orbColor, catEmoji } from "../components/orb.js";
+import { simulatePrepayment, periodsPerYear } from "../utils/debtEngine.js";
 
 export default function BudgetTab({
   yr, mo, cats, data, plan,
   onSetData, onSetPlan, onAddCat, onRenameCat,
   onSetYr, onSetMo,
-  fC, fS, MONTHS, MONTHS_FULL,
+  fC, fS, fI, MONTHS, MONTHS_FULL,
   getMD, secSum,
   impulseItems, onSetImpulse,
+  showInr, cadInr,
+  liabilities, liabBaselineMap, onPrepayLiability,
 }) {
   // editSheet: { sec, k, name, amount, accent, isLiability } | null
   const [editSheet, setEditSheet] = useState(null);
@@ -119,7 +125,12 @@ export default function BudgetTab({
             <div key={sec} style={{ marginBottom:16 }}>
               <div style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline", padding:"0 4px 8px" }}>
                 <span style={{ fontSize:12, fontWeight:800, letterSpacing:1, textTransform:"uppercase", color: accent }}>{title}</span>
-                <span style={{ fontSize:14, fontWeight:800, color:"var(--tx)" }}>{fC(secTotal)}</span>
+                <div style={{ textAlign:"right" }}>
+                  <span style={{ fontSize:14, fontWeight:800, color:"var(--tx)" }}>{fC(secTotal)}</span>
+                  {showInr && cadInr && fI && (
+                    <div style={{ fontSize:10, fontFamily:"monospace", color:"var(--tx-mut)", marginTop:1 }}>{fI(secTotal, cadInr)}</div>
+                  )}
+                </div>
               </div>
               <div style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", overflow:"hidden" }}>
                 {list.map(cat => {
@@ -160,6 +171,9 @@ export default function BudgetTab({
                           <div style={{ fontSize:15, fontWeight:800, color: actual > 0 ? "var(--tx)" : "var(--tx-dim)" }}>
                             {fC(actual)}
                           </div>
+                          {showInr && cadInr && fI && actual > 0 && (
+                            <div style={{ fontSize:9, fontFamily:"monospace", color:"var(--tx-mut)", marginTop:1 }}>{fI(actual, cadInr)}</div>
+                          )}
                           {planned != null && (
                             <div style={{ fontSize:10, color: over ? "var(--expense)" : "var(--tx-mut)", fontWeight:600 }}>
                               of {fS(planned)}
@@ -189,10 +203,16 @@ export default function BudgetTab({
           mo={mo}
           MONTHS={MONTHS}
           fC={fC}
+          fI={fI}
+          cadInr={cadInr}
+          showInr={showInr}
           onConfirm={commitEditSheet}
           onClose={() => setEditSheet(null)}
           onSetBudget={(k, val) => { onSetPlan("exp", k, val); }}
           budgetValue={editSheet.sec === "exp" ? String(mp?.exp?.[editSheet.k] || "") : null}
+          liabilities={liabilities}
+          liabBaselineMap={liabBaselineMap}
+          onPrepayLiability={onPrepayLiability}
         />
       )}
     </div>
@@ -207,12 +227,40 @@ const INLINE_KEYS = [
   [".","0","⌫","+"],
 ];
 
+// ── Derive engine-compatible loan object from raw liability record ─────────────
+function toLoanEngine(l) {
+  if (!l) return null;
+  const rate = parseFloat(l.annualInterestRate) || 0;
+  return {
+    initialPrincipal: parseFloat(l.initialPrincipal) || 0,
+    amortizationYears: parseFloat(l.amortizationYears) || 0,
+    paymentFrequency: l.paymentFrequency || "monthly",
+    startDate: l.startDate || null,
+    history: l.history?.length
+      ? l.history
+      : [{ effectiveFromPeriod: 0, annualInterestRate: rate / 100 }],
+    extraPayments: l.extraPayments || [],
+  };
+}
+
+// Approximate current period index based on loan start date and frequency.
+function elapsedPeriod(l) {
+  if (!l?.startDate) return 0;
+  const ppy = periodsPerYear(l.paymentFrequency || "monthly");
+  const start = new Date(l.startDate);
+  const days = Math.max(0, (Date.now() - start.getTime()) / 86400000);
+  return Math.floor(days / (365.25 / ppy));
+}
+
 // ── Unified edit sheet ────────────────────────────────────────────────────────
-// Single bottom-sheet panel: rename field + inline numpad + optional budget target.
-// The inline numpad avoids layering a second position:fixed overlay inside the sheet.
-function CategoryEditSheet({ sheet, mo, MONTHS, fC, onConfirm, onClose, onSetBudget, budgetValue }) {
+function CategoryEditSheet({
+  sheet, mo, MONTHS, fC, fI, cadInr, showInr,
+  onConfirm, onClose, onSetBudget, budgetValue,
+  liabilities, liabBaselineMap, onPrepayLiability,
+}) {
   const [name,   setName]   = useState(sheet.name || "");
   const [expr,   setExpr]   = useState(sheet.amount || "");
+  const [activeKey, setActiveKey] = useState(null);
   const [showBudgetKeypad, setShowBudgetKeypad] = useState(false);
 
   const live = evalExpr(expr);
@@ -233,7 +281,30 @@ function CategoryEditSheet({ sheet, mo, MONTHS, fC, onConfirm, onClose, onSetBud
     setExpr(e => e + k);
   }
 
+  // ── Prepayment detection ────────────────────────────────────────────────────
+  const loanId = sheet.isLiability ? sheet.k.replace("liab_", "") : null;
+  const rawLoan = loanId ? (liabilities || []).find(l => l.id === loanId) : null;
+  const engineLoan = useMemo(() => toLoanEngine(rawLoan), [rawLoan]);
+  const baseline = sheet.isLiability ? (liabBaselineMap?.[sheet.k] || 0) : 0;
+
+  const enteredAmt = Number.isFinite(live) ? live : (parseFloat(expr) || 0);
+  const surplus = sheet.isLiability && enteredAmt > baseline + 0.5 ? enteredAmt - baseline : 0;
+
+  // Compute prepayment savings (memoised — only re-runs when surplus or loan changes)
+  const prepayResult = useMemo(() => {
+    if (!engineLoan || surplus < 0.5) return null;
+    try {
+      const period = elapsedPeriod(rawLoan);
+      return simulatePrepayment(engineLoan, { period, amount: surplus });
+    } catch { return null; }
+  }, [engineLoan, surplus, rawLoan]);
+
   function handleSave() {
+    // Persist prepayment to history and update loan's extraPayments in state
+    if (sheet.isLiability && engineLoan && surplus > 0.5 && onPrepayLiability) {
+      const period = elapsedPeriod(rawLoan);
+      onPrepayLiability(loanId, surplus, engineLoan, period);
+    }
     onConfirm({ name, amount: expr });
     onClose();
   }
@@ -276,20 +347,20 @@ function CategoryEditSheet({ sheet, mo, MONTHS, fC, onConfirm, onClose, onSetBud
             <div style={{ fontSize:11, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color: sheet.accent, marginBottom:2 }}>
               {sheet.sec === "earn" ? "Income" : "Expense"} · {MONTHS[mo]}
             </div>
-            <div style={{ fontSize:17, fontWeight:800, color:"var(--tx)" }}>{sheet.name}</div>
+            <div style={{ fontSize:17, fontWeight:800, color:"#fff" }}>{sheet.name}</div>
           </div>
           <button onClick={onClose} style={{
             background:"rgba(255,255,255,.08)", border:"none", borderRadius:20,
-            width:34, height:34, cursor:"pointer", color:"var(--tx-mut)", fontSize:16,
+            width:34, height:34, cursor:"pointer", color:"rgba(255,255,255,.6)", fontSize:16,
             display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0,
           }}>✕</button>
         </div>
 
         <div style={{ padding:"0 16px" }}>
-          {/* Rename field */}
+          {/* Rename field (hidden for liability rows) */}
           {!sheet.isLiability && (
             <div style={{ marginBottom:12 }}>
-              <div style={{ fontSize:10, fontWeight:700, letterSpacing:1, textTransform:"uppercase", color:"var(--tx-mut)", marginBottom:5 }}>Category name</div>
+              <div style={{ fontSize:10, fontWeight:700, letterSpacing:1, textTransform:"uppercase", color:"rgba(255,255,255,.45)", marginBottom:5 }}>Category name</div>
               <input
                 value={name}
                 onChange={e => setName(e.target.value)}
@@ -298,8 +369,8 @@ function CategoryEditSheet({ sheet, mo, MONTHS, fC, onConfirm, onClose, onSetBud
                 style={{
                   width:"100%", padding:"10px 12px",
                   background:"rgba(255,255,255,.06)",
-                  border:"1px solid rgba(255,255,255,.10)",
-                  borderRadius:12, color:"var(--tx)",
+                  border:"1px solid rgba(255,255,255,.12)",
+                  borderRadius:12, color:"#fff",
                   fontFamily:"inherit", fontSize:14, fontWeight:600,
                   outline:"none", boxSizing:"border-box",
                 }}
@@ -307,51 +378,86 @@ function CategoryEditSheet({ sheet, mo, MONTHS, fC, onConfirm, onClose, onSetBud
             </div>
           )}
 
+          {/* Baseline payment badge for liabilities */}
+          {sheet.isLiability && baseline > 0 && (
+            <div style={{ marginBottom:10, display:"flex", alignItems:"center", gap:8 }}>
+              <div style={{ fontSize:10, fontWeight:700, letterSpacing:.8, textTransform:"uppercase", color:"rgba(255,255,255,.4)" }}>
+                Scheduled payment
+              </div>
+              <div style={{
+                background:"rgba(255,255,255,.06)", border:"1px solid rgba(255,255,255,.10)",
+                borderRadius:8, padding:"3px 10px",
+                fontSize:12, fontWeight:700, color:"rgba(255,255,255,.7)", fontFamily:"monospace",
+              }}>
+                {fC(baseline)}
+              </div>
+            </div>
+          )}
+
           {/* Amount display */}
           <div style={{
-            background:"rgba(255,255,255,.04)",
+            background:"rgba(255,255,255,.05)",
             border:`1px solid ${sheet.accent}55`,
             borderRadius:14, padding:"10px 14px",
             marginBottom:10, minHeight:52,
             display:"flex", flexDirection:"column", justifyContent:"center",
           }}>
-            <div style={{ fontSize:26, fontWeight:800, color:"var(--tx)", textAlign:"right", wordBreak:"break-all", fontFamily:"'Inter',system-ui,sans-serif" }}>
+            <div style={{ fontSize:26, fontWeight:800, color:"#fff", textAlign:"right", wordBreak:"break-all", fontFamily:"'Inter',system-ui,sans-serif" }}>
               {expr || "0"}
             </div>
             {showLive && (
-              <div style={{ fontSize:12, color:"var(--tx-mut)", fontWeight:600, textAlign:"right", marginTop:2 }}>
+              <div style={{ fontSize:12, color:"rgba(255,255,255,.5)", fontWeight:600, textAlign:"right", marginTop:2 }}>
                 = {Math.round(live * 100) / 100}
+              </div>
+            )}
+            {showInr && cadInr && fI && enteredAmt > 0 && (
+              <div style={{ fontSize:11, fontFamily:"monospace", color:"rgba(255,255,255,.45)", textAlign:"right", marginTop:2 }}>
+                {fI(enteredAmt, cadInr)}
               </div>
             )}
           </div>
 
-          {/* Inline numpad */}
+          {/* Prepayment insight — shown when entered amount exceeds baseline EMI */}
+          {prepayResult && surplus > 0.5 && (
+            <div style={{
+              background:"rgba(163,230,53,.08)",
+              border:"1px solid rgba(163,230,53,.22)",
+              borderRadius:12, padding:"10px 14px",
+              marginBottom:10,
+            }}>
+              <div style={{ fontSize:11, fontWeight:800, color:"#a3e635", letterSpacing:.5, textTransform:"uppercase", marginBottom:5 }}>
+                🚀 Prepayment detected — {fC(surplus)} extra
+              </div>
+              <div style={{ fontSize:12, color:"rgba(255,255,255,.75)", lineHeight:1.6 }}>
+                This lump-sum saves{" "}
+                <span style={{ color:"#a3e635", fontWeight:700 }}>{fC(prepayResult.interestSaved)}</span> in interest
+                {prepayResult.periodsSaved > 0 && (
+                  <> and cuts{" "}
+                    <span style={{ color:"#a3e635", fontWeight:700 }}>
+                      {prepayResult.periodsSaved} payment period{prepayResult.periodsSaved !== 1 ? "s" : ""}
+                    </span> off your loan lifecycle</>
+                )}.
+              </div>
+            </div>
+          )}
+
+          {/* Inline numpad — high-contrast slate palette */}
           <div style={{ display:"grid", gridTemplateColumns:"repeat(4, 1fr)", gap:6, marginBottom:12 }}>
-            {INLINE_KEYS.flat().map(k => {
-              const isOp = "÷×−+".includes(k);
-              return (
-                <button
-                  key={k}
-                  onClick={() => pressKey(k)}
-                  style={{
-                    padding:"14px 0", borderRadius:12,
-                    border:"1px solid rgba(255,255,255,.06)",
-                    background: isOp
-                      ? `color-mix(in srgb, ${sheet.accent} 22%, transparent)`
-                      : "rgba(255,255,255,.05)",
-                    color: isOp ? sheet.accent : "var(--tx)",
-                    fontSize: k === "⌫" ? 18 : 20,
-                    fontWeight: isOp ? 700 : 600,
-                    cursor:"pointer", fontFamily:"inherit",
-                  }}
-                >
-                  {k}
-                </button>
-              );
-            })}
+            {INLINE_KEYS.flat().map(k => (
+              <button
+                key={k}
+                onPointerDown={() => setActiveKey(k)}
+                onPointerUp={() => { setActiveKey(null); pressKey(k); }}
+                onPointerLeave={() => setActiveKey(null)}
+                onPointerCancel={() => setActiveKey(null)}
+                style={keyStyle({ k, accent: sheet.accent, isActive: activeKey === k })}
+              >
+                {k}
+              </button>
+            ))}
           </div>
 
-          {/* Budget target (expense-only, optional) */}
+          {/* Budget target (expense-only, non-liability) */}
           {sheet.sec === "exp" && !sheet.isLiability && (
             <div
               onClick={() => setShowBudgetKeypad(true)}
@@ -363,8 +469,8 @@ function CategoryEditSheet({ sheet, mo, MONTHS, fC, onConfirm, onClose, onSetBud
                 display:"flex", justifyContent:"space-between", alignItems:"center",
               }}
             >
-              <div style={{ fontSize:11, fontWeight:700, letterSpacing:1, textTransform:"uppercase", color:"var(--tx-mut)" }}>Budget target</div>
-              <div style={{ fontSize:13, fontWeight:700, color: budgetValue ? "var(--tx)" : "var(--tx-dim)", fontFamily:"monospace" }}>
+              <div style={{ fontSize:11, fontWeight:700, letterSpacing:1, textTransform:"uppercase", color:"rgba(255,255,255,.4)" }}>Budget target</div>
+              <div style={{ fontSize:13, fontWeight:700, color: budgetValue ? "#fff" : "rgba(255,255,255,.28)", fontFamily:"monospace" }}>
                 {budgetValue ? `$${budgetValue}` : "＋ Set"}
               </div>
             </div>
@@ -382,17 +488,17 @@ function CategoryEditSheet({ sheet, mo, MONTHS, fC, onConfirm, onClose, onSetBud
               boxShadow:`0 6px 20px ${sheet.accent}44`,
             }}
           >
-            Save
+            {prepayResult && surplus > 0.5 ? "Save + Record Prepayment" : "Save"}
           </button>
         </div>
       </div>
 
-      {/* Budget target keypad — positioned:fixed, renders above the sheet's z-index */}
+      {/* Budget target keypad — renders above the sheet's z-index */}
       <CalcKeypad
         open={showBudgetKeypad}
         value={budgetValue || ""}
         label={`Monthly budget — ${sheet.name}`}
-        accent="var(--tx-mut)"
+        accent="rgba(255,255,255,.6)"
         onConfirm={val => { onSetBudget(sheet.k, val); setShowBudgetKeypad(false); }}
         onClose={() => setShowBudgetKeypad(false)}
       />
