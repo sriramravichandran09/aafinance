@@ -4,6 +4,10 @@ import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense, memo
 // Saves ~25-30% of the initial JS bundle.
 const ChatTab = lazy(() => import("./chat/ChatTab.jsx"));
 import BarChartSVG from "./components/BarChartSVG";
+import BudgetTab2 from "./budget/BudgetTab.jsx";
+import OverviewTab from "./tabs/OverviewTab.jsx";
+import SaveTab from "./tabs/SaveTab.jsx";
+import ToolsTab from "./tabs/ToolsTab.jsx";
 import { Capacitor } from "@capacitor/core";
 import { Preferences } from "@capacitor/preferences";
 import { StatusBar, Style } from "@capacitor/status-bar";
@@ -30,10 +34,34 @@ const CATK_USER = (email, ws) => `aaFamCats6_${email}${wsSuffix(ws)}`;
 const PK_USER   = (email, ws) => `aaFamPort6_${email}${wsSuffix(ws)}`;
 const LIMK_USER = (email, ws) => `aaFamLims6_${email}${wsSuffix(ws)}`;
 const CK_USER   = (email, ws) => `aaFamCfg6_${email}${wsSuffix(ws)}`;
-const APP_VERSION = "2026.05.25.1144";
+const PLANK_USER = (email, ws) => `aaFamPlan6_${email}${wsSuffix(ws)}`;
+const APP_VERSION = "2026.05.30.0348";
+
+// ─── AURORA design tokens (ZyncFin 2.0) ───────────────────────────────────────
+// Per-section accents drive the gradient hero color. CSS vars are injected at
+// runtime and can be overridden by the user via the accent picker in Tools.
+const AURORA_DARK = `
+  --bg:#07080f;--bg-1:#0d0f1c;--bg-2:#131627;--bg-3:#1a1d2e;
+  --tx:#e8eaf6;--tx-mut:rgba(232,234,246,.55);--tx-dim:rgba(232,234,246,.30);
+  --acc-overview:#9b7ff4;--acc-budget:#14b8a6;--acc-save:#ffb84d;--acc-tools:#ff5f72;
+  --income:#2dd4bf;--expense:#ff5f72;--invest:#4d9fff;--balance:#a3e635;
+  --orb-1:#ffa726;--orb-2:#42a5f5;--orb-3:#ab47bc;--orb-4:#ef5350;
+  --orb-5:#26c6da;--orb-6:#66bb6a;--orb-7:#ec407a;--orb-8:#ffca28;
+  --r-card:20px;--r-pill:999px;--r-tile:18px;
+`;
+const AURORA_LIGHT = `
+  --bg:#ffffff;--bg-1:#f5f5f7;--bg-2:#eeeef2;--bg-3:#e6e7ed;
+  --tx:#0d0f1c;--tx-mut:rgba(13,15,28,.62);--tx-dim:rgba(13,15,28,.34);
+  --acc-overview:#7a5cf0;--acc-budget:#0e8c84;--acc-save:#d99820;--acc-tools:#e0455a;
+  --income:#10a99c;--expense:#e0455a;--invest:#3f7be0;--balance:#7da82c;
+  --orb-1:#f29027;--orb-2:#2f8be0;--orb-3:#8b35a8;--orb-4:#d83b3b;
+  --orb-5:#1eb2c8;--orb-6:#3da155;--orb-7:#d62d6c;--orb-8:#e6ad15;
+  --r-card:20px;--r-pill:999px;--r-tile:18px;
+`;
 
 const THEME_CSS = {
   dark: `:root{
+    ${AURORA_DARK}
     --aa-bg:#000000;--aa-bg2:#141414;--aa-bg3:#0a0a0a;
     --aa-card:#141414;--aa-card2:#111111;
     --aa-border:rgba(255,255,255,.10);--aa-border2:rgba(255,255,255,.16);--aa-line:rgba(255,255,255,.08);
@@ -45,6 +73,7 @@ const THEME_CSS = {
     --aa-odk2:#ffffff;--aa-odk3:rgba(255,255,255,.78);--aa-odk4:rgba(255,255,255,.50);
     --aa-odk-card:rgba(255,255,255,.07);--aa-odk-border:rgba(255,255,255,.10);}`,
   light: `:root{
+    ${AURORA_LIGHT}
     --aa-bg:#ffffff;--aa-bg2:#f5f5f7;--aa-bg3:#fafafa;
     --aa-card:#f5f5f7;--aa-card2:#f0f0f2;
     --aa-border:rgba(0,0,0,.10);--aa-border2:rgba(0,0,0,.16);--aa-line:rgba(0,0,0,.07);
@@ -55,6 +84,18 @@ const THEME_CSS = {
     --aa-acc-earn:#007a47;--aa-acc-exp:#c42d40;--aa-acc-inv:#1a5cc8;
     --aa-odk2:#000000;--aa-odk3:rgba(0,0,0,.68);--aa-odk4:rgba(0,0,0,.44);
     --aa-odk-card:rgba(0,0,0,.05);--aa-odk-border:rgba(0,0,0,.10);}`
+};
+
+// Mapping from category icon key → orb index (1..8). Used by Pendant.
+export const ORB_FOR_ICON = {
+  home:1, building:1,
+  cart:2, fork:2,
+  car:3, plane:3,
+  bolt:4, card:4,
+  shield:5, heart:5,
+  coin:6, plus:6, trending:6,
+  package:7, gift:7,
+  user:8, landmark:8, key:8, lock:8,
 };
 const SESSION_KEY    = "aaFamSess";
 const LIVE_PX_KEY    = "aaFamLivePx";
@@ -2726,10 +2767,11 @@ function SyncConflictModal({ conflict, onResolve }) {
 export default function App() {
   const [screen, setScreen] = useState("loading");
   const [user, setUser] = useState("");
-  const [tab,    setTab]    = useState("home");
+  const [tab,    setTab]    = useState("overview");
   const [yr,     setYr]     = useState(NOW.getFullYear());
   const [mo,     setMo]     = useState(NOW.getMonth());
   const [data,   setData]   = useState({});
+  const [plan,   setPlan]   = useState({}); // planned amounts per yr/mo/sec/k (Budget tab — Plan lens)
   const [cats,   setCats]   = useState({ earn:[...DCATS.earn], exp:[...DCATS.exp], inv:[...DCATS.inv] });
   const [port,   setPort]   = useState([]);
   const [livePrices, setLivePrices] = useState({});
@@ -2747,6 +2789,15 @@ export default function App() {
   const [toastMsg,setToast] = useState("");
   const [addCatSec, setAddCatSec] = useState(null);
   const [theme, setTheme] = useState(() => ls.get(THEME_K) || 'light');
+  // Per-section accent overrides (P5). Persisted globally per-device, not per-user.
+  const [accentVars, setAccentVars] = useState(() => ls.get("aaFamAccentVars") || {});
+  function setAccentVar(key, color) {
+    setAccentVars(prev => {
+      const next = { ...prev, [key]: color };
+      ls.set("aaFamAccentVars", next);
+      return next;
+    });
+  }
   const [insight, setInsight] = useState(null);
   const [showUpdate, setShowUpdate] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
@@ -2808,6 +2859,7 @@ export default function App() {
   useEffect(() => { if (user) ls.set(PK_USER(user, workspace), port); }, [port, user, workspace]);
   useEffect(() => { if (user) ls.set(LIMK_USER(user, workspace), lims); }, [lims, user, workspace]);
   useEffect(() => { if (user) ls.set(CK_USER(user, workspace), cfg); }, [cfg, user, workspace]);
+  useEffect(() => { if (user) ls.set(PLANK_USER(user, workspace), plan); }, [plan, user, workspace]);
 
   // Debounced auto-upload to Drive whenever user data changes.
   // Solo: always uploads to user's private appData snapshot (4s debounce).
@@ -2837,7 +2889,7 @@ export default function App() {
       }
     }, delay);
     return () => clearTimeout(t);
-  }, [data, cats, port, lims, cfg, user, googleToken, screen, workspace, familyRemote]);
+  }, [data, cats, port, lims, cfg, plan, user, googleToken, screen, workspace, familyRemote]);
 
   // iOS keyboard config: hide the "Done" accessory toolbar that takes a row above the keyboard,
   // and make the WebView resize when the keyboard opens so input stays visible.
@@ -2885,8 +2937,7 @@ export default function App() {
     boot();
   }, []);
 
-  // Inject CSS variables for current theme (resolves 'system' via matchMedia)
-  // Also syncs the native status bar style on iOS/Android
+  // Inject CSS variables for current theme + per-section accent overrides.
   useEffect(() => {
     function applyTheme(t) {
       const resolved = t === 'system'
@@ -2894,7 +2945,10 @@ export default function App() {
         : t;
       let el = document.getElementById('aa-theme');
       if (!el) { el = document.createElement('style'); el.id = 'aa-theme'; document.head.appendChild(el); }
-      el.textContent = THEME_CSS[resolved] + "\n.aa-pwd-mask{-webkit-text-security:disc!important;text-security:disc!important;}";
+      // User-picked accent overrides become a second :root block that wins over the base tokens.
+      const overrides = Object.entries(accentVars || {}).map(([k, v]) => `--acc-${k}:${v};`).join("");
+      const overrideBlock = overrides ? `:root{${overrides}}` : "";
+      el.textContent = THEME_CSS[resolved] + overrideBlock + "\n.aa-pwd-mask{-webkit-text-security:disc!important;text-security:disc!important;}";
       if (Capacitor.isNativePlatform()) {
         StatusBar.setStyle({ style: resolved === 'dark' ? Style.Dark : Style.Light }).catch(() => {});
         StatusBar.setBackgroundColor({ color: resolved === 'dark' ? '#000000' : '#ffffff' }).catch(() => {});
@@ -2907,7 +2961,7 @@ export default function App() {
     const handler = () => applyTheme('system');
     mq.addEventListener('change', handler);
     return () => mq.removeEventListener('change', handler);
-  }, [theme]);
+  }, [theme, accentVars]);
 
   // Keep currency globals in sync with cfg (runs before every render result is used)
   _baseCur = cfg?.baseCur || "CAD";
@@ -2991,6 +3045,7 @@ export default function App() {
 
     // data
     setData(ls.get(SK_USER(email, ws)) || {});
+    setPlan(ls.get(PLANK_USER(email, ws)) || {});
 
     // cats — apply lim overrides from DCATS so limits never get stuck;
     // also backfill the `o` (owner) field for older categories that pre-date it
@@ -3019,7 +3074,7 @@ export default function App() {
 
   function finishLogin(email) {
     setUser(email);
-    setTab("home");
+    setTab("overview");
     saveSession({ user: email, lastActive: Date.now() });
     Preferences.set({ key: LAST_EMAIL_KEY, value: email });
     loadUserData(email);
@@ -3413,7 +3468,7 @@ export default function App() {
     setShowBioEnroll(false);
     // Reset all in-memory state so the next user starts clean
     setUser("");
-    setTab("home");
+    setTab("overview");
     setData({});
     setCats({ earn:[...DCATS.earn], exp:[...DCATS.exp], inv:[...DCATS.inv] });
     setPort([]);
@@ -3513,6 +3568,16 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [port.length]); // re-run when holdings count changes
 
+  function handleSetPlan(sec, k, v) {
+    setPlan(prev => {
+      const d = JSON.parse(JSON.stringify(prev || {}));
+      if (!d[yr]) d[yr] = {};
+      if (!d[yr][mo]) d[yr][mo] = { earn:{}, exp:{}, inv:{} };
+      d[yr][mo][sec][k] = v;
+      return d;
+    });
+  }
+
   function handleSetData(sec, k, v) {
     setData(prev => {
       const d = JSON.parse(JSON.stringify(prev));
@@ -3572,9 +3637,12 @@ export default function App() {
   }
 
   const years = useMemo(() => Array.from({ length:6 }, (_,i) => NOW.getFullYear()-3+i), []);
-  const navItems = [["home","Home"],["earn","Earn"],["exp","Spend"],["inv","Invest"],["port","Portfolio"],["yr","Yearly"]];
-  const tabItems = [["home","🏠 Home"],["earn","💰 Income"],["exp","🛒 Expenses"],["inv","📈 Invest"],["port","📊 Portfolio"],["yr","📅 Yearly"],["settings","⚙️"]];
-  const swipeTabs = ["home","earn","exp","inv","port"];
+  // ZyncFin 2.0 — four-tab IA. Old tabs map: home→overview, earn/exp/inv→budget,
+  // port + savings rate→save, settings→tools. Legacy "home" keys still work because
+  // setTab("home") is treated as overview below.
+  const navItems = [["overview","Overview"],["budget","Budget"],["save","Save"],["tools","Tools"]];
+  const tabItems = navItems;
+  const swipeTabs = ["overview","budget","save","tools"];
   const [swipeStart, setSwipeStart] = useState(null);
   const [ptrDist, setPtrDist] = useState(0);
   const ptrRef = useRef({ startY: 0, atTop: false });
@@ -3701,47 +3769,64 @@ export default function App() {
 
       {/* CONTENT */}
       <div style={S.content} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
-        {tab === "home"     && <><TipCard sec="home" /><HomeTab data={data} cats={cats} yr={yr} mo={mo} years={years} onSetYr={setYr} onSetMo={setMo} cadInr={cadInr} portSum={portSum} showInr={showInr} onGoTab={setTab} /></>}
-        {(tab==="earn"||tab==="exp"||tab==="inv") && (
-          <><TipCard sec={tab} /><SectionTab sec={tab} data={data} cats={cats} yr={yr} mo={mo} cadInr={cadInr} showInr={showInr}
-            onSetData={handleSetData}
-            onAddCat={setAddCatSec}
-            onRenameCat={handleRenameCat}
-            onEditCat={handleEditCat}
-            onDeleteCat={handleDeleteCat}
-            onReorderCat={handleReorderCat}
-            lims={lims}
-            onSetLim={handleSetLim}
-            toast={showToast}
-            onSetYr={setYr}
-            onSetMo={setMo}
-            spouseName={cfg?.spouseName}
-          /></>
+        {tab === "overview" && (
+          <OverviewTab
+            user={user} cfg={cfg} yr={yr} mo={mo}
+            data={data} plan={plan} port={port} portSum={portSum} cadInr={cadInr}
+            fC={fC} fS={fS} MONTHS_FULL={MONTHS_FULL}
+            onOpenChat={() => setChatOpen(true)}
+            onGoTab={setTab}
+          />
         )}
-        {tab === "yr"       && <><TipCard sec="yr" /><YearlyTab data={data} cats={cats} yr={yr} cadInr={cadInr} showInr={showInr} lims={lims} onSelectMonth={m => { setMo(m); setTab("home"); }} /></>}
-        {tab === "port"     && <><TipCard sec="port" /><PortfolioTab port={port} portSum={portSum} cadInr={cadInr} showInr={showInr} onSetPort={handleSetPort} livePrices={livePrices} onFetchLive={fetchLivePrices} liveLoading={liveLoading} liveFetchTs={liveFetchTs} cfg={cfg} /></>}
-        {tab === "settings" && <SettingsTab cfg={cfg} cadInr={cadInr} showInr={showInr}
-          onToggleInr={() => setShowInr(v => !v)}
-          onSaveCfg={f => { setCfg(f); showToast("Config saved ✓"); }}
-          onLogout={() => { if (confirm("Sign out?")) handleLogout(); }}
-          onClear={() => { if (confirm("Delete ALL local data?")) { setData({}); setCats({ earn:[...DCATS.earn], exp:[...DCATS.exp], inv:[...DCATS.inv] }); setPort([]); setLims({}); showToast("Data cleared"); } }}
-          onExport={handleExportData}
-          onImport={handleImportData}
-          user={user}
-          theme={theme}
-          onToggleTheme={t => setTheme(t)}
-          onFetchFX={fetchFX}
-          showToast={showToast}
-          googleToken={googleToken}
-          onReloadUserData={() => loadUserData(user)}
-          onSwitchWorkspace={switchWorkspace}
-          onRefreshAvailableFamilies={refreshAvailableFamilies}
-          onAskPassphrase={askPassphrase}
-          bioEmail={bioEmail}
-          onEnableBio={enableBioUnlock}
-          onDisableBio={disableBioUnlock}
-          onReconnectGoogle={reconnectGoogle}
-        />}
+        {tab === "budget" && (
+          <BudgetTab2
+            yr={yr} mo={mo} cats={cats} data={data} plan={plan}
+            onSetPlan={handleSetPlan}
+            fC={fC} fS={fS}
+            MONTHS={MONTHS} MONTHS_FULL={MONTHS_FULL}
+            CalcInput={CalcInput}
+            BarChartSVG={BarChartSVG}
+          />
+        )}
+        {tab === "save" && (
+          <SaveTab
+            portSum={portSum} fC={fC}
+            yr={yr} mo={mo} data={data} cats={cats} lims={lims}
+            getEffectiveLim={getEffectiveLim} MONTHS={MONTHS} getMD={getMD}
+            PortfolioTab={PortfolioTab}
+            portfolioProps={{ port, portSum, cadInr, showInr, onSetPort: handleSetPort, livePrices, onFetchLive: fetchLivePrices, liveLoading, liveFetchTs, cfg }}
+          />
+        )}
+        {tab === "tools" && (
+          <ToolsTab
+            user={user} cfg={cfg} fC={fC}
+            SettingsTab={SettingsTab}
+            accentVars={accentVars}
+            onSetAccent={setAccentVar}
+            settingsProps={{
+              cfg, cadInr, showInr,
+              onToggleInr: () => setShowInr(v => !v),
+              onSaveCfg: f => { setCfg(f); showToast("Config saved ✓"); },
+              onLogout: () => { if (confirm("Sign out?")) handleLogout(); },
+              onClear: () => { if (confirm("Delete ALL local data?")) { setData({}); setCats({ earn:[...DCATS.earn], exp:[...DCATS.exp], inv:[...DCATS.inv] }); setPort([]); setLims({}); showToast("Data cleared"); } },
+              onExport: handleExportData,
+              onImport: handleImportData,
+              user, theme,
+              onToggleTheme: t => setTheme(t),
+              onFetchFX: fetchFX,
+              showToast,
+              googleToken,
+              onReloadUserData: () => loadUserData(user),
+              onSwitchWorkspace: switchWorkspace,
+              onRefreshAvailableFamilies: refreshAvailableFamilies,
+              onAskPassphrase: askPassphrase,
+              bioEmail,
+              onEnableBio: enableBioUnlock,
+              onDisableBio: disableBioUnlock,
+              onReconnectGoogle: reconnectGoogle,
+            }}
+          />
+        )}
       </div>
 
       {/* BOTTOM NAV */}

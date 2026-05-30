@@ -13,6 +13,7 @@ export function diffPayload(current, base) {
   if (!current) return null;
   return {
     data: diffNested(current.data, base?.data),
+    plan: diffNested(current.plan, base?.plan),
     lims: diffNested(current.lims, base?.lims),
     cfg:  diffShallow(current.cfg, base?.cfg),
     cats: deepEqual(current.cats, base?.cats) ? null : current.cats,
@@ -24,6 +25,7 @@ export function applyPending(remotePayload, pending) {
   if (!pending) return remotePayload;
   const out = {
     data: mergeNested(remotePayload?.data, pending.data),
+    plan: mergeNested(remotePayload?.plan, pending.plan),
     lims: mergeNested(remotePayload?.lims, pending.lims),
     cfg:  pending.cfg ? { ...(remotePayload?.cfg || {}), ...pending.cfg } : (remotePayload?.cfg || null),
     cats: pending.cats != null ? pending.cats : (remotePayload?.cats || null),
