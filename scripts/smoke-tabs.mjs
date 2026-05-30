@@ -97,7 +97,8 @@ check("BudgetTab", { Comp: BudgetTab, props: {
 check("OverviewTab", { Comp: OverviewTab, props: {
   user:"sri@x.com", cfg:{ displayName:"Sri" }, yr:2026, mo:4, data, port, portSum, fC, fS,
   MONTHS, MONTHS_FULL, secSum, BarChartSVG, onOpenChat:noop, onGoTab:noop,
-}}, ["net worth", "ZyncBot", "Insights", "Savings rate", "6-month trend"]);
+  showInr:true, cadInr:61.5, onToggleInr:noop, fxDate:"2026-05-30",
+}}, ["net worth", "ZyncBot", "Insights", "In My Pocket Today", "Savings rate", "6-month trend", "INR mirror"]);
 
 check("SaveTab", { Comp: SaveTab, props: {
   portSum, fC, fS, yr:2026, mo:4, data, cats, lims,

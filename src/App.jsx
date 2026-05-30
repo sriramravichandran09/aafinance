@@ -26,6 +26,7 @@ export const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oc
 export const MONTHS_FULL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 export const NOW = new Date();
 const CK = "aaFamCfg6", FXK = "aaFamFx6", THEME_K = "aaFamTheme";
+const GUEST_EMAIL = "guest@local";
 // Workspace-aware per-user keys. Solo: `aaFam6_<email>`. Family: same + `_fam_<owner>`.
 // Each workspace's data lives in its own localStorage slot so switching doesn't clobber.
 function wsSuffix(ws) { return ws && ws.kind === "family" && ws.ownerEmail ? `_fam_${ws.ownerEmail}` : ""; }
@@ -35,7 +36,7 @@ const PK_USER   = (email, ws) => `aaFamPort6_${email}${wsSuffix(ws)}`;
 const LIMK_USER = (email, ws) => `aaFamLims6_${email}${wsSuffix(ws)}`;
 const CK_USER   = (email, ws) => `aaFamCfg6_${email}${wsSuffix(ws)}`;
 const PLANK_USER = (email, ws) => `aaFamPlan6_${email}${wsSuffix(ws)}`;
-const APP_VERSION = "2026.05.30.1650";
+const APP_VERSION = "2026.05.30.1708";
 
 // ─── AURORA design tokens (ZyncFin 2.0) ───────────────────────────────────────
 // Per-section accents drive the gradient hero color. CSS vars are injected at
@@ -852,7 +853,7 @@ function BrandMark({ size = 72, style = {} }) {
 // ─── LOGIN SCREEN ─────────────────────────────────────────────────────────────
 const LAST_EMAIL_KEY = "aaFamLastUser";
 
-function LoginScreen({ onLogin }) {
+function LoginScreen({ onLogin, onGuestLogin }) {
   const [err,     setErr]     = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -900,7 +901,16 @@ function LoginScreen({ onLogin }) {
         </button>
       )}
 
-      <div style={{ fontSize:11, color:"var(--aa-text4)", marginTop:24, textAlign:"center", lineHeight:1.7 }}>
+      {/* Offline / no-account path */}
+      <button onClick={onGuestLogin} disabled={loading}
+        style={{ marginTop:20, background:"transparent", border:"1px solid var(--aa-border)", borderRadius:12, width:"100%", padding:"12px 0", fontSize:13, fontWeight:600, color:"var(--aa-text2)", cursor:"pointer", fontFamily:"inherit", opacity: loading ? .5 : 1 }}>
+        Use offline (no account)
+      </button>
+      <div style={{ fontSize:11, color:"var(--aa-text4)", marginTop:10, textAlign:"center", lineHeight:1.6 }}>
+        Data stays on this device only — no Drive sync.
+      </div>
+
+      <div style={{ fontSize:11, color:"var(--aa-text4)", marginTop:20, textAlign:"center", lineHeight:1.7 }}>
         Your finance data syncs privately to a hidden folder in your Google Drive.
       </div>
     </div>
@@ -2870,6 +2880,7 @@ export default function App() {
     const today = new Date().toISOString().slice(0, 10);
     return c?.date === today ? c.rate : null;
   });
+  const [fxDate, setFxDate] = useState(() => { const c = ls.get(FXK); return c?.date || null; });
   const [showInr,setShowInr]= useState(true);
   const [toastMsg,setToast] = useState("");
   const [addCatSec, setAddCatSec] = useState(null);
@@ -3032,11 +3043,13 @@ export default function App() {
           loadUserData(lastEmail);
           const onboarded = ls.get(`aaFamOnb_${lastEmail}`);
           setScreen(onboarded ? "app" : "onboard");
-          // Try silent token refresh — if Google's session is still valid on the device, Drive sync resumes.
-          refreshGoogleAccessToken().then(token => {
-            if (token) setGoogleToken(token);
-            else showToast("Drive sync paused — sign in again to reconnect");
-          }).catch(() => {});
+          // Guest users have no Google account — skip token refresh entirely.
+          if (lastEmail !== GUEST_EMAIL) {
+            refreshGoogleAccessToken().then(token => {
+              if (token) setGoogleToken(token);
+              else showToast("Drive sync paused — sign in again to reconnect");
+            }).catch(() => {});
+          }
           return;
         }
       } catch {}
@@ -3147,10 +3160,11 @@ export default function App() {
       const today = new Date().toISOString().slice(0, 10);
       ls.set(cacheKey, { rate, date: today });
       setCadInr(rate);
+      setFxDate(today);
       if (force) showToast(`1 ${base} = ${rate.toFixed(2)} ${conv} ✓`);
     } else {
       const c = ls.get(cacheKey) || ls.get(FXK); // fallback to old cache key
-      if (c?.rate) setCadInr(c.rate);
+      if (c?.rate) { setCadInr(c.rate); setFxDate(c.date || null); }
       if (force) showToast(`Rate unavailable — using ${c?.rate?.toFixed(2) || "—"}`);
     }
   }
@@ -3198,11 +3212,15 @@ export default function App() {
     saveSession({ user: email, lastActive: Date.now() });
     Preferences.set({ key: LAST_EMAIL_KEY, value: email });
     loadUserData(email);
-    maybeOfferBioEnroll(email);
+    if (email !== GUEST_EMAIL) maybeOfferBioEnroll(email);
     const onboarded = ls.get(`aaFamOnb_${email}`);
     if (!onboarded) { setScreen("onboard"); return; }
     if (ls.get(UPDATE_SEEN_KEY) !== APP_VERSION) setShowUpdate(true);
     setScreen("app");
+  }
+
+  function handleGuestLogin() {
+    finishLogin(GUEST_EMAIL);
   }
 
   // After a successful Google sign-in, offer Face ID quick-unlock once per device per email.
@@ -3803,7 +3821,7 @@ export default function App() {
   if (screen === "loading") return <div style={{ display:"flex", alignItems:"center", justifyContent:"center", height:"100vh", background:"#07080f" }} />;
   if (conflict) return <SyncConflictModal conflict={conflict} onResolve={resolveConflict} />;
   if (screen === "biolock") return <BioUnlockScreen email={bioEmail} onUnlock={handleBioUnlock} onFallback={handleBioFallbackToGoogle} />;
-  if (screen === "login")  return <LoginScreen onLogin={handleLogin} />;
+  if (screen === "login")  return <LoginScreen onLogin={handleLogin} onGuestLogin={handleGuestLogin} />;
   if (screen === "onboard") return <OnboardingScreen user={user} onComplete={handleOnboardComplete} onSkip={() => { ls.set(`aaFamOnb_${user}`, true); setScreen("app"); }} />;
 
   return (
@@ -3883,6 +3901,7 @@ export default function App() {
             secSum={secSum} BarChartSVG={BarChartSVG}
             onOpenChat={() => setChatOpen(true)}
             onGoTab={setTab}
+            showInr={showInr} onToggleInr={() => setShowInr(v => !v)} fxDate={fxDate}
           />
         )}
         {tab === "budget" && (
@@ -3967,6 +3986,7 @@ export default function App() {
                 onClose={() => setChatOpen(false)}
                 port={port} onSetPort={handleSetPort} cadInr={cadInr}
                 onAddCat={handleAddCat} onDeleteCat={handleDeleteCat}
+                onSetTheme={t => { setTheme(t); ls.set(THEME_K, t); showToast(`Theme: ${t === "system" ? "Auto" : t === "dark" ? "Dark" : "Light"}`); }}
               />
             </Suspense>
           </div>

@@ -5,6 +5,7 @@ import Hero from "../components/Hero.jsx";
 export default function OverviewTab({
   user, cfg, yr, mo, data, port, portSum, fC, fS,
   MONTHS, MONTHS_FULL, secSum, BarChartSVG, onOpenChat, onGoTab,
+  showInr, cadInr, onToggleInr, fxDate,
 }) {
   const md = data?.[yr]?.[mo] || { earn:{}, exp:{}, inv:{} };
   const sum = (obj) => Object.values(obj || {}).reduce((s, v) => s + (parseFloat(v) || 0), 0);
@@ -22,6 +23,10 @@ export default function OverviewTab({
   // Decorative gauge: share of income kept this month (capped 0..100). Gives the ring meaning
   // while keeping the net-worth number centered inside it (Buddy-style).
   const savePct = earn > 0 ? Math.max(0, Math.min(100, (surplus / earn) * 100)) : 0;
+
+  // FX staleness: rate is stale if it wasn't fetched today
+  const today = new Date().toISOString().slice(0, 10);
+  const fxStale = fxDate && fxDate !== today;
 
   // ── Insights (moved here from the Budget tab) ────────────────────────────────
   const now = new Date();
@@ -81,9 +86,11 @@ export default function OverviewTab({
 
         <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12, marginBottom:12 }}>
           <div style={{ background:"linear-gradient(135deg, var(--acc-overview), color-mix(in srgb, var(--acc-overview) 55%, var(--bg)))", borderRadius:"var(--r-card)", padding:"14px 16px", color:"#fff" }}>
-            <div style={{ fontSize:10, fontWeight:700, letterSpacing:1, textTransform:"uppercase", opacity:.85, marginBottom:6 }}>Daily budget</div>
+            <div style={{ fontSize:10, fontWeight:700, letterSpacing:1, textTransform:"uppercase", opacity:.85, marginBottom:6 }}>In My Pocket Today</div>
             <div style={{ fontSize:22, fontWeight:900 }}>{fC(dailyLeft)}</div>
-            <div style={{ fontSize:10, fontWeight:600, opacity:.85, marginTop:3 }}>{daysLeft > 0 ? `${daysLeft} days left` : "month ended"}</div>
+            <div style={{ fontSize:10, fontWeight:600, opacity:.85, marginTop:3 }}>
+              {daysLeft > 0 ? `${daysLeft}d left · ${fC(surplus)} surplus` : "month ended"}
+            </div>
           </div>
           <div style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", padding:"14px 16px" }}>
             <div style={{ fontSize:10, fontWeight:700, letterSpacing:1, textTransform:"uppercase", color:"var(--tx-mut)", marginBottom:6 }}>Savings rate</div>
@@ -103,6 +110,25 @@ export default function OverviewTab({
           </div>
         )}
       </div>
+
+      {/* FX Mirror quick toggle */}
+      {onToggleInr && (
+        <div style={{ margin:"0 16px 12px", display:"flex", alignItems:"center", justifyContent:"space-between", padding:"10px 14px", background:"var(--bg-1)", borderRadius:"var(--r-card)" }}>
+          <div>
+            <div style={{ fontSize:12, fontWeight:700, color:"var(--tx)" }}>INR mirror</div>
+            {cadInr ? (
+              <div style={{ fontSize:10, color: fxStale ? "#e8a530" : "var(--tx-mut)", fontWeight:600, marginTop:2 }}>
+                {fxStale ? "⚠ stale · " : ""}1 CAD = {cadInr.toFixed(2)} INR{fxDate && !fxStale ? " · live" : ""}
+              </div>
+            ) : (
+              <div style={{ fontSize:10, color:"var(--tx-mut)", marginTop:2 }}>Rate not loaded — open Hub → Settings</div>
+            )}
+          </div>
+          <div onClick={onToggleInr} style={{ width:44, height:24, borderRadius:12, background: showInr ? "var(--acc-overview)" : "var(--bg-3)", cursor:"pointer", position:"relative", transition:"background .2s", flexShrink:0 }}>
+            <div style={{ position:"absolute", top:2, left: showInr ? 22 : 2, width:20, height:20, borderRadius:10, background:"#fff", boxShadow:"0 1px 4px rgba(0,0,0,.3)", transition:"left .2s" }} />
+          </div>
+        </div>
+      )}
 
       {/* ZyncBot launcher — pinned to the baseline, after the analytics charts */}
       <div onClick={onOpenChat} style={{ margin:"16px", padding:"16px 18px", background:"linear-gradient(135deg, #f6c343, #d99815)", borderRadius:"var(--r-card)", color:"#3a2a05", cursor:"pointer", boxShadow:"0 8px 24px rgba(217,152,21,.28)" }}>

@@ -171,6 +171,8 @@ function _fuzzyScore(hw, cw) {
   // Plural/singular alignment: "grocery" ↔ "groceries", "bills" ↔ "bill", "loans" ↔ "loan".
   const stem = (w) => w.replace(/ies$/, "y").replace(/es$/, "").replace(/s$/, "");
   if (stem(hw) === stem(cw)) return 0.95;
+  // Anagram check: same letters, different order ("tsfa" ↔ "tfsa", "rrsp" transpositions).
+  if (hw.length === cw.length && hw.length >= 3 && hw.split("").sort().join("") === cw.split("").sort().join("")) return 0.88;
   if (cw.startsWith(hw) || hw.startsWith(cw)) return 0.85;
   if (cw.includes(hw) || hw.includes(cw)) return 0.75;
   const maxLen = Math.max(hw.length, cw.length);
@@ -545,7 +547,7 @@ function _chatBudgetHealth(data, cats, yr, mo, lims) {
 }
 
 // ─── CHATTAB COMPONENT ──────────────────────────────────────────────────────
-export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims, onSetLim, onSetYr, onSetMo, messages, onSetMessages, onClose, port, onSetPort, cadInr, onAddCat, onDeleteCat }) {
+export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims, onSetLim, onSetYr, onSetMo, messages, onSetMessages, onClose, port, onSetPort, cadInr, onAddCat, onDeleteCat, onSetTheme }) {
   const displayName  = cfg?.displayName  || (user || "").split("@")[0] || "friend";
   const spouseName   = cfg?.spouseName   || "";
   const [input, setInput] = useState("");
@@ -926,6 +928,20 @@ export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, c
       const conv = (cfg?.convCur || "INR").toUpperCase();
       if (!cadInr || cadInr === 1) return { text: `💱 ${base}/${conv} rate not loaded yet. Open Settings → tap the FX chip to refresh.` };
       return { text: `💱 **1 ${base} = ${cadInr.toFixed(2)} ${conv}**\n\nSo:\n• 100 ${base} = ${(100 * cadInr).toFixed(2)} ${conv}\n• 1,000 ${conv} = ${(1000 / cadInr).toFixed(2)} ${base}` };
+    }
+
+    // ── Theme change: "change theme to dark", "switch to light mode", "auto mode", "dark mode"
+    if (/\b(theme|mode|dark|light|auto|system)\b/.test(lower) && /\b(change|switch|set|use|enable|toggle|turn on|activate|go to)\b/.test(lower)) {
+      const wantDark  = /\bdark\b/.test(lower);
+      const wantLight = /\blight\b/.test(lower);
+      const wantAuto  = /\b(auto|system|automatic)\b/.test(lower);
+      const target = wantDark ? "dark" : wantLight ? "light" : wantAuto ? "system" : null;
+      if (target && onSetTheme) {
+        onSetTheme(target);
+        const label = target === "system" ? "Auto (follows device)" : target === "dark" ? "Dark mode" : "Light mode";
+        return { text: `🎨 Switched to **${label}**.` };
+      }
+      if (!onSetTheme) return { text: `Theme changes aren't wired yet — tap **Hub → Theme** to cycle through Auto / Light / Dark.` };
     }
 
     // ── Net worth — sum portfolio MV + invested totals minus current credit-card / loan balances
