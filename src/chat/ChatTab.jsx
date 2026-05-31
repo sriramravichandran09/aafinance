@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { MONTHS, MONTHS_FULL, NOW, ls, fC, fS, getMD, secSum, rrspYearRange, rrspContributed, getEffectiveLim, Card, _getSmartReminders, resolveN, ZyncBotIcon } from "../App.jsx";
-import { currentStatus, periodsToLabel, periodsPerYear } from "../utils/debtEngine.js";
+import { currentStatus, periodsToLabel, periodsPerYear, liabilityExpensesForMonth } from "../utils/debtEngine.js";
 
 // Normalise a stored liability record into the shape the amortization engine expects.
 function _liabToEngine(l) {
@@ -13,6 +13,52 @@ function _liabToEngine(l) {
     history: l.history?.length ? l.history : [{ effectiveFromPeriod: 0, annualInterestRate: rate / 100 }],
     extraPayments: l.extraPayments || [],
   };
+}
+
+// Predictive headroom glass card — rendered inline in the chat when the bot runs a
+// next-month forecast. Dark translucent panel, no outer white border, rounded 16px.
+function HeadroomCard({ card, fC }) {
+  const { monthLabel, projIncome, fixedDebt, discretionary, hypothetical, projExpense, headroom, perDay } = card;
+  const pos = headroom >= 0;
+  const accent = pos ? "#a3e635" : "#ff5f72";
+  const spentPct = projIncome > 0 ? Math.min(100, (projExpense / projIncome) * 100) : 100;
+  const Row = ({ label, value, dim, sign }) => (
+    <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"5px 0" }}>
+      <span style={{ fontSize:12, color:"rgba(255,255,255,.6)" }}>{label}</span>
+      <span style={{ fontSize:13, fontWeight:700, fontFamily:"monospace", color: dim ? "rgba(255,255,255,.55)" : "#fff" }}>{sign}{fC(value)}</span>
+    </div>
+  );
+  return (
+    <div style={{
+      width:"100%", maxWidth:300,
+      background:"rgba(255,255,255,.04)",
+      backdropFilter:"blur(24px)", WebkitBackdropFilter:"blur(24px)",
+      border:`1px solid ${accent}33`, borderRadius:16, padding:"14px 16px",
+      boxShadow:"0 8px 28px rgba(0,0,0,.4)",
+    }}>
+      <div style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline", marginBottom:10 }}>
+        <div style={{ fontSize:10, fontWeight:800, letterSpacing:.8, textTransform:"uppercase", color:"rgba(255,255,255,.5)" }}>Projected headroom</div>
+        <div style={{ fontSize:11, fontWeight:700, color:"rgba(255,255,255,.65)" }}>{monthLabel}</div>
+      </div>
+      <div style={{ fontSize:26, fontWeight:900, color: accent, letterSpacing:"-.5px" }}>{pos ? "" : "−"}{fC(Math.abs(headroom))}</div>
+      <div style={{ fontSize:11, color:"rgba(255,255,255,.55)", marginBottom:12 }}>{pos ? `~${fC(perDay)} / day to spend` : "projected shortfall"}</div>
+
+      {/* income-vs-outlay bar */}
+      <div style={{ height:7, borderRadius:4, background:"rgba(255,255,255,.10)", overflow:"hidden", marginBottom:12 }}>
+        <div style={{ width:`${spentPct}%`, height:"100%", background: spentPct >= 100 ? "#ff5f72" : "linear-gradient(90deg, #4d9fff, #a3e635)" }} />
+      </div>
+
+      <div style={{ borderTop:"1px solid rgba(255,255,255,.08)", paddingTop:6 }}>
+        <Row label="Projected income" value={projIncome} sign="+" />
+        <Row label="Fixed loan outflows" value={fixedDebt} dim sign="−" />
+        <Row label="Typical spending" value={discretionary} dim sign="−" />
+        {hypothetical > 0 && <Row label="Your added cost" value={hypothetical} dim sign="−" />}
+      </div>
+      <div style={{ fontSize:9, color:"rgba(255,255,255,.4)", marginTop:8, lineHeight:1.4 }}>
+        From projected salary, auto-streamed loan EMIs, and your rolling 3-month spend velocity.
+      </div>
+    </div>
+  );
 }
 
 // ─── ZYNCBOT CHAT AI ─────────────────────────────────────────────────────────
@@ -561,7 +607,7 @@ function _chatBudgetHealth(data, cats, yr, mo, lims) {
 }
 
 // ─── CHATTAB COMPONENT ──────────────────────────────────────────────────────
-export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims, onSetLim, onSetYr, onSetMo, messages, onSetMessages, onClose, port, onSetPort, cadInr, onAddCat, onDeleteCat, onSetTheme }) {
+export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, cfg, user, lims, onSetLim, onSetYr, onSetMo, messages, onSetMessages, onClose, port, onSetPort, cadInr, onAddCat, onDeleteCat, onSetTheme, liabilities, onSetLiabilities, bioEnabled, onEnableBio, onDisableBio, triggerSync, isGuest }) {
   const displayName  = cfg?.displayName  || (user || "").split("@")[0] || "friend";
   const spouseName   = cfg?.spouseName   || "";
   const [input, setInput] = useState("");
@@ -621,6 +667,9 @@ export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, c
       "Show my loans", "Mortgage payoff date", "How much do I owe?",
       "Prepayment savings", "How do I change currency?", "Export to CSV",
       "Change accent color", "How to enable Face ID?",
+      "Sync my data now", "Switch to dark mode", "Enable Face ID",
+      "Next month's projections", "Room next month if I add $400",
+      "Change mortgage rate to 5.5%", "Set car loan to biweekly",
     ];
     shuffledChips.current = _shuffleSeeded(chipPool, seed);
   }
@@ -968,6 +1017,154 @@ export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, c
       if (!onSetTheme) return { text: `Theme changes aren't wired yet — tap **Hub → Theme** to cycle through Auto / Light / Dark.` };
     }
 
+    // ── Face ID / biometric toggle: "enable face id", "turn off biometric unlock", "activate faceid"
+    if (/\b(face\s?id|faceid|biometric|biometrics|touch\s?id|touchid|fingerprint)\b/.test(lower)) {
+      const wantOff = /\b(disable|turn off|deactivate|remove|stop|off)\b/.test(lower);
+      const wantOn  = /\b(enable|turn on|activate|set up|setup|add|on|use)\b/.test(lower);
+      if (wantOff) {
+        if (!bioEnabled) return { text: `Face ID quick-unlock is already off. 🔓` };
+        return {
+          text: `🔓 Turning off Face ID quick-unlock…`,
+          async: async () => { await (onDisableBio?.()); return "Face ID quick-unlock is now off."; },
+        };
+      }
+      if (wantOn || /\b(face\s?id|faceid|biometric|touch\s?id)\b/.test(lower)) {
+        if (bioEnabled) return { text: `Face ID quick-unlock is already enabled. 🛡️` };
+        return {
+          text: `🛡️ Opening Face ID enrollment…`,
+          async: async () => { await (onEnableBio?.()); return "Face ID step complete — if you approved it, quick-unlock is now on."; },
+        };
+      }
+    }
+
+    // ── Drive sync: "sync my data right now", "trigger google drive backup", "refresh from cloud"
+    // Imperative only — excludes "where are tax backups sent?" style questions (no how/where/what).
+    const _syncImperative =
+      (/\b(sync|push|upload|flush)\b/.test(lower) && /\b(now|data|drive|cloud|google|right now|today|please|my)\b/.test(lower)) ||
+      (/\b(backup|back up)\b/.test(lower) && /\b(now|trigger|run|drive|cloud|google|right now|do a|please)\b/.test(lower)) ||
+      /^(sync|sync now|backup now|back up now)$/.test(trimmedLower);
+    if (_syncImperative && !/\b(how|where|what|why|tax|runway)\b/.test(lower)) {
+      if (isGuest) return { text: `You're in offline/guest mode 🔒 — there's no Google Drive linked, so everything is saved locally on this device. Sign in with Google from the login screen to enable cloud sync.` };
+      if (!triggerSync) return { text: `Sync isn't available right now.` };
+      return {
+        text: `☁️ Flushing your latest changes to Google Drive…`,
+        async: async () => {
+          const r = await triggerSync();
+          return r?.ok ? `✅ ${r.message}` : `⚠️ ${r?.message || "Sync didn't complete."}`;
+        },
+      };
+    }
+
+    // ── Liability rate / frequency modification ────────────────────────────────
+    // "change mortgage interest rate to 5.45%", "set car loan to biweekly",
+    // "update home loan rate to 6.2% starting period 12"
+    if ((liabilities && liabilities.length > 0) &&
+        /\b(mortgage|loan|liabilit|emi|debt|car loan|home loan)\b/.test(lower) &&
+        /\b(rate|interest|biweekly|bi-weekly|weekly|monthly|frequency|change|update|set|switch)\b/.test(lower)) {
+      // Locate the target loan by a name keyword, else fall back to the only/first loan.
+      const named = liabilities.find(l => l.name && lower.includes(l.name.toLowerCase().split(" ")[0]));
+      const byClass = liabilities.find(l =>
+        (/\bmortgage|home\b/.test(lower) && /mortgage/.test(l.loanClass || "")) ||
+        (/\bcar\b/.test(lower) && /car/.test(l.loanClass || "")));
+      const loan = named || byClass || (liabilities.length === 1 ? liabilities[0] : null);
+
+      // Frequency change
+      const freqWant = /\bbi-?weekly\b/.test(lower) ? "biweekly" : /\bweekly\b/.test(lower) ? "weekly" : /\bmonthly\b/.test(lower) ? "monthly" : null;
+      // Rate change: capture a percentage like 5.45 or 6.2%
+      const rateMatch = lower.match(/(\d{1,2}(?:\.\d{1,3})?)\s*%/);
+      const periodMatch = lower.match(/\b(?:period|month)\s*(\d{1,3})\b/) || lower.match(/\bstarting\s+(?:at\s+)?(?:period\s+)?(\d{1,3})\b/);
+
+      if (!loan) {
+        const names = liabilities.map(l => l.name || "loan").join(", ");
+        return { text: `Which loan do you mean — ${names}? Try "change **${liabilities[0].name || "mortgage"}** rate to 5.5%".` };
+      }
+      if (!freqWant && !rateMatch) {
+        return { text: `Tell me the new value — e.g. "change **${loan.name}** rate to **5.45%**" or "set **${loan.name}** to **biweekly**".` };
+      }
+
+      // Apply the mutation immutably and re-amortize for the confirmation numbers.
+      const applyAndReport = () => {
+        let updated = { ...loan };
+        let changeDesc = "";
+        if (rateMatch) {
+          const newRatePct = parseFloat(rateMatch[1]);
+          const fromPeriod = periodMatch ? Math.max(0, parseInt(periodMatch[1], 10) - 1) : 0;
+          const baseHist = (loan.history && loan.history.length)
+            ? loan.history
+            : (loan.annualInterestRate ? [{ effectiveFromPeriod: 0, annualInterestRate: parseFloat(loan.annualInterestRate) / 100 }] : []);
+          const nextHist = [...baseHist.filter(h => h.effectiveFromPeriod !== fromPeriod), { effectiveFromPeriod: fromPeriod, annualInterestRate: newRatePct / 100 }]
+            .sort((a, b) => a.effectiveFromPeriod - b.effectiveFromPeriod);
+          updated = { ...updated, history: nextHist, ...(fromPeriod === 0 ? { annualInterestRate: String(newRatePct) } : {}) };
+          changeDesc = `rate → **${newRatePct}%**${fromPeriod > 0 ? ` from period ${fromPeriod + 1}` : ""}`;
+        }
+        if (freqWant) {
+          updated = { ...updated, paymentFrequency: freqWant };
+          changeDesc = changeDesc ? `${changeDesc} · payments → **${freqWant}**` : `payments → **${freqWant}**`;
+        }
+        onSetLiabilities((liabilities || []).map(l => l.id === loan.id ? updated : l));
+        const st = currentStatus(_liabToEngine(updated));
+        const left = periodsToLabel(Math.max(0, st.payoffPeriod - st.elapsedPeriods), st.periodsPerYear);
+        return `🏦 Updated **${loan.name || "loan"}** — ${changeDesc}.\n\nRe-amortized: balance **${fC(st.balanceNow)}**, payment **${fC(st.monthlyPayment)}**/${(updated.paymentFrequency || "monthly").slice(0,2)}, payoff in **${left}**, projected interest **${fC(st.totalInterest)}**.`;
+      };
+      return { text: applyAndReport() };
+    }
+
+    // ── Predictive next-month headroom audit ────────────────────────────────────
+    // "analyze next month's projections", "how much room next month if I add $400",
+    // "check affordable headroom for next month"
+    if (/\b(next month|forecast|projection|projections|headroom|forward|predict|upcoming month)\b/.test(lower) ||
+        (/\bafford|room\b/.test(lower) && /\bnext\b/.test(lower))) {
+      // Next calendar month relative to the app's "today".
+      let pMo = nowMo + 1, pYr = nowYr;
+      if (pMo > 11) { pMo = 0; pYr += 1; }
+
+      // 1) Projected income — prefer the plan for next month, else this month's actual, else
+      //    a rolling 3-month average of earnings (validated base salaries dominate this).
+      const planNext = (typeof plan !== "undefined" && plan?.[pYr]?.[pMo]?.earn) ? Object.values(plan[pYr][pMo].earn).reduce((s, v) => s + (parseFloat(v) || 0), 0) : 0;
+      const earnThis = secSum(data, nowYr, nowMo, "earn");
+      let earnRoll = 0, earnN = 0;
+      for (let i = 0; i < 3; i++) { let m = nowMo - i, y = nowYr; if (m < 0) { m += 12; y--; } const e = secSum(data, y, m, "earn"); if (e > 0) { earnRoll += e; earnN++; } }
+      earnRoll = earnN ? earnRoll / earnN : 0;
+      const projIncome = planNext || earnThis || earnRoll;
+
+      // 2) Fixed outlays — recurring liability EMIs for next month (auto-streamed from the engine).
+      const liabMap = liabilities && liabilities.length ? liabilityExpensesForMonth(liabilities, pYr, pMo) : {};
+      const fixedDebt = Object.values(liabMap).reduce((s, v) => s + (parseFloat(v) || 0), 0);
+
+      // 3) Discretionary spend velocity — rolling 3-month average of NON-liability expenses.
+      let expRoll = 0, expN = 0;
+      for (let i = 0; i < 3; i++) {
+        let m = nowMo - i, y = nowYr; if (m < 0) { m += 12; y--; }
+        const md2 = getMD(data, y, m)?.exp || {};
+        const total = Object.entries(md2).reduce((s, [k, v]) => s + (k.startsWith("liab_") ? 0 : (parseFloat(v) || 0)), 0);
+        if (total > 0) { expRoll += total; expN++; }
+      }
+      const discretionary = expN ? expRoll / expN : 0;
+
+      // 4) Optional hypothetical expense the user is testing ("...if I add a $400 expense").
+      const addMatch = lower.match(/(?:add|adding|with|extra|plus|spend)\D{0,12}?[$₹]?\s*(\d[\d,]*(?:\.\d+)?)/);
+      const hypothetical = addMatch ? parseFloat(addMatch[1].replace(/,/g, "")) : 0;
+
+      const projExpense = fixedDebt + discretionary + hypothetical;
+      const headroom = projIncome - projExpense;
+      const daysNext = new Date(pYr, pMo + 1, 0).getDate();
+      const perDay = headroom > 0 ? headroom / daysNext : 0;
+
+      const card = {
+        kind: "headroom",
+        monthLabel: `${MONTHS_FULL[pMo]} ${pYr}`,
+        projIncome, fixedDebt, discretionary, hypothetical, projExpense, headroom, perDay, daysNext,
+      };
+      const verdict = headroom >= 0
+        ? `You're projected to have **${fC(headroom)}** of headroom next month (~${fC(perDay)}/day).`
+        : `Heads up — next month projects a **${fC(Math.abs(headroom))}** shortfall. Trim discretionary spend or defer the new cost.`;
+      const hypoLine = hypothetical ? ` after the extra ${fC(hypothetical)} you mentioned,` : "";
+      return {
+        text: `🔮 **${MONTHS_FULL[pMo]} ${pYr} projection**${hypoLine ? `${hypoLine}` : ""}\n\n${verdict}`,
+        card,
+      };
+    }
+
     // ── Net worth — sum portfolio MV + invested totals minus current credit-card / loan balances
     if (/\b(net worth|networth|total wealth|total assets?|how (rich|wealthy)|how much (i|we) (have|own)|all my money|total money|my wealth|our wealth|asset.*liability|liability.*asset)\b/.test(lower) ||
         /^(net worth|networth|wealth|assets)$/.test(trimmedLower)) {
@@ -1095,6 +1292,39 @@ export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, c
       const secLabel = isSec === "earn" ? "income" : isSec === "inv" ? "investments" : "expenses";
       const example  = isSec === "earn" ? `"${salName} 5000"` : isSec === "inv" ? `"${invName} 500"` : `"${expName} 2300"`;
       return { text: `📝 **How to log ${secLabel}:**\n\n• **Quick:** Just type the name + amount — ${example}\n• **Specific month:** "add ${expName} 2300 in March"\n• **Multi-month:** "add ${expName} 2300 jan to april"\n• **With action verb:** "add rent 2300" or "set rent 2300"\n• **Via tab:** Tap **${isSec === "earn" ? "Earn" : isSec === "inv" ? "Invest" : "Spend"}** tab → tap any category row\n\nTip: I understand typos, so "${expName.split(" ")[0].slice(0,-1)}t ${Math.round(Math.random()*1000+500)}" still works! 😊` };
+    }
+
+    // ── Conceptual FAQ — accurate answers to the common "how does X work?" questions,
+    // grounded in how the app actually behaves. Checked before the generic app overview.
+    if (!/\d/.test(lower) || /\b(stale|grace|how long|how often)\b/.test(lower)) {
+      // FX staleness
+      if (/\b(stale|fx|exchange rate|cad\/?inr|currency rate)\b/.test(lower) && /\b(stale|how long|when|refresh|update|cache|old)\b/.test(lower)) {
+        return { text: `💱 **About the FX rate**\n\nThe CAD/INR rate is cached in app state and tagged **⚠ stale** once it wasn't fetched today (i.e. the stored date ≠ today). It refreshes when you open Settings and tap the FX chip, and on the scheduled live-price fetch windows. It uses interbank mid-market rates — it doesn't model bank conversion spreads, so treat it as indicative.` };
+      }
+      // Dopamine buffer / impulse
+      if (/\b(dopamine|impulse|24[- ]?hour|wishlist|cooling)\b/.test(lower)) {
+        return { text: `🧠 **24-Hour Dopamine Buffer** (Flow tab)\n\nDrop a tempting purchase in and it's held for 24h instead of logged. While it's in the buffer it is **not** subtracted from your "Left to spend" — it only becomes a real expense if you confirm it after the countdown. The opportunity-cost note (e.g. "= X days of mortgage interest") is derived from your logged loan interest, to make the trade-off concrete.` };
+      }
+      // Family sync / collision
+      if (/\b(collision|conflict|same time|both.*add|simultaneous|merge|two devices|partner.*add|overwrite)\b/.test(lower)) {
+        return { text: `👨‍👩‍👧 **Family sync & collisions**\n\nEach device edits locally first. The shared \`ZyncFin-Family.json\` on Drive uses an **editor lock** — only the lock-holder pushes, and changes are **merged** (not blindly overwritten) when they reconnect. If you both edit fully offline, the merge reconciles per-category on next sync rather than dropping one side's data.` };
+      }
+      // Encryption
+      if (/\b(encrypt|encryption|aes|secure|enclave|passphrase|key)\b/.test(lower)) {
+        return { text: `🔐 **Encryption**\n\nThe family Drive file is encrypted client-side with **AES-GCM**, with the key derived from the passphrase you share with your spouse out-of-band. Plain text never leaves your device unencrypted, and the session/credentials live in the iOS secure storage (Preferences/Keychain), not in localStorage.` };
+      }
+      // Face ID grace window
+      if (/\b(face\s?id|biometric|grace|unlock)\b/.test(lower) && /\b(how long|grace|window|again|re-?check|expire|12)\b/.test(lower)) {
+        return { text: `🛡️ **Face ID grace window**\n\nAfter you unlock, ZyncFin won't re-challenge for biometrics for **12 hours** of activity — so a quick reopen or refresh doesn't nag you, while a real idle gap still re-locks. You can toggle Face ID from the Hub, or just tell me "enable Face ID".` };
+      }
+      // Offline / guest data sovereignty
+      if (/\b(offline|guest|local|leave my (phone|device)|data sovereignty|localstorage|private)\b/.test(lower) && /\b(leave|local|stay|stored|store|safe|private|where|data)\b/.test(lower)) {
+        return { text: `🔒 **Offline / guest mode**\n\nIn Run-Offline (guest) mode your data is stored only in on-device \`localStorage\` — nothing is sent to Google Drive. If you later sign in with Google, your local data **merges** into the cloud file rather than being wiped. All parsing and forecasting here runs fully on-device.` };
+      }
+      // Tax export
+      if (/\b(tax)\b/.test(lower) && /\b(export|exporter|runway|bundle|cra|deduct|deductible|filing|csv)\b/.test(lower)) {
+        return { text: `📑 **Tax export**\n\nUse **Hub → Backup → Export CSV** to generate a spreadsheet of your ledger for any month / year / custom range — that's the data you'd hand to an accountant or filing tool. Category-level deductible tagging (e.g. Day Care for CRA) is on the roadmap; for now, export the CSV and filter the relevant rows. Guest users can export locally without Drive.` };
+      }
     }
 
     // ── App explanation / guidance
@@ -2223,12 +2453,30 @@ export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, c
       return;
     }
     const result = processAndSend(text.trim());
+    const baseTs = Date.now();
+    // The AI message carries an optional `card` payload (predictive headroom, etc.) which the
+    // renderer turns into a rich glass bubble; `text` is the spoken summary fallback.
     onSetMessages(prev => [
       ...(prev || []),
-      { role: "user", text: text.trim(), ts: Date.now() },
-      { role: "ai",   text: result.text,  ts: Date.now() + 1 },
+      { role: "user", text: text.trim(), ts: baseTs },
+      { role: "ai",   text: result.text, card: result.card, ts: baseTs + 1 },
     ]);
     if (result.action) result.action();
+
+    // Agentic async commands (sync / Face ID) resolve after a round-trip; append the outcome
+    // as a follow-up bot message once the promise settles.
+    if (result.async) {
+      const pendingTs = baseTs + 2;
+      onSetMessages(prev => [...(prev || []), { role: "ai", text: "⏳ Working on it…", ts: pendingTs, transient: true }]);
+      Promise.resolve()
+        .then(() => result.async())
+        .then((followText) => {
+          onSetMessages(prev => (prev || []).map(m => m.ts === pendingTs ? { ...m, text: followText || "Done ✓", transient: false } : m));
+        })
+        .catch(() => {
+          onSetMessages(prev => (prev || []).map(m => m.ts === pendingTs ? { ...m, text: "Hmm, that didn't go through. Please try again.", transient: false } : m));
+        });
+    }
   }
 
   const contextChips =
@@ -2285,16 +2533,19 @@ export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, c
                 <ZyncBotIcon size={16} />
               </div>
             )}
-            <div style={{
-              maxWidth:"78%", padding:"9px 13px",
-              borderRadius: m.role==="user" ? "16px 16px 3px 16px" : "3px 16px 16px 16px",
-              background:   m.role==="user" ? "var(--aa-bubble)" : "var(--aa-card)",
-              color:        m.role==="user" ? "var(--aa-bubble-tx)" : "var(--aa-text)",
-              fontSize:13, lineHeight:1.65, whiteSpace:"pre-wrap",
-              border: m.role==="ai" ? "1px solid var(--aa-border)" : "none",
-              wordBreak:"break-word",
-            }}>
-              {renderText(m.text)}
+            <div style={{ maxWidth:"82%", display:"flex", flexDirection:"column", gap:8, alignItems: m.role==="user" ? "flex-end" : "flex-start" }}>
+              <div style={{
+                padding:"9px 13px",
+                borderRadius: m.role==="user" ? "16px 16px 3px 16px" : "3px 16px 16px 16px",
+                background:   m.role==="user" ? "var(--aa-bubble)" : "var(--aa-card)",
+                color:        m.role==="user" ? "var(--aa-bubble-tx)" : "var(--aa-text)",
+                fontSize:13, lineHeight:1.65, whiteSpace:"pre-wrap",
+                border: m.role==="ai" ? "1px solid var(--aa-border)" : "none",
+                wordBreak:"break-word", opacity: m.transient ? .7 : 1,
+              }}>
+                {renderText(m.text)}
+              </div>
+              {m.card && m.card.kind === "headroom" && <HeadroomCard card={m.card} fC={fC} />}
             </div>
           </div>
         ))}

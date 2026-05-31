@@ -41,7 +41,7 @@ const PK_USER   = (email, ws) => `aaFamPort6_${email}${wsSuffix(ws)}`;
 const LIMK_USER = (email, ws) => `aaFamLims6_${email}${wsSuffix(ws)}`;
 const CK_USER   = (email, ws) => `aaFamCfg6_${email}${wsSuffix(ws)}`;
 const PLANK_USER = (email, ws) => `aaFamPlan6_${email}${wsSuffix(ws)}`;
-const APP_VERSION = "2026.05.31.0227";
+const APP_VERSION = "2026.05.31.0302";
 
 // ─── AURORA design tokens (ZyncFin 2.0) ───────────────────────────────────────
 // Per-section accents drive the gradient hero color. CSS vars are injected at
@@ -3172,6 +3172,36 @@ export default function App() {
     return () => clearTimeout(t);
   }, [data, cats, port, lims, cfg, plan, user, googleToken, screen, workspace, familyRemote]);
 
+  // On-demand Drive flush — invoked by the ZyncBot "sync now" agentic command. Mirrors the
+  // auto-upload effect but runs immediately and returns a status string for the bot to report.
+  // Guest / not-signed-in → returns a friendly message instead of throwing.
+  async function triggerSync() {
+    if (user === GUEST_EMAIL || !googleToken) {
+      return { ok: false, reason: "offline", message: "You're in offline/guest mode — there's no Google Drive linked. Your data is saved locally on this device." };
+    }
+    const isFamily = workspace.kind === "family";
+    const holdsLock = isFamily && isLockHeldBy(familyRemote, user);
+    if (isFamily && !holdsLock) {
+      return { ok: false, reason: "viewer", message: "You're a viewer in this family workspace, so you can't push changes — only the active editor can sync." };
+    }
+    try {
+      if (isFamily) {
+        const snap = gatherSnapshot(user, workspace);
+        const pass = getSavedPassphrase(workspace.fileId);
+        const merged = await pushFamilyFile(googleToken, workspace.fileId, snap, { email: user, passphrase: pass });
+        setFamilyRemote(merged);
+      } else {
+        const snap = gatherSnapshot(user);
+        await uploadSnapshot(googleToken, snap);
+        ls.set(`aaFamLastSync_${user}`, snap.lastModifiedAt);
+      }
+      return { ok: true, message: "Synced to Google Drive ✓" };
+    } catch (e) {
+      const msg = e?.code === "LOCK_HELD" ? `Editor changed — ${e.heldBy} is now editing.` : "Sync failed — check your connection and try again.";
+      return { ok: false, reason: "error", message: msg };
+    }
+  }
+
   // iOS keyboard config: hide the "Done" accessory toolbar that takes a row above the keyboard,
   // and make the WebView resize when the keyboard opens so input stays visible.
   useEffect(() => {
@@ -4328,6 +4358,11 @@ export default function App() {
                 port={port} onSetPort={handleSetPort} cadInr={cadInr}
                 onAddCat={handleAddCat} onDeleteCat={handleDeleteCat}
                 onSetTheme={t => { setTheme(t); ls.set(THEME_K, t); showToast(`Theme: ${t === "system" ? "Auto" : t === "dark" ? "Dark" : "Light"}`); }}
+                liabilities={liabilities} onSetLiabilities={saveLiabilities}
+                bioEnabled={bioEmail === user}
+                onEnableBio={enableBioUnlock} onDisableBio={disableBioUnlock}
+                triggerSync={triggerSync}
+                isGuest={user === GUEST_EMAIL}
               />
             </Suspense>
           </div>

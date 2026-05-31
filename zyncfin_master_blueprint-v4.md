@@ -420,6 +420,49 @@ VITE_GOOGLE_WEB_CLIENT_ID=000000-yyyyyy.apps.googleusercontent.com
 
 ---
 
+## Changelog — v2026.05.31.0302 (ZyncBot Agentic Upgrade)
+
+Extended the in-place chat pipeline in `src/chat/ChatTab.jsx` (no separate responseEngine.js / Tailwind — those don't exist in this codebase). New props wired from `App.jsx`: `liabilities`, `onSetLiabilities`, `bioEnabled`, `onEnableBio`, `onDisableBio`, `triggerSync`, `isGuest`.
+
+### Async action contract
+- `handleSendText` now supports `{ async }` (posts a transient "⏳ Working on it…" bubble, replaced by the resolved outcome) and `{ card }` (rich inline glass bubble) on a handler's result, alongside the existing `{ text, action }`.
+
+### Agentic commands
+- **Sync** — "sync my data now / trigger drive backup" → new `triggerSync()` in App.jsx (mirrors the auto-upload effect; handles guest/viewer/error states) with a working spinner bubble + confirmation. Imperative-only regex (excludes "where are tax backups sent?").
+- **Face ID** — "enable/disable Face ID / biometric" → runs native `enableBioUnlock`/`disableBioUnlock`; reports back; no-ops gracefully if already in the requested state.
+- **Liability rate/frequency edit** — "change mortgage rate to 5.45%", "set car loan to biweekly", "…starting period 12" → locates the loan (by name keyword / class / sole loan), mutates `history`/`paymentFrequency` immutably, re-amortizes via `currentStatus`, and reports new balance/payment/payoff/interest. Persists through `onSetLiabilities`.
+- **Predictive headroom** — "next month's projections", "room next month if I add $400" → aggregates projected income (plan → this-month → rolling-3mo), fixed loan EMIs (`liabilityExpensesForMonth`), rolling discretionary spend velocity, and an optional hypothetical cost; renders a `HeadroomCard` glass bubble (dark translucent, 16px radius, no white border, blur 24px) with the breakdown + per-day figure.
+
+### Broadened Q&A
+- New conceptual FAQ handler answers the recurring test-doc questions accurately: FX staleness, 24-Hour Dopamine Buffer, family sync/collision (editor-lock + merge), AES-GCM encryption, Face ID 12-hour grace, offline/guest data sovereignty, and tax/CSV export. New suggestion chips for all the agentic commands.
+
+### Data sovereignty
+- All parsing/forecasting remains fully on-device; no plain text leaves the app.
+
+---
+
+## Changelog — v2026.05.31.0227 (Native Feel & Motion Sprint)
+
+### Self-hosted Inter font
+- Added `@fontsource/inter` (weights 400–900) imported in `main.jsx`; removed the Google Fonts CDN `<link>` from `index.html`. The UI now renders in the correct font offline and inside the native shell with no flash-of-fallback. (~2.9 MB dist; only the latin subset loads at runtime via `unicode-range`.)
+
+### Haptic feedback (`@capacitor/haptics`)
+- New `src/utils/haptics.js` — fire-and-forget wrapper (no-ops on web/failure): `tapLight`, `tapMedium`, `selection`, `success`, `warning`, `error`.
+- Wired: keypad keys (CalcKeypad + BudgetTab & SaveTab inline numpads) → light tap; Save / Done / prepayment → `success`; bottom-nav tab change → selection tick; ZyncBot fab → medium tap; `Toggle` (INR mirror, Face ID, …) → selection tick; category/investment rows → light tap.
+
+### Motion & transitions
+- Added GPU-friendly keyframes + helper classes to `index.css` (`zf-fade`, `zf-rise`, `zf-sheet`, `zf-pop`, `zf-toast`, `zf-backdrop`, `zf-press`), all gated behind `prefers-reduced-motion`.
+- Tab content cross-fades on switch (`key={tab}` + `zf-fade`).
+- All bottom sheets slide up (`zf-sheet`) with fading backdrops (`zf-backdrop`): CategoryEditSheet, InvestmentEditSheet, AddCatModal, AccentBottomSheet.
+- Toast fades/slides in (`zf-toast`, keyed on message).
+
+### UI refinements
+- Bottom nav: active tab now has a top indicator pill + a subtle icon lift/scale and color transition.
+- Tappable rows use `.zf-press` for an `:active` scale/brightness press state (paired with the light haptic).
+- Toast shadow deepened for better separation.
+
+---
+
 ## Changelog — v2026.05.31.0015 (Bug-fix & Polish Sprint)
 
 ### Native file export (Share + Filesystem)
