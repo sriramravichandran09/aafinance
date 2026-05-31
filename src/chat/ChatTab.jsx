@@ -1,5 +1,19 @@
 import { useState, useEffect, useRef } from "react";
 import { MONTHS, MONTHS_FULL, NOW, ls, fC, fS, getMD, secSum, rrspYearRange, rrspContributed, getEffectiveLim, Card, _getSmartReminders, resolveN, ZyncBotIcon } from "../App.jsx";
+import { currentStatus, periodsToLabel, periodsPerYear } from "../utils/debtEngine.js";
+
+// Normalise a stored liability record into the shape the amortization engine expects.
+function _liabToEngine(l) {
+  const rate = parseFloat(l.annualInterestRate) || 0;
+  return {
+    initialPrincipal: parseFloat(l.initialPrincipal) || 0,
+    amortizationYears: parseFloat(l.amortizationYears) || 0,
+    paymentFrequency: l.paymentFrequency || "monthly",
+    startDate: l.startDate || null,
+    history: l.history?.length ? l.history : [{ effectiveFromPeriod: 0, annualInterestRate: rate / 100 }],
+    extraPayments: l.extraPayments || [],
+  };
+}
 
 // ─── ZYNCBOT CHAT AI ─────────────────────────────────────────────────────────
 const CHAT_GREETINGS = [
@@ -604,6 +618,9 @@ export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, c
       "Rolling 3-month average", "Total debt", "Debt to income ratio",
       "Compare last 2 months", "Monthly average expenses",
       "What should I log?", "Reminders", "Compare March vs April",
+      "Show my loans", "Mortgage payoff date", "How much do I owe?",
+      "Prepayment savings", "How do I change currency?", "Export to CSV",
+      "Change accent color", "How to enable Face ID?",
     ];
     shuffledChips.current = _shuffleSeeded(chipPool, seed);
   }
@@ -1083,6 +1100,41 @@ export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, c
       const acctList = isCA ? "RRSP, TFSA, FHSA" : isIN ? "PPF, LIC, NPS, EPF" : isUS ? "401k, IRA, HSA" : isUK ? "ISA, SIPP" : invCats.slice(0,3).map(c=>c.n).join(", ") || "investment accounts";
       const retirementLine = isIN ? "Plan for retirement with PPF/NPS milestones" : isCA ? "Plan for retirement with RRSP/TFSA tracking" : isUS ? "Plan for retirement with 401k/IRA tracking" : "Plan for retirement with investment milestones";
       return { text: `**ZyncFin** is your family finance tracker 📊\n\n**What it does:**\n• Track monthly **income, expenses & investments** for you and your spouse\n• Monitor accounts like ${acctList}\n• Track your **stock portfolio** with live prices\n• Set **spending limits** and see alerts\n• Yearly and monthly trend analysis\n\n**Benefits:**\n• Know exactly where your money goes\n• ${retirementLine}\n• Both spouses' finances in one place\n\n**How to use:**\n• Tap **Earn / Spend / Invest** tabs to log entries\n• Or just tell me — "${expName} 2300" or "${salName} 5000"\n• **Portfolio tab** — add stocks with live values\n• **Yearly tab** — 12-month overview\n\nAsk me anything! 😊` };
+    }
+
+    // ── Liability / loan queries — reads the per-user liability store directly.
+    // Only intercept when the user actually has tracked loans, OR the phrasing is clearly
+    // about the amortization tracker (so the expense-based "total debt" estimate below
+    // still answers when nothing is tracked yet).
+    const _liabsForQuery = ls.get(`aaFamLiab_${user}`) || [];
+    const _liabTrackerPhrase = /\b(mortgage|liabilit|amortization|amortisation|prepay|prepayment|payoff|pay off|emi)\b/.test(lower);
+    if ((/\b(loan|loans|mortgage|liabilit|debt|emi|car loan|payoff|pay off|amortization|amortisation|prepay|prepayment|balance owed|outstanding)\b/.test(lower)) &&
+        (_liabsForQuery.length > 0 || _liabTrackerPhrase)) {
+      const liabs = _liabsForQuery;
+      if (!liabs.length) {
+        return { text: `You don't have any loans tracked yet. 🏦\n\nAdd one in the **Flow tab → Liabilities → ＋ Add loan** — mortgage, car loan, or a personal line. I'll then track the amortization, payoff date, and any prepayment savings.` };
+      }
+      // Optionally target a specific loan by name keyword.
+      const named = liabs.find(l => l.name && lower.includes(l.name.toLowerCase().split(" ")[0]));
+      const targets = named ? [named] : liabs;
+      let totalBal = 0, totalInt = 0;
+      let lines = "";
+      for (const l of targets) {
+        const st = currentStatus(_liabToEngine(l));
+        totalBal += st.balanceNow; totalInt += st.totalInterest;
+        const left = periodsToLabel(Math.max(0, st.payoffPeriod - st.elapsedPeriods), st.periodsPerYear);
+        lines += `\n• **${l.name || "Loan"}** — balance ${fC(st.balanceNow)}, ${fC(st.monthlyPayment)}/${(l.paymentFrequency||"monthly").slice(0,2)}, payoff in ${left}`;
+      }
+      const header = named
+        ? `🏦 **${named.name}**`
+        : `🏦 **Your liabilities** (${liabs.length})\n\nTotal outstanding: **${fC(totalBal)}** · projected interest **${fC(totalInt)}**`;
+      return { text: `${header}${lines}\n\n_Tip: in the Flow tab, enter more than the scheduled payment on a loan to log a prepayment and see interest saved._` };
+    }
+
+    // ── Hub / settings how-to guidance
+    if (/\b(hub|settings?|preference|configure|setup|set up)\b/.test(lower) &&
+        /\b(change|how|where|set|update|edit|enable|turn|switch|customize|customise|export|backup|currency|theme|accent|face id|biometric|colou?r)\b/.test(lower)) {
+      return { text: `⚙️ **Hub (settings) quick guide**\n\nTap the **Hub** tab, then:\n• **Personal Info** — your name, spouse name, date of birth\n• **Currency** — base currency + the conversion-mirror currency (e.g. CAD → INR/USD) and live FX\n• **Accent Colors** — pick a highlight colour per section (Pulse / Flow / Vault / Hub)\n• **Theme** — Light / Dark / Auto\n• **Face ID** — toggle biometric quick-unlock\n• **Backup** — export a JSON snapshot, or a **CSV** for any month / year / custom range, and restore\n• **Family Sharing** — share an encrypted workspace with your spouse\n\nSwipe right (or tap ‹) to go back to the Hub. The app version shows at the bottom of the Hub.` };
     }
 
     // ── Spouse / personal info queries
@@ -1859,10 +1911,28 @@ export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, c
         );
 
         if (explicitSpouse && !explicitSelf) {
-          // User named the spouse — must route to a spouse-owned cat
+          // User named the spouse — must route to a spouse-owned cat.
           const spouseHit = topMatches.find(_isSpouseCat);
           if (spouseHit) {
             catMatch = spouseHit;
+          } else if (topMatches.length > 0 && entry.amount > 0 && !entry.isDelete) {
+            // No spouse-owned variant yet — auto-create one (owned by the spouse) and
+            // write the amount to it in a single confirmed action, instead of erroring out.
+            const base = topMatches[0];
+            const sec = base.sec;
+            const secLabel = { earn:"Income", exp:"Expenses", inv:"Investments" }[sec];
+            const spFirst = spouseName.split(" ")[0];
+            const newName = `${spFirst} ${base.n}`;
+            const newKey  = `${spouseEx}_${base.n.toLowerCase().replace(/[^a-z0-9]/g, "_").slice(0, 14)}_${Date.now().toString(36).slice(-4)}`;
+            const newCat  = { k: newKey, n: newName, i: base.i || "plus", lim: null, o: "spouse", sec };
+            const pLabel  = MONTHS_FULL[tMo] + " " + tYr;
+            return {
+              text: `✅ Created **${newName}** under **${secLabel}** (owned by ${spouseName}) and logged **${fC(entry.amount)}** for ${pLabel}.`,
+              action: () => {
+                onAddCat && onAddCat(sec, newCat);
+                _commitWrite(tYr, tMo, sec, newKey, String(entry.amount), newName);
+              },
+            };
           } else if (topMatches.length > 0) {
             const sec = topMatches[0].sec;
             const secLabel = { earn:"Earnings", exp:"Expenses", inv:"Investments" }[sec];
@@ -2211,8 +2281,8 @@ export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, c
             <div style={{
               maxWidth:"78%", padding:"9px 13px",
               borderRadius: m.role==="user" ? "16px 16px 3px 16px" : "3px 16px 16px 16px",
-              background:   m.role==="user" ? "var(--aa-acc-earn)" : "var(--aa-card)",
-              color:        m.role==="user" ? "#000" : "var(--aa-text)",
+              background:   m.role==="user" ? "var(--aa-bubble)" : "var(--aa-card)",
+              color:        m.role==="user" ? "var(--aa-bubble-tx)" : "var(--aa-text)",
               fontSize:13, lineHeight:1.65, whiteSpace:"pre-wrap",
               border: m.role==="ai" ? "1px solid var(--aa-border)" : "none",
               wordBreak:"break-word",

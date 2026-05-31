@@ -7,7 +7,9 @@ export default function OverviewTab({
   MONTHS, MONTHS_FULL, secSum, BarChartSVG, onOpenChat, onGoTab,
   showInr, cadInr, onToggleInr, fxDate,
 }) {
-  // INR-mirror helper: returns the converted string only when the mirror toggle is on.
+  const baseCur = cfg?.baseCur || "CAD";
+  const convCur = cfg?.convCur || "INR";
+  // Currency-mirror helper: returns the converted string only when the mirror toggle is on.
   const inr = (n) => (showInr && cadInr && fI ? fI(n, cadInr) : "");
   const md = data?.[yr]?.[mo] || { earn:{}, exp:{}, inv:{} };
   const sum = (obj) => Object.values(obj || {}).reduce((s, v) => s + (parseFloat(v) || 0), 0);
@@ -56,14 +58,15 @@ export default function OverviewTab({
         innerIcon="💎"
         bigNumber={fC(netWorth)}
         smallBottomLabel={`As of ${MONTHS_FULL[mo]} ${yr}`}
-      />
-
-      {/* Net-worth INR mirror */}
-      {inr(netWorth) && (
-        <div style={{ textAlign:"center", marginTop:-6, fontSize:13, fontFamily:"monospace", color:"var(--tx-mut)", fontWeight:700 }}>
-          ≈ {inr(netWorth)}
-        </div>
-      )}
+      >
+        {/* Net-worth currency mirror — rendered inside the hero (below the gauge) so it
+            sits within the gradient flow and isn't clipped by the rounded bottom edge. */}
+        {inr(netWorth) && (
+          <div style={{ textAlign:"center", marginTop:10, fontSize:13, fontFamily:"monospace", fontWeight:700, opacity:.85 }}>
+            ≈ {inr(netWorth)}
+          </div>
+        )}
+      </Hero>
 
       {/* Quick stats grid */}
       <div style={{ padding:"16px 16px 0", display:"grid", gridTemplateColumns:"1fr 1fr", gap:12 }}>
@@ -125,10 +128,10 @@ export default function OverviewTab({
       {onToggleInr && (
         <div style={{ margin:"0 16px 12px", display:"flex", alignItems:"center", justifyContent:"space-between", padding:"10px 14px", background:"var(--bg-1)", borderRadius:"var(--r-card)" }}>
           <div>
-            <div style={{ fontSize:12, fontWeight:700, color:"var(--tx)" }}>INR mirror</div>
+            <div style={{ fontSize:12, fontWeight:700, color:"var(--tx)" }}>{convCur} mirror</div>
             {cadInr ? (
               <div style={{ fontSize:10, color: fxStale ? "#e8a530" : "var(--tx-mut)", fontWeight:600, marginTop:2 }}>
-                {fxStale ? "⚠ stale · " : ""}1 CAD = {cadInr.toFixed(2)} INR{fxDate && !fxStale ? " · live" : ""}
+                {fxStale ? "⚠ stale · " : ""}1 {baseCur} = {cadInr.toFixed(2)} {convCur}{fxDate && !fxStale ? " · live" : ""}
               </div>
             ) : (
               <div style={{ fontSize:10, color:"var(--tx-mut)", marginTop:2 }}>Rate not loaded — open Hub → Settings</div>

@@ -3,7 +3,26 @@
 // does NOT add it here. The topbar padding change (App.jsx S.topbar) is the source of truth.
 // Vertical padding is compressed vs the original to maximise row space on small phones.
 
+import { useEffect, useState } from "react";
 import GaugeSVG from "./GaugeSVG.jsx";
+
+// Relative luminance (0..1) of a hex/rgb color string. Used to pick black vs white text.
+function luminance(colorStr) {
+  if (!colorStr) return 0;
+  let r, g, b;
+  const hex = colorStr.trim().match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (hex) {
+    let h = hex[1];
+    if (h.length === 3) h = h.split("").map(c => c + c).join("");
+    r = parseInt(h.slice(0, 2), 16); g = parseInt(h.slice(2, 4), 16); b = parseInt(h.slice(4, 6), 16);
+  } else {
+    const m = colorStr.match(/(\d+\.?\d*)/g);
+    if (!m || m.length < 3) return 0;
+    [r, g, b] = m.map(Number);
+  }
+  const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+}
 
 export default function Hero({
   accentVar = "--acc-overview",
@@ -17,13 +36,23 @@ export default function Hero({
   const accent = `var(${accentVar})`;
   const bg = `linear-gradient(180deg, ${accent} 0%, color-mix(in srgb, ${accent} 55%, var(--bg)) 50%, var(--bg) 100%)`;
 
+  // Resolve the accent variable at runtime and pick a legible text color for the top of the
+  // gradient (where the accent is most saturated). Light accents → dark text, and vice-versa.
+  const [txColor, setTxColor] = useState("#fff");
+  useEffect(() => {
+    try {
+      const resolved = getComputedStyle(document.documentElement).getPropertyValue(accentVar).trim();
+      setTxColor(luminance(resolved) > 0.6 ? "#1a1a1a" : "#fff");
+    } catch { setTxColor("#fff"); }
+  }, [accentVar]);
+
   return (
     <div style={{
       position: "relative",
       background: bg,
       padding: "20px 20px 16px",
       borderRadius: "0 0 24px 24px",
-      color: "#fff",
+      color: txColor,
       textAlign: "center",
     }}>
       {smallTopLabel && (
@@ -36,7 +65,7 @@ export default function Hero({
       )}
 
       {gaugePct != null ? (
-        <GaugeSVG pct={gaugePct} size={160} color="#fff" track="rgba(255,255,255,.18)">
+        <GaugeSVG pct={gaugePct} size={160} color={txColor} track={txColor === "#fff" ? "rgba(255,255,255,.18)" : "rgba(0,0,0,.15)"}>
           {innerIcon && <div style={{ fontSize: 24, marginBottom: 4 }}>{innerIcon}</div>}
           {bigNumber && <div style={{ fontSize: 26, fontWeight: 900, letterSpacing: "-.5px" }}>{bigNumber}</div>}
           {smallBottomLabel && (

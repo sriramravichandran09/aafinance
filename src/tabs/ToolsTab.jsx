@@ -162,15 +162,15 @@ function AccentBottomSheet({ accentVars, onSetAccent, onClose }) {
           <div style={{ width:36, height:4, borderRadius:2, background:"rgba(255,255,255,.2)" }} />
         </div>
 
-        {/* Title */}
+        {/* Title — fixed light text because the sheet panel is always dark regardless of theme */}
         <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"8px 0 16px" }}>
           <div>
-            <div style={{ fontSize:18, fontWeight:800, color:"var(--tx)" }}>Accent Colors</div>
-            <div style={{ fontSize:12, color:"var(--tx-mut)", marginTop:2 }}>Personalise each section's highlight colour</div>
+            <div style={{ fontSize:18, fontWeight:800, color:"#fff" }}>Accent Colors</div>
+            <div style={{ fontSize:12, color:"rgba(255,255,255,.55)", marginTop:2 }}>Personalise each section's highlight colour</div>
           </div>
           <button onClick={onClose} style={{
             background:"rgba(255,255,255,.08)", border:"none", borderRadius:20,
-            width:34, height:34, cursor:"pointer", color:"var(--tx-mut)", fontSize:16,
+            width:34, height:34, cursor:"pointer", color:"rgba(255,255,255,.7)", fontSize:16,
             display:"flex", alignItems:"center", justifyContent:"center",
           }}>✕</button>
         </div>
@@ -193,8 +193,8 @@ function AccentBottomSheet({ accentVars, onSetAccent, onClose }) {
                   background:`linear-gradient(135deg, ${current}, color-mix(in srgb, ${current} 55%, #000))`,
                   boxShadow:`0 0 10px ${current}88`,
                 }} />
-                <div style={{ fontSize:14, fontWeight:800, color:"var(--tx)" }}>{label}</div>
-                <div style={{ marginLeft:"auto", fontSize:11, fontFamily:"monospace", color:"var(--tx-mut)" }}>{current.toUpperCase()}</div>
+                <div style={{ fontSize:14, fontWeight:800, color:"#fff" }}>{label}</div>
+                <div style={{ marginLeft:"auto", fontSize:11, fontFamily:"monospace", color:"rgba(255,255,255,.55)" }}>{current.toUpperCase()}</div>
               </div>
 
               {/* Gradient swatch row */}

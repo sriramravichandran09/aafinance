@@ -17,6 +17,7 @@ import { Keyboard, KeyboardResize } from "@capacitor/keyboard";
 import { signInWithGoogle, signOutGoogle, refreshGoogleAccessToken } from "./auth/googleAuth";
 import { initSessionManager, destroySessionManager, recordActivity } from "./auth/sessionManager";
 import { liabilityExpensesForMonth, liabilityCategories, recordLiabilityPayment } from "./utils/debtEngine";
+import { exportTextFile } from "./utils/exportFile";
 import { downloadSnapshot, uploadSnapshot } from "./sync/driveSync";
 import { gatherSnapshot, applySnapshot, hasLocalData, snapshotFingerprint } from "./sync/dataSnapshot";
 import { inviteFamilyMember, listIncomingFamilyShares, downloadFamilyFile, listOwnedFamilyMembers, removeFamilyMember, pushFamilyFile, releaseFamilyLock, isLockHeldBy, isLockStale, LOCK_STALE_MS, peekFamilyFile } from "./sync/familyShare";
@@ -38,7 +39,7 @@ const PK_USER   = (email, ws) => `aaFamPort6_${email}${wsSuffix(ws)}`;
 const LIMK_USER = (email, ws) => `aaFamLims6_${email}${wsSuffix(ws)}`;
 const CK_USER   = (email, ws) => `aaFamCfg6_${email}${wsSuffix(ws)}`;
 const PLANK_USER = (email, ws) => `aaFamPlan6_${email}${wsSuffix(ws)}`;
-const APP_VERSION = "2026.05.30.2333";
+const APP_VERSION = "2026.05.31.0015";
 
 // ─── AURORA design tokens (ZyncFin 2.0) ───────────────────────────────────────
 // Per-section accents drive the gradient hero color. CSS vars are injected at
@@ -72,6 +73,7 @@ const THEME_CSS = {
     --aa-input:rgba(255,255,255,.08);--aa-input-border:rgba(255,255,255,.14);
     --aa-hero:#141414;--aa-yr:#141414;--aa-port:#141414;
     --aa-sheet-row:rgba(255,255,255,.05);
+    --aa-bubble:#2a2c34;--aa-bubble-tx:#ffffff;
     --aa-acc-earn:#00c878;--aa-acc-exp:#e05068;--aa-acc-inv:#3b8bf0;
     --aa-odk2:#ffffff;--aa-odk3:rgba(255,255,255,.78);--aa-odk4:rgba(255,255,255,.50);
     --aa-odk-card:rgba(255,255,255,.07);--aa-odk-border:rgba(255,255,255,.10);}`,
@@ -84,6 +86,7 @@ const THEME_CSS = {
     --aa-input:rgba(0,0,0,.06);--aa-input-border:rgba(0,0,0,.12);
     --aa-hero:#f5f5f7;--aa-yr:#f5f5f7;--aa-port:#f5f5f7;
     --aa-sheet-row:rgba(0,0,0,.04);
+    --aa-bubble:#e4e5ea;--aa-bubble-tx:#000000;
     --aa-acc-earn:#007a47;--aa-acc-exp:#c42d40;--aa-acc-inv:#1a5cc8;
     --aa-odk2:#000000;--aa-odk3:rgba(0,0,0,.68);--aa-odk4:rgba(0,0,0,.44);
     --aa-odk-card:rgba(0,0,0,.05);--aa-odk-border:rgba(0,0,0,.10);}`
@@ -1933,6 +1936,25 @@ function Dot({ color }) {
   return <div style={{ width:8, height:8, borderRadius:"50%", background:color, flexShrink:0 }} />;
 }
 
+// Month + year picker for the custom CSV export range. Offers a 5-year window around the
+// data's current year so users can scope historical exports.
+function PeriodSelect({ label, val, onChange, MONTHS, baseYear }) {
+  const years = [];
+  for (let y = baseYear - 4; y <= baseYear + 1; y++) years.push(y);
+  const selStyle = { padding:"8px 10px", borderRadius:9, border:"1px solid var(--aa-border2)", background:"var(--aa-bg2, transparent)", color:"var(--aa-text)", fontSize:13, fontWeight:600, fontFamily:"inherit" };
+  return (
+    <div style={{ display:"flex", alignItems:"center", gap:8 }}>
+      <span style={{ fontSize:12, fontWeight:700, color:"var(--aa-text3)", width:38 }}>{label}</span>
+      <select value={val.m} onChange={e => onChange({ ...val, m: Number(e.target.value) })} style={{ ...selStyle, flex:1 }}>
+        {MONTHS.map((mn, i) => <option key={i} value={i}>{mn}</option>)}
+      </select>
+      <select value={val.y} onChange={e => onChange({ ...val, y: Number(e.target.value) })} style={{ ...selStyle, width:90 }}>
+        {years.map(y => <option key={y} value={y}>{y}</option>)}
+      </select>
+    </div>
+  );
+}
+
 function Toggle({ on, onClick }) {
   return (
     <button onClick={onClick} style={{ width:42, height:24, background: on?"var(--aa-acc-earn)":"var(--aa-border2)", borderRadius:12, position:"relative", cursor:"pointer", border:"none", transition:"background .3s", flexShrink:0 }}>
@@ -2155,7 +2177,9 @@ function SettingsTab({ focus, cats, onAddCat, onRenameCat, onDeleteCat, cfg, cad
   const [familyEdit, setFamilyEdit] = useState(false);
   const [familyName, setFamilyName] = useState(cfg?.familyName || "");
   const [nameEdit, setNameEdit] = useState(false);
-  const [csvRange, setCsvRange] = useState("all"); // "month" | "year" | "all" for CSV export
+  const [csvRange, setCsvRange] = useState("month"); // "month" | "year" | "all" | "custom"
+  const [csvFrom, setCsvFrom] = useState({ y: yr, m: 0 });   // custom-range start (inclusive)
+  const [csvTo, setCsvTo]     = useState({ y: yr, m: mo });  // custom-range end (inclusive)
   const defaultName = user;
   const [displayName, setDisplayName] = useState(cfg?.displayName || defaultName);
   const base = cfg?.baseCur || "CAD";
@@ -2388,12 +2412,12 @@ function SettingsTab({ focus, cats, onAddCat, onRenameCat, onDeleteCat, cfg, cad
           <div style={{ padding:"10px 0", borderTop:"1px solid var(--aa-border2)" }}>
             <div style={{ fontSize:13, fontWeight:600, color:"var(--aa-text)", marginBottom:2 }}>Export to CSV</div>
             <div style={{ fontSize:11, color:"var(--aa-text3)", marginBottom:10 }}>Spreadsheet-ready ledger for the chosen period</div>
-            <div style={{ display:"flex", gap:6, marginBottom:10 }}>
-              {[["month", MONTHS ? `${MONTHS[mo]} ${yr}` : "This month"], ["year", `${yr}`], ["all", "All time"]].map(([val, lbl]) => {
+            <div style={{ display:"flex", gap:6, marginBottom:10, flexWrap:"wrap" }}>
+              {[["month", MONTHS ? `${MONTHS[mo]} ${yr}` : "This month"], ["year", `${yr}`], ["all", "All time"], ["custom", "Custom"]].map(([val, lbl]) => {
                 const active = csvRange === val;
                 return (
                   <button key={val} onClick={() => setCsvRange(val)} style={{
-                    flex:1, padding:"8px 0", borderRadius:9,
+                    flex:"1 1 40%", padding:"8px 0", borderRadius:9,
                     border:`1px solid ${active ? "var(--acc-tools)" : "var(--aa-border2)"}`,
                     background: active ? "color-mix(in srgb, var(--acc-tools) 16%, transparent)" : "transparent",
                     color: active ? "var(--aa-text)" : "var(--aa-text3)",
@@ -2402,11 +2426,25 @@ function SettingsTab({ focus, cats, onAddCat, onRenameCat, onDeleteCat, cfg, cad
                 );
               })}
             </div>
-            <button onClick={() => onExportCSV(csvRange)} style={{
+
+            {csvRange === "custom" && MONTHS && (
+              <div style={{ display:"flex", flexDirection:"column", gap:8, marginBottom:10 }}>
+                <PeriodSelect label="From" val={csvFrom} onChange={setCsvFrom} MONTHS={MONTHS} baseYear={yr} />
+                <PeriodSelect label="To"   val={csvTo}   onChange={setCsvTo}   MONTHS={MONTHS} baseYear={yr} />
+              </div>
+            )}
+
+            <button onClick={() => {
+              if (csvRange === "custom") {
+                const fromAbs = csvFrom.y * 12 + csvFrom.m, toAbs = csvTo.y * 12 + csvTo.m;
+                const lo = Math.min(fromAbs, toAbs), hi = Math.max(fromAbs, toAbs);
+                onExportCSV({ fromY: Math.floor(lo / 12), fromM: lo % 12, toY: Math.floor(hi / 12), toM: hi % 12 });
+              } else onExportCSV(csvRange);
+            }} style={{
               width:"100%", padding:"10px 0", borderRadius:10, border:"none",
               background:"var(--acc-tools)", color:"#fff", fontSize:13, fontWeight:800,
               cursor:"pointer", fontFamily:"inherit",
-            }}>⬇ Download CSV</button>
+            }}>⬇ Export CSV</button>
           </div>
         )}
         <SettingRow label="Restore from backup" sub="Replace local data with a previously-exported file" right={
@@ -3454,7 +3492,7 @@ export default function App() {
 
   // Export everything for the current user as a single JSON blob.
   // We only export user-scoped data — never password hashes or device-only state.
-  function handleExportData() {
+  async function handleExportData() {
     const payload = {
       app: "ZyncFin",
       version: APP_VERSION,
@@ -3462,34 +3500,42 @@ export default function App() {
       user,
       cfg, data, cats, port, lims,
     };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type:"application/json" });
-    const url  = URL.createObjectURL(blob);
-    const a    = document.createElement("a");
-    a.href = url;
-    a.download = `zyncfin-${user.replace(/[^a-z0-9._-]/gi,"_")}-${new Date().toISOString().slice(0,10)}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast("Backup downloaded ✓");
+    try {
+      const how = await exportTextFile(
+        `zyncfin-${user.replace(/[^a-z0-9._-]/gi,"_")}-${new Date().toISOString().slice(0,10)}.json`,
+        JSON.stringify(payload, null, 2),
+        "application/json",
+      );
+      showToast(how === "shared" ? "Backup ready to save ✓" : "Backup downloaded ✓");
+    } catch (e) {
+      if (e?.message !== "Share canceled") showToast("Export failed");
+    }
   }
 
-  // CSV export with period selection. `range` is one of:
-  //   "month"     → just the currently-selected yr/mo
-  //   "year"      → all 12 months of the selected year
-  //   "all"       → every month on record
-  // Rows: Year, Month, Section, Category, Amount (base currency).
-  function handleExportCSV(range = "all") {
+  // CSV export with period selection. `range` is "month" | "year" | "all" or an explicit
+  // bounded period { fromY, fromM, toY, toM } (inclusive). Rows: Year, Month, Section,
+  // Category, Amount (base currency). Uses the native share sheet on iOS.
+  async function handleExportCSV(range = "all") {
     const catName = (sec, k) => (cats?.[sec] || []).find(c => c.k === k)?.n || k;
     const secLabel = { earn: "Income", exp: "Expense", inv: "Investment" };
     const rows = [["Year", "Month", "Section", "Category", "Amount"]];
 
-    const years = range === "all" ? Object.keys(data || {}) : [String(yr)];
-    for (const y of years.sort()) {
-      const yMonths = data[y] || {};
-      const months = range === "month" ? [String(mo)] : Object.keys(yMonths);
-      for (const m of months.sort((a, b) => a - b)) {
-        const md = yMonths[m]; if (!md) continue;
+    // Resolve range → an inclusive [fromIdx, toIdx] in absolute (year*12+month) space.
+    const isCustom = range && typeof range === "object";
+    const lo = isCustom ? range.fromY * 12 + range.fromM
+             : range === "month" ? yr * 12 + mo
+             : range === "year"  ? yr * 12 + 0
+             : -Infinity;
+    const hi = isCustom ? range.toY * 12 + range.toM
+             : range === "month" ? yr * 12 + mo
+             : range === "year"  ? yr * 12 + 11
+             : Infinity;
+
+    for (const y of Object.keys(data || {}).sort()) {
+      for (const m of Object.keys(data[y] || {}).sort((a, b) => a - b)) {
+        const abs = Number(y) * 12 + Number(m);
+        if (abs < lo || abs > hi) continue;
+        const md = data[y][m]; if (!md) continue;
         for (const sec of ["earn", "exp", "inv"]) {
           for (const [k, v] of Object.entries(md[sec] || {})) {
             const amt = parseFloat(v) || 0;
@@ -3505,15 +3551,15 @@ export default function App() {
     // RFC-4180 quoting: wrap fields containing comma/quote/newline and double inner quotes.
     const esc = (s) => { const str = String(s); return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str; };
     const csv = rows.map(r => r.map(esc).join(",")).join("\r\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    const tag = range === "month" ? `${MONTHS[mo]}-${yr}` : range === "year" ? String(yr) : "all";
-    a.download = `zyncfin-${tag}-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(a); a.click(); document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast("CSV downloaded ✓");
+    const tag = isCustom ? `${MONTHS[range.fromM]}${range.fromY}-${MONTHS[range.toM]}${range.toY}`
+              : range === "month" ? `${MONTHS[mo]}-${yr}`
+              : range === "year"  ? String(yr) : "all";
+    try {
+      const how = await exportTextFile(`zyncfin-${tag}-${new Date().toISOString().slice(0, 10)}.csv`, csv, "text/csv");
+      showToast(how === "shared" ? "CSV ready to save ✓" : "CSV downloaded ✓");
+    } catch (e) {
+      if (e?.message !== "Share canceled") showToast("Export failed");
+    }
   }
 
   function handleImportData(file) {

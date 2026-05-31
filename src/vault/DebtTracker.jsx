@@ -47,8 +47,25 @@ function Ring({ pct, color, size = 54 }) {
   );
 }
 
+// Date → 0-indexed amortization period, relative to the loan's start date + frequency.
+export function dateToPeriod(loan, dateStr) {
+  if (!loan?.startDate || !dateStr) return 0;
+  const ppy = periodsPerYear(loan.paymentFrequency || "monthly");
+  const days = Math.max(0, (new Date(dateStr) - new Date(loan.startDate)) / 86400000);
+  return Math.max(0, Math.round(days / (365.25 / ppy)));
+}
+
+// 0-indexed period → approximate calendar date (ISO yyyy-mm-dd) for that scheduled payment.
+export function periodToDate(loan, period) {
+  const start = loan?.startDate ? new Date(loan.startDate) : new Date();
+  const ppy = periodsPerYear(loan?.paymentFrequency || "monthly");
+  const d = new Date(start.getTime() + period * (365.25 / ppy) * 86400000);
+  return d;
+}
+
 export default function DebtTracker({ liabilities = [], onSetLiabilities, fC }) {
   const [openId, setOpenId] = useState(null);
+  const [menuId, setMenuId] = useState(null); // which loan's ⋯ action menu is open
   const [editing, setEditing] = useState(null); // loan being added/edited (form object)
 
   function save(form) {
@@ -78,8 +95,32 @@ export default function DebtTracker({ liabilities = [], onSetLiabilities, fC }) 
           const status = currentStatus(eng);
           const open = openId === l.id;
           return (
-            <div key={l.id} style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", overflow:"hidden" }}>
-              <div onClick={() => setOpenId(open ? null : l.id)} style={{ padding:"14px 16px", cursor:"pointer", display:"flex", alignItems:"center", gap:14 }}>
+            <div key={l.id} style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", overflow:"hidden", position:"relative" }}>
+              {/* Top-right action menu (⋯) — Edit details / Delete */}
+              <div style={{ position:"absolute", top:10, right:10, zIndex:2 }}>
+                <button
+                  onClick={(e) => { e.stopPropagation(); setMenuId(menuId === l.id ? null : l.id); }}
+                  style={{ width:30, height:30, borderRadius:8, border:"none", background:"var(--bg-2)", color:"var(--tx-mut)", fontSize:18, fontWeight:800, cursor:"pointer", lineHeight:1, display:"flex", alignItems:"center", justifyContent:"center" }}
+                  aria-label="Loan actions"
+                >⋯</button>
+                {menuId === l.id && (
+                  <>
+                    <div onClick={() => setMenuId(null)} style={{ position:"fixed", inset:0, zIndex:1 }} />
+                    <div style={{
+                      position:"absolute", top:34, right:0, zIndex:3, minWidth:150,
+                      background:"var(--bg-2)", border:"1px solid var(--bg-3)", borderRadius:12,
+                      boxShadow:"0 8px 28px rgba(0,0,0,.4)", overflow:"hidden",
+                    }}>
+                      <button onClick={() => { setMenuId(null); setEditing({ ...l }); }}
+                        style={menuItem}>✏️ Edit details</button>
+                      <button onClick={() => { setMenuId(null); if (confirm(`Delete "${l.name}"?`)) remove(l.id); }}
+                        style={{ ...menuItem, color:"var(--expense)", borderTop:"1px solid var(--bg-3)" }}>🗑️ Delete</button>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              <div onClick={() => setOpenId(open ? null : l.id)} style={{ padding:"14px 44px 14px 16px", cursor:"pointer", display:"flex", alignItems:"center", gap:14 }}>
                 <Ring pct={status.pctPaid} color="var(--acc-save)" />
                 <div style={{ flex:1, minWidth:0 }}>
                   <div style={{ fontSize:15, fontWeight:700, color:"var(--tx)" }}>{LOAN_ICONS[l.loanClass] || "🏷️"} {l.name || "Untitled loan"}</div>
@@ -95,12 +136,9 @@ export default function DebtTracker({ liabilities = [], onSetLiabilities, fC }) 
               {open && (
                 <div style={{ padding:"0 16px 16px", display:"flex", flexDirection:"column", gap:14 }}>
                   <PaymentChart loanId={l.id} loan={eng} fC={fC} ppy={status.periodsPerYear} status={status} />
+                  <UpcomingPayments loan={eng} rawLoan={l} fC={fC} status={status} />
                   <PrepaymentSim loan={eng} fC={fC} ppy={status.periodsPerYear} />
                   <RateRevision loan={l} onAdd={(rev) => patch(l.id, { history: [...(l.history || (l.annualInterestRate ? [{ effectiveFromPeriod:0, annualInterestRate: parseFloat(l.annualInterestRate)/100 }] : [])), rev].sort((a,b)=>a.effectiveFromPeriod-b.effectiveFromPeriod) })} ppy={status.periodsPerYear} />
-                  <div style={{ display:"flex", gap:8 }}>
-                    <button onClick={() => setEditing({ ...l })} style={btnGhost}>Edit details</button>
-                    <button onClick={() => { if (confirm(`Delete "${l.name}"?`)) remove(l.id); }} style={{ ...btnGhost, color:"var(--expense)", borderColor:"color-mix(in srgb, var(--expense) 40%, transparent)" }}>Delete</button>
-                  </div>
                 </div>
               )}
             </div>
@@ -191,6 +229,46 @@ function PaymentChart({ loanId, loan, fC, ppy, status }) {
   );
 }
 
+// UpcomingPayments — the next 6 scheduled payments from "now" (the elapsed period),
+// each with its approximate calendar date and the principal/interest split.
+function UpcomingPayments({ loan, rawLoan, fC, status }) {
+  const sched = amortize(loan).schedule;
+  const start = Math.max(0, status.elapsedPeriods || 0);
+  const rows = sched.slice(start, start + 6);
+  if (!rows.length) return (
+    <div style={{ background:"var(--bg-2)", borderRadius:14, padding:"12px 14px", fontSize:12, color:"var(--tx-mut)" }}>
+      Loan is fully paid — no upcoming payments. 🎉
+    </div>
+  );
+  const fmtDate = (d) => d.toLocaleDateString(undefined, { month:"short", year:"numeric" });
+  return (
+    <div style={{ background:"var(--bg-2)", borderRadius:14, padding:"12px 14px" }}>
+      <div style={{ fontSize:11, fontWeight:800, letterSpacing:.6, textTransform:"uppercase", color:"var(--tx-mut)", marginBottom:10 }}>Next 6 payments</div>
+      <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
+        {rows.map((r) => (
+          <div key={r.period} style={{ display:"flex", alignItems:"center", gap:10 }}>
+            <div style={{ width:64, fontSize:12, fontWeight:700, color:"var(--tx)" }}>{fmtDate(periodToDate(rawLoan, r.period))}</div>
+            <div style={{ flex:1, minWidth:0 }}>
+              <div style={{ height:6, background:"var(--bg-3)", borderRadius:3, overflow:"hidden", display:"flex" }}>
+                <div style={{ width:`${Math.round((r.principal / r.payment) * 100)}%`, background:"var(--acc-save)" }} />
+                <div style={{ flex:1, background:"color-mix(in srgb, var(--expense) 60%, transparent)" }} />
+              </div>
+            </div>
+            <div style={{ textAlign:"right", width:78 }}>
+              <div style={{ fontSize:13, fontWeight:800, color:"var(--tx)" }}>{fC(r.payment)}</div>
+              <div style={{ fontSize:9, color:"var(--tx-mut)" }}>int {fC(r.interest)}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div style={{ display:"flex", gap:12, marginTop:10, fontSize:9, color:"var(--tx-mut)" }}>
+        <span style={{ display:"flex", alignItems:"center", gap:4 }}><span style={{ width:8, height:8, borderRadius:2, background:"var(--acc-save)" }} /> Principal</span>
+        <span style={{ display:"flex", alignItems:"center", gap:4 }}><span style={{ width:8, height:8, borderRadius:2, background:"color-mix(in srgb, var(--expense) 60%, transparent)" }} /> Interest</span>
+      </div>
+    </div>
+  );
+}
+
 function PrepaymentSim({ loan, fC, ppy }) {
   const [amount, setAmount] = useState("");
   const [period, setPeriod] = useState("1");
@@ -223,24 +301,33 @@ function PrepaymentSim({ loan, fC, ppy }) {
 
 function RateRevision({ loan, onAdd, ppy }) {
   const [rate, setRate] = useState("");
-  const [atPeriod, setAtPeriod] = useState("");
+  // Default the effective date to today so the native date picker always shows a value.
+  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   function add() {
-    const r = parseFloat(rate); const p = parseInt(atPeriod);
-    if (!Number.isFinite(r) || !Number.isFinite(p)) return;
-    onAdd({ effectiveFromPeriod: Math.max(0, p), annualInterestRate: r / 100 });
-    setRate(""); setAtPeriod("");
+    const r = parseFloat(rate);
+    if (!Number.isFinite(r) || !date) return;
+    const period = dateToPeriod(loan, date);
+    onAdd({ effectiveFromPeriod: Math.max(0, period), annualInterestRate: r / 100 });
+    setRate("");
   }
+  const fmtRevDate = (h) => {
+    const d = periodToDate(loan, h.effectiveFromPeriod);
+    return d.toLocaleDateString(undefined, { month: "short", year: "numeric" });
+  };
   return (
     <div style={{ background:"var(--bg-2)", borderRadius:14, padding:"12px 14px" }}>
       <div style={{ fontSize:11, fontWeight:800, letterSpacing:.6, textTransform:"uppercase", color:"var(--tx-mut)", marginBottom:8 }}>Add rate revision</div>
-      <div style={{ display:"flex", gap:8 }}>
+      <div style={{ display:"flex", gap:8, alignItems:"center" }}>
         <input value={rate} onChange={e => setRate(e.target.value.replace(/[^\d.]/g, ""))} inputMode="decimal" placeholder="New rate %" style={{ ...inp, flex:1 }} />
-        <input value={atPeriod} onChange={e => setAtPeriod(e.target.value.replace(/[^\d]/g, ""))} inputMode="numeric" placeholder="From period" style={{ ...inp, width:110 }} />
-        <button onClick={add} style={{ padding:"0 14px", borderRadius:12, border:"none", background:"var(--acc-save)", color:"#fff", fontSize:13, fontWeight:800, cursor:"pointer", fontFamily:"inherit" }}>Add</button>
+        <input type="date" value={date} onChange={e => setDate(e.target.value)} style={{ ...inp, width:148 }} />
+        <button onClick={add} style={{ padding:"0 14px", borderRadius:12, border:"none", background:"var(--acc-save)", color:"#fff", fontSize:13, fontWeight:800, cursor:"pointer", fontFamily:"inherit", flexShrink:0 }}>Add</button>
+      </div>
+      <div style={{ fontSize:10, color:"var(--tx-mut)", marginTop:6 }}>
+        Effective from {new Date(date).toLocaleDateString(undefined, { month:"short", year:"numeric" })}
       </div>
       {(loan.history || []).length > 1 && (
         <div style={{ fontSize:10, color:"var(--tx-mut)", marginTop:6 }}>
-          {loan.history.map((h, i) => `${(h.annualInterestRate * 100).toFixed(2)}% @ p${h.effectiveFromPeriod}`).join("  •  ")}
+          {loan.history.map((h, i) => `${(h.annualInterestRate * 100).toFixed(2)}% from ${fmtRevDate(h)}`).join("  •  ")}
         </div>
       )}
     </div>
@@ -300,3 +387,4 @@ function Field({ label, children, style }) {
 
 const inp = { width:"100%", padding:"10px 12px", background:"var(--bg-2)", border:"1px solid var(--bg-3)", borderRadius:12, color:"var(--tx)", fontFamily:"inherit", fontSize:14, outline:"none", boxSizing:"border-box" };
 const btnGhost = { flex:1, padding:"11px 0", borderRadius:12, border:"1px solid var(--bg-3)", background:"transparent", color:"var(--tx)", fontSize:13, fontWeight:700, cursor:"pointer", fontFamily:"inherit" };
+const menuItem = { display:"block", width:"100%", textAlign:"left", padding:"12px 14px", border:"none", background:"transparent", color:"var(--tx)", fontSize:13, fontWeight:600, cursor:"pointer", fontFamily:"inherit" };

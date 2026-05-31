@@ -33,7 +33,13 @@ export default function GaugeSVG({ pct = 0, size = 200, color = "#14b8a6", track
             strokeDasharray={`${filledLen} ${totalLen}`} />
         )}
       </svg>
-      <div style={{ position:"absolute", inset:0, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", pointerEvents:"none" }}>
+      {/* Inner content is constrained to the gauge's open center (~64% of diameter) so
+          long labels like "Left this month" never collide with the ring arcs. */}
+      <div style={{
+        position:"absolute", inset:0, display:"flex", flexDirection:"column",
+        alignItems:"center", justifyContent:"center", pointerEvents:"none",
+        padding:`0 ${size * 0.18}px`, textAlign:"center", boxSizing:"border-box",
+      }}>
         {children}
       </div>
     </div>
