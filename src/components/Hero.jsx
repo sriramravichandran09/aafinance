@@ -34,17 +34,22 @@ export default function Hero({
   children,
 }) {
   const accent = `var(${accentVar})`;
-  const bg = `linear-gradient(180deg, ${accent} 0%, color-mix(in srgb, ${accent} 55%, var(--bg)) 50%, var(--bg) 100%)`;
+  // Keep the accent saturated through most of the hero so text always has a coloured backdrop;
+  // only soften toward the bottom edge (never all the way to the page background, which would
+  // make white text invisible in light mode).
+  const bg = `linear-gradient(180deg, ${accent} 0%, color-mix(in srgb, ${accent} 82%, var(--bg)) 65%, color-mix(in srgb, ${accent} 60%, var(--bg)) 100%)`;
 
-  // Resolve the accent variable at runtime and pick a legible text color for the top of the
-  // gradient (where the accent is most saturated). Light accents → dark text, and vice-versa.
-  const [txColor, setTxColor] = useState("#fff");
-  useEffect(() => {
+  // Resolve the accent variable and pick a legible text color (light accents → dark text,
+  // dark accents → white). Computed synchronously on first render to avoid a white-text flash,
+  // and re-resolved if the accent var changes (e.g. user picks a new accent / theme flip).
+  const resolveTx = () => {
     try {
       const resolved = getComputedStyle(document.documentElement).getPropertyValue(accentVar).trim();
-      setTxColor(luminance(resolved) > 0.6 ? "#1a1a1a" : "#fff");
-    } catch { setTxColor("#fff"); }
-  }, [accentVar]);
+      return luminance(resolved) > 0.6 ? "#1a1a1a" : "#fff";
+    } catch { return "#fff"; }
+  };
+  const [txColor, setTxColor] = useState(resolveTx);
+  useEffect(() => { setTxColor(resolveTx()); }, [accentVar]);
 
   return (
     <div style={{
@@ -69,7 +74,7 @@ export default function Hero({
           {innerIcon && <div style={{ fontSize: 24, marginBottom: 4 }}>{innerIcon}</div>}
           {bigNumber && <div style={{ fontSize: 26, fontWeight: 900, letterSpacing: "-.5px" }}>{bigNumber}</div>}
           {smallBottomLabel && (
-            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: 1.2, textTransform: "uppercase", opacity: .85, marginTop: 3 }}>
+            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: .4, textTransform: "uppercase", opacity: .85, marginTop: 3, whiteSpace: "nowrap" }}>
               {smallBottomLabel}
             </div>
           )}

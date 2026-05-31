@@ -3,7 +3,8 @@
 // handles mid-tenure rate revisions, and includes a live prepayment simulator.
 
 import { useState } from "react";
-import { amortize, currentStatus, simulatePrepayment, periodsToLabel, getLiabilityHistory, cumulativeLiabilitySavings } from "../utils/debtEngine.js";
+import { ls } from "../App.jsx";
+import { amortize, currentStatus, simulatePrepayment, periodsToLabel, periodsPerYear, getLiabilityHistory, cumulativeLiabilitySavings } from "../utils/debtEngine.js";
 
 const LOAN_ICONS = { mortgage:"🏠", car_loan:"🚗", personal:"📉", student:"🎓", other:"🏷️" };
 const FREQS = [["monthly","Monthly"],["biweekly","Biweekly"],["weekly","Weekly"]];
@@ -67,6 +68,8 @@ export default function DebtTracker({ liabilities = [], onSetLiabilities, fC }) 
   const [openId, setOpenId] = useState(null);
   const [menuId, setMenuId] = useState(null); // which loan's ⋯ action menu is open
   const [editing, setEditing] = useState(null); // loan being added/edited (form object)
+  const [collapsed, setCollapsed] = useState(() => !!ls.get("aaFamLiabCollapsed"));
+  const toggleCollapsed = () => setCollapsed(v => { ls.set("aaFamLiabCollapsed", !v); return !v; });
 
   function save(form) {
     const exists = liabilities.some(l => l.id === form.id);
@@ -78,17 +81,22 @@ export default function DebtTracker({ liabilities = [], onSetLiabilities, fC }) 
 
   return (
     <div style={{ padding:"16px 16px 0" }}>
-      <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:"0 4px 8px" }}>
-        <span style={{ fontSize:12, fontWeight:800, letterSpacing:1, textTransform:"uppercase", color:"var(--tx-mut)" }}>Liabilities</span>
-        <button onClick={() => setEditing(blankLoan())} style={{ background:"none", border:"none", color:"var(--acc-save)", fontSize:13, fontWeight:700, cursor:"pointer", fontFamily:"inherit" }}>＋ Add loan</button>
+      <div onClick={toggleCollapsed} style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:"4px 4px 8px", cursor:"pointer" }}>
+        <span style={{ display:"flex", alignItems:"center", gap:6, fontSize:12, fontWeight:800, letterSpacing:1, textTransform:"uppercase", color:"var(--tx-mut)" }}>
+          <span style={{ display:"inline-block", transform: collapsed ? "rotate(-90deg)" : "rotate(0deg)", transition:"transform .18s", fontSize:10, opacity:.85 }}>▼</span>
+          Liabilities
+          {collapsed && liabilities.length > 0 && <span style={{ fontSize:10, fontWeight:600, color:"var(--tx-mut)", letterSpacing:.3, textTransform:"none" }}>· {liabilities.length} loan{liabilities.length !== 1 ? "s" : ""}</span>}
+        </span>
+        <button onClick={(e) => { e.stopPropagation(); setEditing(blankLoan()); }} style={{ background:"none", border:"none", color:"var(--acc-save)", fontSize:13, fontWeight:700, cursor:"pointer", fontFamily:"inherit" }}>＋ Add loan</button>
       </div>
 
-      {liabilities.length === 0 && !editing && (
+      {!collapsed && liabilities.length === 0 && !editing && (
         <div style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", padding:"16px", fontSize:12, color:"var(--tx-mut)", lineHeight:1.6 }}>
           Track mortgages, car loans and personal lines here. Each runs its own amortization with mid-term rate changes and a prepayment simulator.
         </div>
       )}
 
+      {!collapsed && (
       <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
         {liabilities.map(l => {
           const eng = toEngine(l);
@@ -145,6 +153,7 @@ export default function DebtTracker({ liabilities = [], onSetLiabilities, fC }) 
           );
         })}
       </div>
+      )}
 
       {editing && <LoanForm form={editing} onChange={setEditing} onSave={save} onCancel={() => setEditing(null)} />}
     </div>

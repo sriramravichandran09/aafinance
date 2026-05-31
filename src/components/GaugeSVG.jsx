@@ -38,7 +38,7 @@ export default function GaugeSVG({ pct = 0, size = 200, color = "#14b8a6", track
       <div style={{
         position:"absolute", inset:0, display:"flex", flexDirection:"column",
         alignItems:"center", justifyContent:"center", pointerEvents:"none",
-        padding:`0 ${size * 0.18}px`, textAlign:"center", boxSizing:"border-box",
+        padding:`0 ${size * 0.14}px`, textAlign:"center", boxSizing:"border-box",
       }}>
         {children}
       </div>

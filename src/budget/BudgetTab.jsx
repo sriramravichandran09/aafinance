@@ -15,6 +15,7 @@
 // keeping the two pickers non-overlapping.
 
 import { useState, useMemo } from "react";
+import { ls } from "../App.jsx";
 import Hero from "../components/Hero.jsx";
 import DonutSVG from "../components/DonutSVG.jsx";
 import CalcKeypad, { evalExpr, keyStyle } from "../components/CalcKeypad.jsx";
@@ -35,6 +36,14 @@ export default function BudgetTab({
 }) {
   // editSheet: { sec, k, name, amount, accent, isLiability } | null
   const [editSheet, setEditSheet] = useState(null);
+
+  // Per-section collapse state (Income / Expenses), persisted across reloads.
+  const [collapsed, setCollapsed] = useState(() => ls.get("aaFamFlowCollapsed") || {});
+  const toggleCollapse = (sec) => setCollapsed(prev => {
+    const next = { ...prev, [sec]: !prev[sec] };
+    ls.set("aaFamFlowCollapsed", next);
+    return next;
+  });
 
   const md = getMD(data, yr, mo);
   const mp = (plan?.[yr]?.[mo]) || { earn:{}, exp:{}, inv:{} };
@@ -126,10 +135,18 @@ export default function BudgetTab({
         {SECTIONS.map(({ sec, title, accent }) => {
           const list = cats[sec] || [];
           const secTotal = secSum(data, yr, mo, sec);
+          const isCollapsed = !!collapsed[sec];
           return (
             <div key={sec} style={{ marginBottom:16 }}>
-              <div style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline", padding:"0 4px 8px" }}>
-                <span style={{ fontSize:12, fontWeight:800, letterSpacing:1, textTransform:"uppercase", color: accent }}>{title}</span>
+              <div
+                onClick={() => toggleCollapse(sec)}
+                style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"4px 4px 8px", cursor:"pointer" }}
+              >
+                <span style={{ display:"flex", alignItems:"center", gap:6, fontSize:12, fontWeight:800, letterSpacing:1, textTransform:"uppercase", color: accent }}>
+                  <span style={{ display:"inline-block", transform: isCollapsed ? "rotate(-90deg)" : "rotate(0deg)", transition:"transform .18s", fontSize:10, opacity:.85 }}>▼</span>
+                  {title}
+                  {isCollapsed && <span style={{ fontSize:10, fontWeight:600, color:"var(--tx-mut)", letterSpacing:.3, textTransform:"none" }}>· {list.length} item{list.length !== 1 ? "s" : ""}</span>}
+                </span>
                 <div style={{ textAlign:"right" }}>
                   <span style={{ fontSize:14, fontWeight:800, color:"var(--tx)" }}>{fC(secTotal)}</span>
                   {showInr && cadInr && fI && (
@@ -137,6 +154,7 @@ export default function BudgetTab({
                   )}
                 </div>
               </div>
+              {!isCollapsed && (
               <div style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", overflow:"hidden" }}>
                 {list.map(cat => {
                   const actual  = parseFloat(md?.[sec]?.[cat.k] || 0);
@@ -193,6 +211,7 @@ export default function BudgetTab({
                   <span style={{ fontSize:18, lineHeight:1 }}>＋</span> Add category
                 </div>
               </div>
+              )}
             </div>
           );
         })}

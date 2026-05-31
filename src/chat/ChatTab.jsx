@@ -653,6 +653,13 @@ export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, c
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
 
+  // Focus the composer as soon as the chat mounts so the keyboard comes up promptly
+  // instead of after the open animation. iOS needs focus on the next frame after layout.
+  useEffect(() => {
+    const t = requestAnimationFrame(() => inputRef.current?.focus());
+    return () => cancelAnimationFrame(t);
+  }, []);
+
   function processAndSend(text) {
     const lower = _normalizeIntent(text.toLowerCase().trim());
     const nowYr = NOW.getFullYear();

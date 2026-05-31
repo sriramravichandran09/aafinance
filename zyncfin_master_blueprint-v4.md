@@ -420,6 +420,40 @@ VITE_GOOGLE_WEB_CLIENT_ID=000000-yyyyyy.apps.googleusercontent.com
 
 ---
 
+## Changelog — v2026.05.31.0015 (Bug-fix & Polish Sprint)
+
+### Native file export (Share + Filesystem)
+- Added `@capacitor/share` + `@capacitor/filesystem`. New `src/utils/exportFile.js` `exportTextFile()` writes to the cache dir and opens the iOS share sheet (Save to Files / AirDrop / Mail) — fixes CSV/JSON "Download" doing nothing in the WKWebView. Web build keeps the classic anchor download.
+- `handleExportData` (JSON) and `handleExportCSV` are now async and route through the helper.
+
+### CSV period selection
+- Backup section gained a **Custom** range (in addition to This-month / This-year / All-time) with `From`/`To` month-year `PeriodSelect` dropdowns. `handleExportCSV` accepts either a string range or `{ fromY, fromM, toY, toM }` and filters in absolute year*12+month space.
+
+### Accent picker contrast
+- The accent bottom-sheet is always dark, so its text was switched from theme tokens (`var(--tx)`, invisible in light mode) to fixed light colours.
+
+### Pulse (Overview) currency mirror
+- Mirror label and rate line now use `cfg.convCur`/`cfg.baseCur` (e.g. "USD mirror · 1 CAD = … USD") instead of hardcoded INR.
+- The net-worth conversion line was moved **inside** the `Hero` (as `children`) so it's no longer clipped by the hero's rounded bottom edge.
+
+### Hero legibility
+- `Hero` now resolves its accent CSS var at runtime and computes relative luminance to pick black-vs-white text (and matching gauge ring colour) — fixes white text on light accents.
+- `GaugeSVG` inner content is constrained to the ring's open centre (`padding: size*0.18`) so long labels like "Left this month" no longer hide behind the arc.
+
+### Liability calculator (DebtTracker)
+- **Rate revision** now takes a calendar **date** (native date picker, defaults to today) converted to a period via new `dateToPeriod()`/`periodToDate()` helpers; history shows "X% from Mon YYYY".
+- **Edit / Delete** moved into a top-right `⋯` popup menu on each loan card.
+- New **Next 6 payments** preview (dates + principal/interest split bars) via `UpcomingPayments`.
+
+### ZyncBot
+- **Spouse attribution fix:** when a spouse is named ("wife salary 5000") and no spouse-owned category exists, the bot now auto-creates an `o:"spouse"` category prefixed with the spouse's name and logs to it — instead of erroring or writing under the user.
+- Added **liability** intents (reads `aaFamLiab_<user>`, reports balance/payoff/interest, falls through to the expense-based debt estimate when nothing is tracked) and **Hub/settings how-to** guidance. New suggestion chips for loans, currency, CSV export, accent, Face ID.
+
+### Chat bubble theming
+- User bubble switched from green (`--aa-acc-earn`) to new neutral `--aa-bubble`/`--aa-bubble-tx` tokens: grey box in light mode, lighter-grey in dark mode.
+
+---
+
 ## Changelog — v2026.05.30.2333 (UX & Liabilities Refinement Sprint)
 
 ### Liabilities relocated to the Flow tab
