@@ -420,6 +420,59 @@ VITE_GOOGLE_WEB_CLIENT_ID=000000-yyyyyy.apps.googleusercontent.com
 
 ---
 
+## Changelog — v2026.05.31.0915 (Test seam: extract botEngine + CI replay; BUG-007/008)
+
+### Pure intent engine extracted — `src/chat/botEngine.js`
+- `processAndSend` (~1,840 lines) + all its helpers moved into a new pure module `createBot(ctx)` that returns `processIntent(text)`. **Zero** React/Capacitor/App.jsx imports — the only static import is the pure `debtEngine`; every external (ledger helpers `fC/fS/getMD/secSum/getEffectiveLim/rrspContributed/rrspYearRange/_getSmartReminders`, `MONTHS/MONTHS_FULL/NOW/ls`, `scheduleLoanReminder`, all callbacks, and `pendingSlot/setPendingSlot/lastWriteRef`) is injected via `ctx`.
+- `ChatTab.jsx` slimmed from 2,729 → ~335 lines; its `processAndSend` is now a thin delegator that builds `ctx` and calls `createBot(ctx)(text)`. `HeadroomCard` (JSX) stays in ChatTab. Behaviour preserved — build green, smoke 4/4, and the 4,196-question replay matches.
+
+### CI replay harness — `scripts/bot-intents.mjs` (+ `npm test`, `npm run test:bot`)
+- Imports the **real** `botEngine` with injected fixture helpers (full category vocabulary mirroring the generator, self+spouse variants, a tracked loan, a holding) and replays all 4,196 deduped questions: **0 crashes, 0.0% fallback** (the lone fallback is an unknown person+category combo — correct). Plus **18 golden-answer assertions** (snapshot, spouse-vs-self isolation, net worth, affordability, debt, next-payment date, recurring-extra, range-typo, wipe, bare-category, comparison, theme, top-N, graceful garbage). `npm test` runs smoke + this.
+
+### BUG-007 (HIGH, latent crash) — `CURRENCY_MARKET_DEFAULTS` undefined in ChatTab
+- Referenced in the portfolio "shares" pending step (ChatTab L786/795) but only defined in App.jsx and never imported → `ReferenceError` when a user added a stock and reached the market step. Fixed by defining the map inside `botEngine.js`.
+
+### BUG-008 (MEDIUM, mis-route) — "how much do I owe?" returned a snapshot
+- The summary guard's `how.*we` alternative matched "how much do i **owe**" (because "owe" ends in "we"), so debt questions got a financial snapshot. Fixed: tightened to `how.*\bwe\b.*(doing|going|stand)` and added `!/\b(owe|owed|debt|loan|loans|mortgage)\b/` exclusion to the summary guard. Caught by the new replay harness.
+
+---
+
+## Changelog — v2026.05.31.0820 (QA pass 2: range-typo, delete vocab, bare-category + calc validation)
+
+### BUG-004 (HIGH) — multi-month range broke on connector typo
+- "add salry from jan ro may" logged **only May**. The batch-range connector was a fixed list (`to|through|thru|-|till|until`) — the typo "ro" and "and" weren't matched, so no range registered. Fixed with a typo-tolerant connector (`to|thro?u?gh|thru|til|till|until|untill|and|&|ro|tho|too|t0|tot|2|-|–|—`) on both the batch handler ([ChatTab L1326]) and the query-range extractor (L280); also strips "from" from the category hint.
+
+### BUG-005 (MEDIUM) — delete-verb vocabulary gap
+- "wipe coffee" / "scrap dining" / "erase rent" weren't understood. Added `wipe|scrap|erase|blank` to `DELETE_ONLY_RE` ([ChatTab L332]).
+
+### BUG-006 (MEDIUM, UX) — bare category name was a dead end
+- "rent?", "coffee", "uber january" (lone category, no verb/amount) fell to fallback. Added a bare-category handler before entry-parse: strong single-category match (score ≥ 4) with no amount/verb → returns that category's value for the month.
+
+### Validation artifacts
+- `zyncbot_unique_questions.md` — 4,196 deduped prompts (from 10,000; 5,804 dup removed).
+- `zyncbot_qa_validation_report.md` — full report: routing coverage (real-engine fallback ≈0%, only intentional garbage), **23/23 calculation checks** (savings/investment rate, DTI, daily burn, rolling avg, affordability, goal months, trend %, FX, net worth, CA/IN tax, amortization EMI, recurring-extra payoff, combined sum), typo-handling matrix.
+- **Known limitation flagged (not a bug):** tax brackets are hardcoded 2024 rates (app date 2026); bot self-caveats but numbers drift — revisit annually.
+- Build green, smoke 4/4 after each fix.
+
+---
+
+## Changelog — v2026.05.31.0705 (QA pass: spouse/self account resolution + crash fix)
+
+### BUG-001 (HIGH) — spouse/relation words didn't isolate one owner
+- **Symptom:** "spouse tfsa balance", "wife rrsp room", "my tfsa", "set spouse fhsa limit 8000" all returned/acted on **both** owners' accounts; set-limit silently wrote to `candidates[0]` (often the wrong person).
+- **Cause:** the account-balance, limit/room, and set-limit handlers matched only the literal name prefix (fuzzy ≥0.80 or `includes`). Generic words ("spouse", "wife", "my") never mapped to an owner — "spouse" scores 0.17 vs a real name.
+- **Fix:** added `_ownerIntent(lower)` (name OR relation word → "spouse"/"self"/null), `_filterByOwner(list, owner)`, `_ownerLabel(owner)` in `ChatTab.jsx`, reusing the existing `_isSpouseCat`/`_isSelfCat` (`o`-field aware). All three handlers now filter by resolved owner; unspecified queries still show all (correct).
+
+### BUG-002 (HIGH, crash) — `ReferenceError: person is not defined`
+- The limit/room "couldn't find account" fallback referenced an undefined `person` (only `personMatch` existed). Since `processAndSend` has no try/catch, it threw uncaught → no reply rendered. Fixed to use `_ownerLabel(owner)`.
+
+### BUG-003 (MEDIUM, cosmetic) — account name leaked as a "person" label
+- limit/room used `lower.includes(p)` substring matching, so "tfsa room" rendered "TFSA Limits — Tfsa". Resolved by the owner-resolution refactor (no more prefix-as-person).
+
+Docs corrected (playbook §3/§8 claims about spouse account queries were overstated). Build green, smoke 4/4, fix validated via node harness (spouse/wife/my/name all isolate the right owner; unspecified shows all).
+
+---
+
 ## Changelog — v2026.05.31.0612 (ZyncBot Liability Agentic Commands + Payment Reminders)
 
 ### New debtEngine helpers (`src/utils/debtEngine.js`)

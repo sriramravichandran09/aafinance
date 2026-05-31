@@ -112,9 +112,9 @@ Replaces: scrolling a tab to read a number.
 | `how much is rent?` | 📌 Rent current value + limit % if set |
 | `what did I spend on groceries?` | groceries value for the month |
 | `groceries this year` | YTD total for that one category |
-| `tfsa balance` | 📌 TFSA balance + annual room left |
-| `spouse rrsp` | spouse's RRSP value (fuzzy-matches a typo'd spouse name) |
-| `rrsp room` / `how much more can I put in tfsa?` | 📊 contributed / limit / **room left** |
+| `tfsa balance` | 📌 TFSA balance + annual room left (all owners if you don't say whose) |
+| `spouse rrsp` / `my rrsp` / `priya tfsa` | isolates **one owner** — by name *or* relation word (spouse/wife/husband/partner, my/mine) |
+| `rrsp room` / `how much more can I put in tfsa?` | 📊 contributed / limit / **room left** (owner-filtered same as above) |
 | `what % goes to rent?` | 📊 Rent as % of income **and** % of expenses |
 | `rent + groceries total` | 📊 combined sum of two categories + % of income |
 | `room in daycare` | category limit, spent, room, status badge |
@@ -231,7 +231,7 @@ Replaces: Hub → Categories management.
 | `delete category gym` | confirms → deletes (entries preserved in data) |
 | `remove the rent category` | confirm → delete |
 | `set tfsa limit 7000` | sets the **annual limit** on TFSA for the contribution year |
-| `set spouse fhsa limit 8000` | sets spouse's account limit (fuzzy name match) |
+| `set spouse fhsa limit 8000` | sets the **spouse's** account limit (resolved by name *or* the word "spouse/wife/husband") |
 
 ---
 

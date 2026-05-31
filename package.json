@@ -8,6 +8,8 @@
     "prebuild": "node scripts/bump-sw.mjs",
     "build": "vite build",
     "lint": "eslint .",
+    "test": "node scripts/smoke-tabs.mjs && node scripts/bot-intents.mjs",
+    "test:bot": "node scripts/bot-intents.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

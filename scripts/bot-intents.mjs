@@ -1,0 +1,121 @@
+// bot-intents.mjs — replays the question bank through the REAL ZyncBot engine
+// (src/chat/botEngine.js) with injected ledger helpers. No React/Capacitor needed.
+// Reports the genuine fallback rate + runs golden-answer assertions.
+//
+// Run: node scripts/bot-intents.mjs
+
+import { readFileSync, existsSync } from "fs";
+import { fileURLToPath } from "url";
+import { dirname, join } from "path";
+import { createBot } from "../src/chat/botEngine.js";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+// ── Minimal but faithful ledger helpers (pure; mirror App.jsx semantics) ──
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const MONTHS_FULL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const NOW = new Date("2026-05-29T12:00:00");
+const fC = (n) => "$" + Math.round(n || 0).toLocaleString();
+const fS = (n) => "$" + Math.round(n || 0).toLocaleString();
+const getMD = (data, y, m) => data?.[y]?.[m] || {};
+const secSum = (data, y, m, sec) => Object.values(getMD(data, y, m)?.[sec] || {}).reduce((s, v) => s + (parseFloat(v) || 0), 0);
+const getEffectiveLim = (c) => (c && c.lim != null ? c.lim : null);
+const rrspContributed = () => 0;
+const rrspYearRange = (y) => ({ startYr: y, endYr: y + 1 });
+const _getSmartReminders = () => [];
+
+// ── Fixture: full category vocabulary (mirrors the generator) + self/spouse variants,
+// so coverage measures the engine, not gaps in the test user's category list. ──
+const _kk = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+const _title = (s) => s.replace(/\b\w/g, (c) => c.toUpperCase());
+const E = ["rent","groceries","mortgage","daycare","utilities","electricity","water bill","internet","phone bill","gas","fuel","dining","eating out","coffee","subscriptions","netflix","gym","car loan","credit card","insurance","car insurance","health insurance","shopping","clothing","transport","uber","parking","medical","pharmacy","kids school","tuition","pet","travel","entertainment","gifts","donations","home repair","furniture","misc"];
+const EA = ["salary","income","paycheck","freelance","bonus","commission","rental income","interest income","dividends","consulting","overtime"];
+const IV = ["rrsp","tfsa","fhsa","ppf","lic","nps","epf","401k","roth ira","stocks","mutual funds","index fund","etf","gold","crypto","bonds","resp","sip","fixed deposit"];
+const cats = {
+  earn: [{ k: "sriram_salary", n: "Salary", o: "self", lim: null }, { k: "priya_salary", n: "Priya Salary", o: "spouse", lim: null },
+         ...EA.map((n) => ({ k: _kk(n), n: _title(n), lim: null }))],
+  exp: E.map((n) => ({ k: _kk(n), n: _title(n), lim: n === "rent" ? 2500 : n === "groceries" ? 800 : null })),
+  inv: [{ k: "sriram_tfsa", n: "TFSA", o: "self", lim: 7000 }, { k: "priya_tfsa", n: "Priya TFSA", o: "spouse", lim: 7000 },
+        { k: "sriram_rrsp", n: "RRSP", o: "self", lim: 31000 }, ...IV.map((n) => ({ k: _kk(n), n: n.toUpperCase(), lim: null }))],
+};
+const mkMonth = () => ({
+  earn: { sriram_salary: 5800, priya_salary: 4500, freelance: 600 },
+  exp: { rent: 2300, groceries: 740, mortgage: 2100, utilities: 180, dining: 320, coffee: 60 },
+  inv: { sriram_tfsa: 600, priya_tfsa: 400, sriram_rrsp: 500, stocks: 1000 },
+});
+const data = { 2026: { 0: mkMonth(), 1: mkMonth(), 2: mkMonth(), 3: mkMonth(), 4: mkMonth() } };
+const liabilities = [{ id: "L1", name: "Home Mortgage", loanClass: "mortgage", initialPrincipal: 450000, amortizationYears: 25, paymentFrequency: "monthly", startDate: "2023-01-01", annualInterestRate: "5.5", history: [{ effectiveFromPeriod: 0, annualInterestRate: 0.055 }], extraPayments: [] }];
+const port = [{ name: "AAPL", ticker: "AAPL", cur: "USD", pos: 25, avg: 180, price: 190, mvCAD: 6460, buyCAD: 6120, profit: 340, pct: 5.6 }];
+const cfg = { displayName: "Sriram", spouseName: "Priya", baseCur: "CAD", convCur: "INR" };
+
+const ls = { get: (k) => (String(k).startsWith("aaFamLiab_") ? liabilities : null), set: () => {} };
+
+function makeCtx() {
+  return {
+    MONTHS, MONTHS_FULL, NOW, ls, fC, fS, getMD, secSum, rrspYearRange, rrspContributed, getEffectiveLim, _getSmartReminders,
+    scheduleLoanReminder: async () => ({ ok: true, at: NOW }),
+    data, cats, cfg, user: "sriramravi19@gmail.com", lims: {}, port, cadInr: 62.1, liabilities, plan: undefined,
+    yr: 2026, mo: 4,
+    onSetData: () => {}, onSetDataFor: () => {}, onSetLim: () => {}, onAddCat: () => {}, onDeleteCat: () => {},
+    onSetTheme: () => {}, onSetLiabilities: () => {}, onSetPort: () => {},
+    triggerSync: async () => ({ ok: true, message: "synced" }), onEnableBio: async () => {}, onDisableBio: async () => {},
+    isGuest: false, bioEnabled: false,
+    pendingSlot: null, setPendingSlot: () => {}, lastWriteRef: { current: null },
+  };
+}
+
+const FALLBACK_MARKERS = ["didn't quite catch", "Not sure what you mean", "great with numbers but not mind-reading", "Try something like", "I didn't catch that"];
+const isFallback = (t) => !!t && FALLBACK_MARKERS.some((m) => t.includes(m));
+
+function ask(text) {
+  const bot = createBot(makeCtx());
+  try { return bot(text); } catch (e) { return { text: null, _crash: e.message }; }
+}
+
+// ── 1) Replay the deduped bank ──
+const bankPath = join(ROOT, "zyncbot_unique_questions.md");
+let questions = [];
+if (existsSync(bankPath)) {
+  const md = readFileSync(bankPath, "utf8");
+  const m = md.match(/```([\s\S]*?)```/);
+  questions = (m ? m[1] : md).split("\n").map((s) => s.trim()).filter(Boolean);
+}
+let fallbacks = [], crashes = [];
+for (const q of questions) {
+  const r = ask(q);
+  if (r._crash) crashes.push([q, r._crash]);
+  else if (isFallback(r.text)) fallbacks.push(q);
+}
+console.log(`Replayed ${questions.length} unique questions through the real engine.`);
+console.log(`  crashes:   ${crashes.length}`);
+console.log(`  fallbacks: ${fallbacks.length} (${questions.length ? (fallbacks.length / questions.length * 100).toFixed(1) : 0}%)`);
+if (crashes.length) { console.log("  CRASH samples:"); crashes.slice(0, 10).forEach(([q, e]) => console.log(`    • "${q}" → ${e}`)); }
+
+// ── 2) Golden-answer assertions ──
+let pass = 0, fail = 0;
+const expect = (name, text, pred) => { const ok = pred(text || ""); console.log(`${ok ? "✅" : "❌"} ${name}`); ok ? pass++ : fail++; if (!ok) console.log(`     got: ${JSON.stringify((text || "").slice(0, 120))}`); };
+
+expect("how am I doing? → snapshot", ask("how am I doing?").text, t => /Snapshot/i.test(t) && /Savings rate/i.test(t));
+expect("spouse tfsa balance → ONLY Priya TFSA", ask("spouse tfsa balance").text, t => t.includes("Priya TFSA") && !/•[^\n]*\bTFSA\b(?![^•]*Priya)/.test(t.replace("Priya TFSA","")) && (t.match(/TFSA/g) || []).length <= 2);
+expect("my tfsa → not Priya", ask("my tfsa").text, t => /TFSA/.test(t) && !t.includes("Priya TFSA"));
+expect("tfsa balance (unspecified) → both", ask("tfsa balance").text, t => t.includes("Priya TFSA") && /•\s*\*\*TFSA\*\*/.test(t));
+expect("net worth", ask("net worth").text, t => /Net Worth/i.test(t));
+expect("can I afford 500?", ask("can I afford 500?").text, t => /afford/i.test(t));
+// BUG-008 regression: "how much do I owe?" must NOT return a generic snapshot
+// (the word "owe" used to match the summary guard's `how.*we` pattern).
+expect("'how much do I owe?' → debt, not snapshot", ask("how much do I owe?").text, t => /(debt|owe|mortgage|loan)/i.test(t) && !/Snapshot/i.test(t));
+expect("total debt → loan tracker", ask("total debt").text, t => /(Home Mortgage|Debt Payments|liabilities)/i.test(t));
+expect("mortgage payoff date", ask("mortgage payoff date").text, t => /Home Mortgage/.test(t));
+expect("next mortgage payment date", ask("when is my next mortgage payment?").text, t => /next payment/i.test(t) && /due/i.test(t));
+expect("recurring extra → close date", ask("if I pay an extra 100 every payment when do I close?").text, t => /What-if/i.test(t) && /interest saved/i.test(t));
+expect("rent range typo jan ro may → 5 months", ask("add rent 2300 from jan ro may").text, t => /5 months/.test(t));
+expect("wipe coffee → cleared", ask("wipe coffee").text, t => /Coffee/i.test(t) && !/didn't/i.test(t));
+expect("bare 'rent?' → value", ask("rent?").text, t => /Rent/.test(t) && /Current/i.test(t));
+expect("who earns more → comparison", ask("who earns more?").text, t => /Comparison/i.test(t) && /Sriram/.test(t) && /Priya/.test(t));
+expect("switch to dark mode", ask("switch to dark mode").text, t => /Dark mode/i.test(t));
+expect("top 3 expenses", ask("top 3 expenses").text, t => /Top/i.test(t) && /Mortgage/.test(t));
+expect("garbage falls back gracefully", ask("xyzqwerty").text, t => isFallback(t));
+
+console.log(`\nGolden: ${pass} passed, ${fail} failed`);
+if (fail > 0 || crashes.length > 0) process.exit(1);
+console.log("\n✅ bot-intents: real-engine replay + golden assertions passed");
