@@ -37,11 +37,10 @@ export default function Hero({
   children,
 }) {
   const accent = `var(${accentVar})`;
-  // Gradient keeps a COLOURED backing under the text the whole way down: accent at the top
-  // easing to a deeper shade of the SAME accent (mixed ~38% into the page bg), not all the
-  // way to the bare page background. This stops text from sitting on a washed-out band where
-  // contrast collapses — the cause of the "white on purple barely visible" report.
-  const bg = `linear-gradient(180deg, ${accent} 0%, color-mix(in srgb, ${accent} 70%, var(--bg)) 55%, color-mix(in srgb, ${accent} 38%, var(--bg)) 100%)`;
+  // Full fade — accent at the top easing all the way to the page background at the bottom.
+  // Legibility is handled by the luminance-based adaptive text colour + halo shadow below,
+  // not by clamping the gradient.
+  const bg = `linear-gradient(180deg, ${accent} 0%, color-mix(in srgb, ${accent} 55%, var(--bg)) 50%, var(--bg) 100%)`;
 
   // Text colour is chosen against the LOWER (more faded) part of the gradient — where the
   // big number and labels sit — not the saturated top. We sample the 38%-mixed colour and
