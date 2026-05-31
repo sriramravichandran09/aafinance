@@ -39,7 +39,7 @@ const PK_USER   = (email, ws) => `aaFamPort6_${email}${wsSuffix(ws)}`;
 const LIMK_USER = (email, ws) => `aaFamLims6_${email}${wsSuffix(ws)}`;
 const CK_USER   = (email, ws) => `aaFamCfg6_${email}${wsSuffix(ws)}`;
 const PLANK_USER = (email, ws) => `aaFamPlan6_${email}${wsSuffix(ws)}`;
-const APP_VERSION = "2026.05.31.0028";
+const APP_VERSION = "2026.05.31.0146";
 
 // ─── AURORA design tokens (ZyncFin 2.0) ───────────────────────────────────────
 // Per-section accents drive the gradient hero color. CSS vars are injected at
@@ -4097,6 +4097,7 @@ export default function App() {
             secSum={secSum} BarChartSVG={BarChartSVG}
             onOpenChat={() => setChatOpen(true)}
             onGoTab={setTab}
+            liabilities={liabilities}
             showInr={showInr} onToggleInr={() => setShowInr(v => !v)} fxDate={fxDate}
           />
         )}
@@ -4145,8 +4146,9 @@ export default function App() {
             portSum={portSum} fC={fC} fS={fS} fI={fI}
             showInr={showInr} cadInr={cadInr}
             yr={yr} mo={mo} data={data} cats={cats} lims={lims}
-            getEffectiveLim={getEffectiveLim} MONTHS={MONTHS} getMD={getMD}
-            onSetData={handleSetData} onSetLim={handleSetLim} CalcInput={CalcInput}
+            getEffectiveLim={getEffectiveLim} MONTHS={MONTHS} MONTHS_FULL={MONTHS_FULL} getMD={getMD}
+            onSetData={handleSetData} onSetLim={handleSetLim} onRenameCat={handleRenameCat}
+            onAddCat={setAddCatSec} CalcInput={CalcInput}
             PortfolioTab={PortfolioTab}
             portfolioProps={{ port, portSum, cadInr, showInr, onSetPort: handleSetPort, livePrices, onFetchLive: fetchLivePrices, liveLoading, liveFetchTs, cfg }}
           />

@@ -112,8 +112,17 @@ export function currentStatus(loan, asOf = new Date()) {
     const periodDays = 365.25 / ppy;
     elapsed = Math.min(result.payoffPeriod, Math.floor(days / periodDays));
   }
-  const row = result.schedule[Math.max(0, elapsed - 1)];
-  const balanceNow = elapsed > 0 ? (row ? row.balance : 0) : (loan?.initialPrincipal || 0);
+  // Balance "now" normally reflects the last completed period (elapsed - 1). But a recorded
+  // prepayment is injected at the current period (~elapsed), so if there's an extra payment at
+  // or before `elapsed`, advance the read index to that period so the balance drop shows now.
+  let readIdx = Math.max(0, elapsed - 1);
+  const lastExtra = (loan?.extraPayments || [])
+    .map(e => e?.period)
+    .filter(p => Number.isFinite(p) && p <= elapsed)
+    .reduce((m, p) => Math.max(m, p), -1);
+  if (lastExtra >= 0) readIdx = Math.max(readIdx, lastExtra);
+  const row = result.schedule[readIdx];
+  const balanceNow = (elapsed > 0 || lastExtra >= 0) ? (row ? row.balance : 0) : (loan?.initialPrincipal || 0);
   const principal = loan?.initialPrincipal || 1;
   const paidPrincipal = Math.max(0, principal - balanceNow);
   return {

@@ -371,13 +371,31 @@ function CategoryEditSheet({
           <div style={{ width:36, height:4, borderRadius:2, background:"rgba(255,255,255,.2)" }} />
         </div>
 
-        {/* Header */}
-        <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", padding:"6px 18px 12px" }}>
-          <div>
-            <div style={{ fontSize:11, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color: sheet.accent, marginBottom:2 }}>
+        {/* Header — section · month label, then the category name as a directly-editable
+            title (read-only for liability rows). No separate "Category name" field. */}
+        <div style={{ display:"flex", alignItems:"flex-start", justifyContent:"space-between", padding:"6px 18px 12px", gap:12 }}>
+          <div style={{ flex:1, minWidth:0 }}>
+            <div style={{ fontSize:11, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color: sheet.accent, marginBottom:4 }}>
               {sheet.sec === "earn" ? "Income" : "Expense"} · {MONTHS[mo]}
             </div>
-            <div style={{ fontSize:17, fontWeight:800, color:"#fff" }}>{sheet.name}</div>
+            {sheet.isLiability ? (
+              <div style={{ fontSize:18, fontWeight:800, color:"#fff" }}>{sheet.name}</div>
+            ) : (
+              <input
+                value={name}
+                onChange={e => setName(e.target.value)}
+                onKeyDown={e => { if (e.key === "Enter") e.target.blur(); }}
+                placeholder="Category name"
+                aria-label="Category name"
+                style={{
+                  width:"100%", padding:"4px 0",
+                  background:"transparent", border:"none",
+                  borderBottom:"1px solid rgba(255,255,255,.18)",
+                  color:"#fff", fontFamily:"inherit", fontSize:18, fontWeight:800,
+                  outline:"none", boxSizing:"border-box",
+                }}
+              />
+            )}
           </div>
           <button onClick={onClose} style={{
             background:"rgba(255,255,255,.08)", border:"none", borderRadius:20,
@@ -387,26 +405,6 @@ function CategoryEditSheet({
         </div>
 
         <div style={{ padding:"0 16px" }}>
-          {/* Rename field (hidden for liability rows) */}
-          {!sheet.isLiability && (
-            <div style={{ marginBottom:12 }}>
-              <div style={{ fontSize:10, fontWeight:700, letterSpacing:1, textTransform:"uppercase", color:"rgba(255,255,255,.45)", marginBottom:5 }}>Category name</div>
-              <input
-                value={name}
-                onChange={e => setName(e.target.value)}
-                onKeyDown={e => { if (e.key === "Enter") e.target.blur(); }}
-                placeholder="Category name"
-                style={{
-                  width:"100%", padding:"10px 12px",
-                  background:"rgba(255,255,255,.06)",
-                  border:"1px solid rgba(255,255,255,.12)",
-                  borderRadius:12, color:"#fff",
-                  fontFamily:"inherit", fontSize:14, fontWeight:600,
-                  outline:"none", boxSizing:"border-box",
-                }}
-              />
-            </div>
-          )}
 
           {/* Baseline payment badge for liabilities */}
           {sheet.isLiability && baseline > 0 && (

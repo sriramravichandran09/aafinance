@@ -34,10 +34,10 @@ export default function Hero({
   children,
 }) {
   const accent = `var(${accentVar})`;
-  // Keep the accent saturated through most of the hero so text always has a coloured backdrop;
-  // only soften toward the bottom edge (never all the way to the page background, which would
-  // make white text invisible in light mode).
-  const bg = `linear-gradient(180deg, ${accent} 0%, color-mix(in srgb, ${accent} 82%, var(--bg)) 65%, color-mix(in srgb, ${accent} 60%, var(--bg)) 100%)`;
+  // Original full fade — accent at the top easing all the way to the page background at the
+  // bottom. Legibility is handled by the luminance-based text colour below, not by clamping
+  // the gradient.
+  const bg = `linear-gradient(180deg, ${accent} 0%, color-mix(in srgb, ${accent} 55%, var(--bg)) 50%, var(--bg) 100%)`;
 
   // Resolve the accent variable and pick a legible text color (light accents → dark text,
   // dark accents → white). Computed synchronously on first render to avoid a white-text flash,

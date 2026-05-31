@@ -1,11 +1,26 @@
 // Overview dashboard — gradient hero, net worth, portfolio glance, this-month stats, ZyncBot launcher.
 
 import Hero from "../components/Hero.jsx";
+import { currentStatus, periodsToLabel } from "../utils/debtEngine.js";
+
+// Normalise a stored liability into the shape the amortization engine expects.
+function _liabEngine(l) {
+  const rate = parseFloat(l.annualInterestRate) || 0;
+  return {
+    initialPrincipal: parseFloat(l.initialPrincipal) || 0,
+    amortizationYears: parseFloat(l.amortizationYears) || 0,
+    paymentFrequency: l.paymentFrequency || "monthly",
+    startDate: l.startDate || null,
+    history: l.history?.length ? l.history : [{ effectiveFromPeriod: 0, annualInterestRate: rate / 100 }],
+    extraPayments: l.extraPayments || [],
+  };
+}
+const _LOAN_ICONS = { mortgage:"🏠", car_loan:"🚗", personal:"📉", student:"🎓", other:"🏷️" };
 
 export default function OverviewTab({
   user, cfg, yr, mo, data, port, portSum, fC, fS, fI,
   MONTHS, MONTHS_FULL, secSum, BarChartSVG, onOpenChat, onGoTab,
-  showInr, cadInr, onToggleInr, fxDate,
+  showInr, cadInr, onToggleInr, fxDate, liabilities,
 }) {
   const baseCur = cfg?.baseCur || "CAD";
   const convCur = cfg?.convCur || "INR";
@@ -92,6 +107,43 @@ export default function OverviewTab({
           </div>
         </div>
       )}
+
+      {/* Liabilities glance — outstanding balance + remaining period per loan */}
+      {liabilities && liabilities.length > 0 && (() => {
+        const rows = liabilities.map(l => {
+          const st = currentStatus(_liabEngine(l));
+          return { l, st, left: periodsToLabel(Math.max(0, st.payoffPeriod - st.elapsedPeriods), st.periodsPerYear) };
+        });
+        const totalBal = rows.reduce((s, r) => s + r.st.balanceNow, 0);
+        return (
+          <div onClick={() => onGoTab("budget")} style={{ margin:"16px", padding:"16px 18px", background:"var(--bg-1)", borderRadius:"var(--r-card)", cursor:"pointer" }}>
+            <div style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline", marginBottom:10 }}>
+              <div style={{ fontSize:11, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color:"var(--tx-mut)" }}>Liabilities</div>
+              <div style={{ textAlign:"right" }}>
+                <span style={{ fontSize:16, fontWeight:900, color:"var(--tx)" }}>{fC(totalBal)}</span>
+                {inr(totalBal) && <div style={{ fontSize:10, fontFamily:"monospace", color:"var(--tx-mut)", marginTop:1 }}>≈ {inr(totalBal)}</div>}
+              </div>
+            </div>
+            <div style={{ display:"flex", flexDirection:"column", gap:9 }}>
+              {rows.map(({ l, st, left }) => (
+                <div key={l.id} style={{ display:"flex", alignItems:"center", gap:10 }}>
+                  <div style={{ fontSize:18, flexShrink:0 }}>{_LOAN_ICONS[l.loanClass] || "🏷️"}</div>
+                  <div style={{ flex:1, minWidth:0 }}>
+                    <div style={{ fontSize:13, fontWeight:700, color:"var(--tx)", whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis" }}>{l.name || "Loan"}</div>
+                    <div style={{ height:4, background:"var(--bg-3)", borderRadius:2, overflow:"hidden", marginTop:4 }}>
+                      <div style={{ width:`${Math.round(st.pctPaid)}%`, height:"100%", background:"var(--acc-overview)" }} />
+                    </div>
+                  </div>
+                  <div style={{ textAlign:"right", flexShrink:0 }}>
+                    <div style={{ fontSize:13, fontWeight:800, color:"var(--tx)" }}>{fC(st.balanceNow)}</div>
+                    <div style={{ fontSize:10, color:"var(--tx-mut)", fontWeight:600 }}>{left} left</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Insights */}
       <div style={{ padding:"0 16px" }}>

@@ -100,13 +100,15 @@ check("OverviewTab", { Comp: OverviewTab, props: {
   fI:(n,r)=>"₹"+Math.round((n||0)*(r||0)),
   MONTHS, MONTHS_FULL, secSum, BarChartSVG, onOpenChat:noop, onGoTab:noop,
   showInr:true, cadInr:61.5, onToggleInr:noop, fxDate:"2026-05-30",
-}}, ["net worth", "ZyncBot", "Insights", "In My Pocket Today", "Savings rate", "6-month trend", "mirror"]);
+  liabilities:[{ id:"liab_x", name:"Home Loan", loanClass:"mortgage", initialPrincipal:400000, amortizationYears:25, annualInterestRate:5, paymentFrequency:"monthly", startDate:"2024-01-01" }],
+}}, ["net worth", "ZyncBot", "Insights", "In My Pocket Today", "Savings rate", "6-month trend", "mirror", "Liabilities", "Home Loan"]);
 
 check("SaveTab", { Comp: SaveTab, props: {
   portSum, fC, fS, yr:2026, mo:4, data, cats, lims,
-  getEffectiveLim, MONTHS, getMD, onSetData:noop, onSetLim:noop, CalcInput,
+  getEffectiveLim, MONTHS, MONTHS_FULL, getMD, onSetData:noop, onSetLim:noop,
+  onRenameCat:noop, onAddCat:noop, CalcInput,
   PortfolioTab, portfolioProps:{},
-}}, ["Portfolio value", "TFSA", "portfolio-component"]);
+}}, ["Portfolio value", "TFSA", "portfolio-component", "Add investment"]);
 
 check("ToolsTab", { Comp: ToolsTab, props: {
   user:"sri@x.com", cfg:{ displayName:"Sri" }, theme:"dark", bioEmail:"sri@x.com",
