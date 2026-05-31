@@ -72,6 +72,33 @@ export async function scheduleLoanReminder({ loanId, loanName, date, body, leadD
   }
 }
 
+// Schedule a one-off reminder at an arbitrary future moment (e.g. "in 10 minutes").
+//   { title, body, at (Date), tag? } — tag keeps the id stable so re-asking replaces it.
+// Returns { ok, reason?, id?, at? }.
+export async function scheduleReminderAt({ title, body, at, tag = "adhoc" }) {
+  if (!ON) return { ok: false, reason: "web" };
+  if (!(at instanceof Date) || isNaN(at)) return { ok: false, reason: "no-date" };
+  try {
+    const granted = await ensureNotificationPermission();
+    if (!granted) return { ok: false, reason: "denied" };
+    const LN = await _plugin();
+    const when = at.getTime() > Date.now() ? at : new Date(Date.now() + 60000);
+    const id = _notifId(`${tag}_${when.getTime()}`, "at");
+    await LN.schedule({
+      notifications: [{
+        id,
+        title: title || "Reminder",
+        body: body || "You asked me to remind you.",
+        schedule: { at: when, allowWhileIdle: true },
+        smallIcon: "ic_stat_icon_config_sample",
+      }],
+    });
+    return { ok: true, id, at: when };
+  } catch {
+    return { ok: false, reason: "error" };
+  }
+}
+
 // Cancel a previously scheduled loan reminder.
 export async function cancelLoanReminder(loanId) {
   if (!ON) return false;

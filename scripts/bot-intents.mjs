@@ -58,6 +58,7 @@ function makeCtx() {
   return {
     MONTHS, MONTHS_FULL, NOW, ls, fC, fS, getMD, secSum, rrspYearRange, rrspContributed, getEffectiveLim, _getSmartReminders,
     scheduleLoanReminder: async () => ({ ok: true, at: NOW }),
+    scheduleReminderAt: async ({ at }) => ({ ok: true, at: at || NOW }),
     data, cats, cfg, user: "sriramravi19@gmail.com", lims: {}, port, cadInr: 62.1, liabilities, plan: undefined,
     yr: 2026, mo: 4,
     onSetData: () => {}, onSetDataFor: () => {}, onSetLim: () => {}, onAddCat: () => {}, onDeleteCat: () => {},
@@ -122,7 +123,10 @@ expect("download my data as csv → guide", ask("download my data as csv").text,
 expect("sri tfsa → only self (nickname)", ask("sri tfsa balance").text, t => /TFSA/.test(t) && !t.includes("Priya TFSA"));
 expect("prepayment savings → figure, not list", ask("prepayment savings").text, t => /interest saved/i.test(t) && /Home Loan/.test(t) && !/projected interest/i.test(t));
 expect("how much interest saved → figure", ask("how much interest have I saved").text, t => /interest saved/i.test(t));
-expect("change mortgage rate (3 loans) → asks which", ask("change mortgage rate to 5.5%").text, t => /Which one|3 loans/i.test(t) && /Home Loan/.test(t) && /Trax Loan/.test(t));
+// "mortgage" resolves to the SINGLE mortgage-class loan directly (Home Loan) — a unique
+// class match is unambiguous, so the bot acts rather than re-asking. (Previously it asked
+// "which one"; the class-match-is-explicit change in _findLoan makes this act directly.)
+expect("change mortgage rate → resolves single mortgage loan", ask("change mortgage rate to 5.5%").text, t => /Updated \*\*Home Loan/.test(t) && /Re-amortized/.test(t));
 expect("change HOME LOAN rate → acts directly", ask("change home loan rate to 5.5%").text, t => /Updated \*\*Home Loan/.test(t) && /Re-amortized/.test(t));
 expect("set TRAX loan rate → acts directly", ask("set trax loan rate to 6%").text, t => /Updated \*\*Trax Loan/.test(t));
 expect("rent range typo jan ro may → 5 months", ask("add rent 2300 from jan ro may").text, t => /5 months/.test(t));
@@ -138,6 +142,34 @@ expect("typo 'comapre our incom' → comparison", ask("comapre our incom").text,
 expect("switch to dark mode", ask("switch to dark mode").text, t => /Dark mode/i.test(t));
 expect("top 3 expenses", ask("top 3 expenses").text, t => /Top/i.test(t) && /Mortgage/.test(t));
 expect("garbage falls back gracefully", ask("xyzqwerty").text, t => isFallback(t));
+
+// ── Reported loan-bug regressions (2026-05) ──
+// "when is next loan due" → next payment is the REGULAR EMI, never the prepayment-inflated
+// row. L1 (Home Loan) has a 5000 extra at period 30; the next-due amount must be far below
+// the principal+extra figure and not equal 5000-ish.
+expect("next home loan due → regular EMI not prepayment", ask("when is the next home loan payment due?").text, t => {
+  const m = t.match(/next payment of \*\*\$?([\d,]+(?:\.\d+)?)/i);
+  if (!m) return false;
+  const amt = parseFloat(m[1].replace(/,/g, ""));
+  return amt > 0 && amt < 10000; // a ~25y/450k monthly EMI is ~2.7k, never 5k+ prepayment
+});
+// "add 500 to home loan" → prepayment (not an expense / not a fallback)
+expect("'add 500 to home loan' → prepayment", ask("add 500 to home loan").text, t => /extra payment|prepay/i.test(t) && /Home Loan/.test(t) && !isFallback(t));
+// "remind me in 10 mins for the home loan payment" → relative reminder, sets in 10 min
+expect("'remind in 10 mins for loan' → relative reminder", ask("remind me in 10 mins for the home loan payment").text, t => /reminder in 10 minutes/i.test(t) && !isFallback(t));
+// "remind me in 2 hours" generic → relative reminder, not fallback
+expect("'remind me in 2 hours' → relative reminder", ask("remind me in 2 hours").text, t => /reminder in 2 hours/i.test(t) && !isFallback(t));
+
+// ── Hypothetical loan what-ifs MUST simulate, never log (critical: no data mutation) ──
+expect("'how much save if I prepay 10000' → simulate (nothing logged)", ask("how much interest would I save if I prepay 10000 on the mortgage").text, t => /What-if/i.test(t) && /nothing logged/i.test(t) && /interest saved/i.test(t));
+expect("'what would 300 biweekly do to car loan' → simulate not log", ask("what would 300 extra biweekly do to my car loan").text, t => /What-if/i.test(t) && /nothing logged/i.test(t) && !/🏦 Logged/.test(t));
+expect("'can I afford to prepay 5000' → simulate not log", ask("can I afford to prepay 5000 on the home loan").text, t => /What-if/i.test(t) && !/🏦 Logged/.test(t));
+// Class word resolves uniquely: "car loan" → the car loan, no "which loan?"
+expect("'switch car loan to monthly' → acts on car loan", ask("switch car loan to monthly").text, t => /Updated \*\*Trax Loan/.test(t) && !/Which/i.test(t));
+// Read-only rate question → info, never the mutation prompt
+expect("'what's my mortgage interest rate' → info not change-prompt", ask("what's my mortgage interest rate").text, t => /rate/i.test(t) && /%/.test(t) && !/Tell me the new value/i.test(t));
+// "prepayments saved me" plural must reach the savings report, not income comparison
+expect("'how much have my prepayments saved me' → savings report", ask("how much have my prepayments saved me").text, t => /Prepayment savings|interest saved/i.test(t) && !/Income Comparison/i.test(t));
 
 console.log(`\nGolden: ${pass} passed, ${fail} failed`);
 if (fail > 0 || crashes.length > 0) process.exit(1);

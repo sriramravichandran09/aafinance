@@ -42,28 +42,36 @@ export default function Hero({
   // the gradient.
   const bg = `linear-gradient(180deg, ${accent} 0%, color-mix(in srgb, ${accent} 55%, var(--bg)) 50%, var(--bg) 100%)`;
 
-  // Text colour follows the theme: dark text in light mode, white text in dark mode. The hero
-  // gradient fades into the page background, so matching the page's own light/dark keeps the
-  // text legible across the whole hero (especially the lower labels). Re-resolves on theme flip.
+  // Text color: pick white or a dark ink depending on what gives better contrast against
+  // the accent color at the TOP of the gradient (where text is densest). For low-luminance
+  // accents (purple, dark blue, green) white is fine. For high-luminance accents (orange,
+  // yellow, light pink) use a dark ink so text doesn't disappear into the bright band.
   const resolveTx = () => {
     try {
-      const bgRGB = toRGB(getComputedStyle(document.documentElement).getPropertyValue("--bg")) || [0, 0, 0];
-      // Light mode → deep ink that complements the coloured band (not harsh pure black);
-      // dark mode → white. A subtle shadow (below) keeps either legible over the accent.
+      const root = getComputedStyle(document.documentElement);
+      // Resolve the CSS variable to an actual hex/rgb value.
+      const accentRaw = root.getPropertyValue(accentVar).trim();
+      const accentRGB = toRGB(accentRaw);
+      if (accentRGB) {
+        // WCAG contrast: white on accent vs dark-ink on accent.
+        const L = luminanceRGB(accentRGB);
+        // Dark ink contrasts better when the accent is bright (luminance > 0.35 threshold).
+        return L > 0.35 ? "#1a1008" : "#fff";
+      }
+      // Fallback: use page background luminance (dark page → white text).
+      const bgRGB = toRGB(root.getPropertyValue("--bg")) || [0, 0, 0];
       return luminanceRGB(bgRGB) > 0.5 ? "#10243a" : "#fff";
     } catch { return "#fff"; }
   };
   const [txColor, setTxColor] = useState(resolveTx);
   const [isLight, setIsLight] = useState(false);
   useEffect(() => {
-    setTxColor(resolveTx());
-    try {
-      const bgRGB = toRGB(getComputedStyle(document.documentElement).getPropertyValue("--bg")) || [0, 0, 0];
-      setIsLight(luminanceRGB(bgRGB) > 0.5);
-    } catch { setIsLight(false); }
+    const color = resolveTx();
+    setTxColor(color);
+    setIsLight(color !== "#fff");
   }, [accentVar]);
-  // Soft shadow opposite the text colour, so the head text stays readable across the gradient.
-  const txShadow = isLight ? "0 1px 2px rgba(255,255,255,.35)" : "0 1px 3px rgba(0,0,0,.35)";
+  // Shadow: white text needs a dark drop-shadow; dark ink needs a light glow to lift off the gradient.
+  const txShadow = isLight ? "0 1px 4px rgba(255,255,255,.5)" : "0 1px 3px rgba(0,0,0,.4)";
 
   return (
     <div style={{

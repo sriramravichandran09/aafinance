@@ -73,20 +73,26 @@ function _extractResult(res) {
   };
 }
 
+// True when running on an iPad (user-agent check — works inside WKWebView).
+function _isIPad() {
+  try {
+    const ua = navigator.userAgent || "";
+    // iOS 13+ iPads report as "Macintosh" with a touch event, older ones say "iPad".
+    return /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  } catch { return false; }
+}
+
 export async function signInWithGoogle({ forcePrompt = true, timeoutMs = 60000 } = {}) {
   await ensureInit();
 
-  // iPad-specific strategy: On iPad the WKWebView presentation context for
-  // ASWebAuthenticationSession can silently hang, producing a black screen.
-  // Step 1 — try a silent (non-interactive) token restore first; if that
-  // succeeds we skip the UI entirely and avoid the presentation-context race.
+  // Silent restore path — skips the interactive sheet entirely when a session is alive.
+  // Prioritised on iPad where the interactive sheet presentation is most fragile.
   if (Capacitor.isNativePlatform() && !forcePrompt) {
     try {
       const isAlive = await isGoogleSessionAlive();
       if (isAlive) {
         const refreshed = await refreshGoogleAccessToken({ force: true });
         if (refreshed) {
-          // Build a minimal result from the refreshed token + cached profile
           const res = await SocialLogin.getAuthorizationCode({
             provider: "google",
             options: { scopes: SCOPES },
@@ -97,16 +103,25 @@ export async function signInWithGoogle({ forcePrompt = true, timeoutMs = 60000 }
     } catch { /* fall through to interactive flow */ }
   }
 
-  // Step 2 — interactive flow with a tighter timeout on native.
-  // If the SDK hangs (black screen), the timeout fires and the caller
-  // can surface a "try again" message rather than blocking forever.
-  const effectiveTimeout = Capacitor.isNativePlatform() ? Math.min(timeoutMs, 60000) : timeoutMs;
+  // On iPad, yield to the main run-loop before launching the auth sheet so that
+  // WKWebView's window hierarchy is fully committed and GIDSignIn can find a valid
+  // key window to present from. Without this yield the window may still be in a
+  // transitional state, causing the black-screen hang.
+  if (Capacitor.isNativePlatform() && _isIPad()) {
+    await new Promise(r => setTimeout(r, 120));
+  }
+
+  // Interactive flow. On iPad use a shorter timeout so the user sees a retry prompt
+  // quickly instead of staring at a black screen for 60 seconds.
+  const effectiveTimeout = Capacitor.isNativePlatform()
+    ? (_isIPad() ? 25000 : 60000)
+    : timeoutMs;
   const loginPromise = SocialLogin.login({
     provider: "google",
     options: { scopes: SCOPES, forcePrompt },
   });
   const timeoutPromise = new Promise((_, reject) =>
-    setTimeout(() => reject(new Error("Sign-in timed out — please try again. If you see a black screen, tap Cancel and retry.")), effectiveTimeout)
+    setTimeout(() => reject(new Error("Sign-in timed out — please try again.")), effectiveTimeout)
   );
   const res = await Promise.race([loginPromise, timeoutPromise]);
   return _extractResult(res);

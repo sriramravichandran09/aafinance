@@ -8,9 +8,10 @@
     "prebuild": "node scripts/bump-sw.mjs",
     "build": "vite build",
     "lint": "eslint .",
-    "test": "node scripts/check-refs.mjs && node scripts/smoke-tabs.mjs && node scripts/bot-intents.mjs",
+    "test": "node scripts/check-refs.mjs && node scripts/smoke-tabs.mjs && node scripts/bot-intents.mjs && node scripts/bot-loan-stress.mjs",
     "test:bot": "node scripts/bot-intents.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "postinstall": "patch-package"
   },
   "dependencies": {
     "@aparajita/capacitor-biometric-auth": "^10.0.0",
@@ -43,6 +44,7 @@
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17.4.0",
+    "patch-package": "^8.0.1",
     "typescript": "^6.0.3",
     "vite": "^8.0.4"
   }

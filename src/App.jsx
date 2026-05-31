@@ -41,7 +41,7 @@ const PK_USER   = (email, ws) => `aaFamPort6_${email}${wsSuffix(ws)}`;
 const LIMK_USER = (email, ws) => `aaFamLims6_${email}${wsSuffix(ws)}`;
 const CK_USER   = (email, ws) => `aaFamCfg6_${email}${wsSuffix(ws)}`;
 const PLANK_USER = (email, ws) => `aaFamPlan6_${email}${wsSuffix(ws)}`;
-const APP_VERSION = "2026.05.31.1704";
+const APP_VERSION = "2026.05.31.2021";
 
 // ─── AURORA design tokens (ZyncFin 2.0) ───────────────────────────────────────
 // Per-section accents drive the gradient hero color. CSS vars are injected at
@@ -886,10 +886,9 @@ function LoginScreen({ onLogin, onGuestLogin }) {
     } catch (e) {
       console.error("Google sign-in failed:", e);
       const msg = e?.message || "Sign-in failed — please try again";
-      // Friendlier iPad-specific hint when the timeout fires
-      const isIpadHang = msg.includes("timed out") || msg.includes("black screen");
-      setErr(isIpadHang
-        ? "Sign-in stalled — tap 'Try again' below. If a black screen appeared, close and reopen the app once."
+      const isTimeout = msg.includes("timed out");
+      setErr(isTimeout
+        ? "Sign-in timed out. Tap 'Try again' — the second attempt usually succeeds."
         : msg);
       setAttempt(a => a + 1);
       setLoading(false);

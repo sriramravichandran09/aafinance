@@ -165,7 +165,11 @@ export function nextPaymentDate(loan, asOf = new Date()) {
   const period = Math.min(st.elapsedPeriods, st.payoffPeriod - 1);
   const date = periodDate(loan, period);
   const row = st.schedule[period];
-  return { period, date, amount: row ? row.payment : st.monthlyPayment };
+  // The "next payment due" is the REGULAR scheduled EMI, never the prepayment-inflated
+  // figure. A logged extra/prepayment is baked into row.payment (= regular + extra) for
+  // the period it lands in, so subtract row.extra to recover the true recurring amount.
+  const amount = row ? (row.payment - (row.extra || 0)) : st.monthlyPayment;
+  return { period, date, amount };
 }
 
 // Simulate paying `extra` ON TOP of every remaining scheduled payment from the

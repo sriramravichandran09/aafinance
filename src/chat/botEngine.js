@@ -7,7 +7,7 @@ import { currentStatus, periodsToLabel, periodsPerYear, liabilityExpensesForMont
 export function createBot(ctx) {
   const {
     MONTHS, MONTHS_FULL, NOW, ls, fC, fS, getMD, secSum, rrspYearRange, rrspContributed, getEffectiveLim, _getSmartReminders,
-    scheduleLoanReminder,
+    scheduleLoanReminder, scheduleReminderAt,
     data, cats, yr, mo, cfg, user, lims, port, cadInr, liabilities, plan,
     onSetData, onSetDataFor, onSetLim, onAddCat, onDeleteCat, onSetTheme, onSetLiabilities, onSetPort,
     triggerSync, onEnableBio, onDisableBio, isGuest, bioEnabled,
@@ -36,6 +36,18 @@ function _liabToEngine(l) {
     history: l.history?.length ? l.history : [{ effectiveFromPeriod: 0, annualInterestRate: rate / 100 }],
     extraPayments: l.extraPayments || [],
   };
+}
+
+// Current annual interest rate of a stored liability, as a percentage (e.g. 5.5).
+// Prefers the latest history step (stored as a decimal); falls back to the percent field.
+function rateAtPeriodPct(l) {
+  if (l.history?.length) {
+    const latest = [...l.history].sort((a, b) => (a.effectiveFromPeriod || 0) - (b.effectiveFromPeriod || 0)).at(-1);
+    if (latest && Number.isFinite(latest.annualInterestRate)) {
+      return Math.round(latest.annualInterestRate * 1000) / 10; // decimal → %
+    }
+  }
+  return Math.round((parseFloat(l.annualInterestRate) || 0) * 10) / 10;
 }
 
 // ─── ZYNCBOT CHAT AI ─────────────────────────────────────────────────────────
@@ -934,8 +946,11 @@ function _chatBudgetHealth(data, cats, yr, mo, lims) {
     }
 
     // ── Date / time queries
-    if (/\b(what.*day|today.*date|date.*today|what.*date|what.*today|what day|current date|today is|day today|what time|current time)\b/.test(lower) ||
-        /^(date|time|today|day)$/.test(lower)) {
+    // Guard: a "due date" question about a loan/payment is NOT a "what's today" question —
+    // let it fall through to the next-payment handler.
+    if ((/\b(what.*day|today.*date|date.*today|what.*date|what.*today|what day|current date|today is|day today|what time|current time)\b/.test(lower) ||
+        /^(date|time|today|day)$/.test(lower)) &&
+        !/\b(loan|mortgage|emi|payment|due|liabilit|debt|car)\b/.test(lower)) {
       const days = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
       const d = NOW;
       const dayName = days[d.getDay()];
@@ -1014,21 +1029,113 @@ function _chatBudgetHealth(data, cats, yr, mo, lims) {
       const named = _liabList.find(l => l.name && lower.includes(l.name.toLowerCase().split(" ")[0]));
       if (named) return { loan: named, explicit: true };
       if (_liabList.length === 1) return { loan: _liabList[0], explicit: true };
-      const byClass = _liabList.find(l =>
-        (/\b(mortgage|home)\b/.test(lower) && /mortgage/.test(l.loanClass || "")) ||
-        (/\bcar\b/.test(lower) && /car/.test(l.loanClass || "")));
-      return { loan: byClass || null, explicit: false };
+      // Class words ("mortgage"/"home", "car"/"auto") resolve to a loan of that class.
+      // If exactly ONE loan matches the class, treat it as explicit — "mortgage" can only
+      // mean the single mortgage-class loan, so no need to re-ask "which loan?".
+      const classMatches = _liabList.filter(l =>
+        ((/\b(mortgage|home)\b/.test(lower)) && /mortgage/.test(l.loanClass || "")) ||
+        ((/\b(car|auto|vehicle)\b/.test(lower)) && /car/.test(l.loanClass || "")) ||
+        ((/\b(personal)\b/.test(lower)) && /personal/.test(l.loanClass || "")) ||
+        ((/\b(student)\b/.test(lower)) && /student/.test(l.loanClass || "")));
+      if (classMatches.length === 1) return { loan: classMatches[0], explicit: true };
+      return { loan: classMatches[0] || null, explicit: false };
     };
     const _fmtDate = (d) => d instanceof Date && !isNaN(d)
       ? `${MONTHS_FULL[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}` : "—";
     const _freqWord = (f) => ({ monthly: "month", biweekly: "2 weeks", weekly: "week" }[f] || "month");
 
-    // ── Loan extra / excess / prepayment ────────────────────────────────────────
+    // ── Relative-time reminder: "remind me in 10 mins (for the loan payment)" ─────
+    // A reminder with an explicit "in N minutes/hours" is a one-off alarm, not the
+    // day-before loan reminder. Handle it generically so it doesn't fall through to
+    // the loan-date reminder (which would set it for the wrong time).
+    {
+      const relMatch = lower.match(/\bin\s+(\d+)\s*(min|mins|minute|minutes|hour|hours|hr|hrs)\b/);
+      const wantsRem = /\b(remind|reminder|notify|alert|ping me|set.*reminder|set.*alarm)\b/.test(lower);
+      if (relMatch && wantsRem) {
+        const n = parseInt(relMatch[1], 10);
+        const unit = relMatch[2];
+        const ms = /hour|hr/.test(unit) ? n * 3600000 : n * 60000;
+        const at = new Date(Date.now() + ms);
+        // If a loan is named/implied, personalise the reminder; otherwise generic.
+        const loanGuess = _findLoan().loan;
+        const aboutLoan = loanGuess && /\b(loan|mortgage|emi|payment|home|car|debt)\b/.test(lower);
+        const label = aboutLoan
+          ? `${loanGuess.name || "loan"} payment`
+          : (lower.replace(/.*\b(for|about|to)\b/, "").trim() || "your reminder");
+        const unitLbl = /hour|hr/.test(unit) ? `${n} hour${n === 1 ? "" : "s"}` : `${n} minute${n === 1 ? "" : "s"}`;
+        return {
+          text: `⏰ Setting a reminder in ${unitLbl}…`,
+          async: async () => {
+            const r = await scheduleReminderAt({
+              title: aboutLoan ? `${loanGuess.name || "Loan"} payment` : "Reminder",
+              body: aboutLoan
+                ? `Reminder about your ${loanGuess.name || "loan"} payment.`
+                : `Reminder: ${label}.`,
+              at,
+              tag: aboutLoan ? `loan_${loanGuess.id}` : "adhoc",
+            });
+            if (r.ok) return `✅ Done — I'll remind you in ${unitLbl} (at ${r.at.getHours()}:${String(r.at.getMinutes()).padStart(2, "0")}).`;
+            if (r.reason === "denied") return `I need notification permission. Enable it in iOS Settings → ZyncFin → Notifications, then ask again.`;
+            if (r.reason === "web") return `Reminders fire on your iPhone — open ZyncFin on your phone and ask again.`;
+            return `Couldn't set that reminder just now — please try again.`;
+          },
+        };
+      }
+    }
+
+    // ── Hypothetical prepayment / what-if SIMULATION (never mutates) ─────────────
+    // Must run BEFORE the logging handler so questions like "if I add 1k how much can I
+    // save", "how much would I save if I prepay 10000", "simulate paying 500 extra",
+    // "what happens if I throw 15k at the mortgage" SIMULATE rather than LOG a payment.
+    // Recurring framing ("every", "each", "along with biweekly/monthly") → recurring sim.
+    {
+      const hypothetical = /\b(if i|would i|how much.*(save|sooner|faster|quicker|shave|cut|less)|simulate|what.*(happen|if)|what would.*(do|happen|save)|suppose|imagine|hypothetical|projection|model|can i afford to (prepay|pay|add|put))\b/.test(lower);
+      const aboutPrepay = /\b(extra|excess|prepay|prepaid|prepayment|lump|additional|toward|towards|pay\s+down|overpay|advance|add|put|throw|chuck|drop)/.test(lower);
+      // Loan context: an explicit loan word, OR a frequency word + "save" (e.g. "add 100
+      // along with biweekly how much can I save" — clearly about a loan), OR "prepay(ment)".
+      const loanWord = /\b(mortgage|loan|liabilit|emi|debt|car loan|home loan)\b/.test(lower) ||
+                       /\bprepay/.test(lower) ||
+                       (/\b(biweekly|bi-?weekly|weekly|monthly)\b/.test(lower) && /\b(save|saving|sooner|payoff|pay\s*off)\b/.test(lower));
+      if (_liabList.length > 0 && hypothetical && aboutPrepay && loanWord && /\d/.test(lower)) {
+        // Resolve the loan: named/class first; if only a frequency word is given, match a
+        // loan with that payment frequency; else the sole loan; else ask.
+        let { loan, explicit } = _findLoan();
+        if (!explicit) {
+          const freqWant = /\bbi-?weekly\b/.test(lower) ? "biweekly" : /\bweekly\b/.test(lower) ? "weekly" : /\bmonthly\b/.test(lower) ? "monthly" : null;
+          if (freqWant) {
+            const byFreq = _liabList.filter(l => (l.paymentFrequency || "monthly") === freqWant);
+            if (byFreq.length === 1) { loan = byFreq[0]; explicit = true; }
+          }
+        }
+        if (!loan || (!explicit && _liabList.length > 1)) {
+          return { text: `Which loan should I model that on — ${_liabList.map(l => l.name || "loan").join(", ")}? e.g. "if I prepay 5000 on ${_liabList[0].name || "the mortgage"} how much do I save?"` };
+        }
+        const amt = _parseAmt(lower) || 0;
+        if (amt <= 0) return { text: `How much extra should I model on **${loan.name || "the loan"}**? e.g. "if I prepay 5000 on it, how much do I save?"` };
+        const engineLoan = _liabToEngine(loan);
+        const recurring = /\b(every|each|recurring|per\s+(payment|month|week)|monthly|biweekly|bi-?weekly|weekly|along with)\b/.test(lower);
+        if (recurring) {
+          const sim = simulateRecurringExtra(engineLoan, amt);
+          const freq = _freqWord(loan.paymentFrequency || "monthly");
+          const savedLbl = periodsToLabel(sim.periodsSaved, sim.base.periodsPerYear);
+          const baseLeft = periodsToLabel(Math.max(0, sim.base.payoffPeriod - currentStatus(engineLoan).elapsedPeriods), sim.base.periodsPerYear);
+          return { text: `🔮 **What-if on ${loan.name || "your loan"}** — extra **${fC(amt)}** every ${freq} (nothing logged):\n\n• Closes around **${_fmtDate(sim.newPayoffDate)}**\n• That's **${savedLbl} sooner** (vs. ~${baseLeft} left now)\n• Total interest saved: **${fC(sim.interestSaved)}**\n\nWant to log the first one? Say "pay an extra ${Math.round(amt)} on ${(loan.name || "the loan").split(" ")[0].toLowerCase()}".` };
+        }
+        const st = currentStatus(engineLoan);
+        const period = Math.max(0, Math.min(st.elapsedPeriods, st.payoffPeriod - 1));
+        const sim = simulatePrepayment(engineLoan, { period, amount: amt });
+        const savedLbl = periodsToLabel(sim.periodsSaved, st.periodsPerYear);
+        return { text: `🔮 **What-if on ${loan.name || "your loan"}** — one-time prepayment of **${fC(amt)}** (nothing logged):\n\n• Interest saved: **${fC(sim.interestSaved)}**\n• Time shaved off: **${savedLbl}**\n\nWant to actually log it? Say "prepay ${Math.round(amt)} on ${(loan.name || "the loan").split(" ")[0].toLowerCase()}".` };
+      }
+    }
+
+    // ── Loan extra / excess / prepayment (ACTUAL logging) ───────────────────────
     // "pay an extra 500 on my mortgage", "make an excess payment of 1000",
-    // "prepay 2000 on the home loan", "put an extra 100 toward the car loan"
+    // "prepay 2000 on the home loan", "put an extra 100 toward the car loan",
+    // "add 500 to home loan" (a bare add to a loan = a prepayment, never an expense row)
     if (_liabList.length > 0 &&
         /\b(mortgage|loan|liabilit|emi|debt|car loan|home loan)\b/.test(lower) &&
-        /\b(extra|excess|prepay|prepayment|lump|additional|toward|towards|pay\s+down|put\s+down|overpay|advance)\b/.test(lower) &&
+        /\b(extra|excess|prepay|prepayment|lump|additional|toward|towards|pay\s+down|put\s+down|overpay|advance|add|put)\b/.test(lower) &&
         /\d/.test(lower) && !/\b(every|each|recurring|monthly\s+extra)\b/.test(lower)) {
       const { loan, explicit } = _findLoan();
       if (!loan || (!explicit && _liabList.length > 1)) {
@@ -1038,10 +1145,16 @@ function _chatBudgetHealth(data, cats, yr, mo, lims) {
       if (amt <= 0) return { text: `How much extra would you like to put toward **${loan.name || "the loan"}**? e.g. "pay an extra 500 on it".` };
       const engineLoan = _liabToEngine(loan);
       const st = currentStatus(engineLoan);
-      const period = Math.min(st.elapsedPeriods, st.payoffPeriod - 1);
-      const extra = { period: Math.max(0, period), amount: amt };
+      const period = Math.max(0, Math.min(st.elapsedPeriods, st.payoffPeriod - 1));
+      const extra = { period, amount: amt };
       const sim = simulatePrepayment(engineLoan, extra);
-      const updated = { ...loan, extraPayments: [...(loan.extraPayments || []), extra] };
+      // Dedup the current period so repeated prepayments replace (not stack) — same
+      // behaviour as the Flow-tab edit sheet's onPrepayLiability, keeping the two paths
+      // consistent and idempotent on re-entry.
+      const updated = {
+        ...loan,
+        extraPayments: [...(loan.extraPayments || []).filter(ep => ep.period !== period), extra],
+      };
       onSetLiabilities((liabilities || _liabList).map(l => l.id === loan.id ? updated : l));
       const newSt = currentStatus(_liabToEngine(updated));
       const left = periodsToLabel(Math.max(0, newSt.payoffPeriod - newSt.elapsedPeriods), newSt.periodsPerYear);
@@ -1075,9 +1188,15 @@ function _chatBudgetHealth(data, cats, yr, mo, lims) {
       const wantsReminder = /\b(remind|reminder|notify|notification|alert|tell me when|ping me)\b/.test(lower);
       const asksNext = /\b(next|upcoming|due|when.*(pay|payment|emi)|payment date|due date)\b/.test(lower) &&
                        /\b(mortgage|loan|liabilit|emi|payment|debt|car loan|home loan)\b/.test(lower);
+      // Bare "when is next due" / "when is the next payment" with no explicit loan word:
+      // if there's exactly one loan it can only mean that loan — answer it rather than
+      // bailing to the generic "I'm not sure" fallback.
+      const asksNextBare = _liabList.length === 1 &&
+                           /\bnext\b/.test(lower) &&
+                           /\b(due|payment|pay|when)\b/.test(lower);
       // Also match "remind me about the home payment", "remind me about EMI", etc.
       const wantsLoanReminder = wantsReminder && /\b(mortgage|loan|liabilit|emi|payment|debt|car|home|pay)\b/.test(lower);
-      if (_liabList.length > 0 && (asksNext || wantsLoanReminder)) {
+      if (_liabList.length > 0 && (asksNext || asksNextBare || wantsLoanReminder)) {
         const loan = _findLoan().loan || _liabList[0];
         const next = nextPaymentDate(_liabToEngine(loan));
         if (!next) return { text: `🎉 **${loan.name || "That loan"}** looks fully paid off — no upcoming payments.` };
@@ -1107,14 +1226,23 @@ function _chatBudgetHealth(data, cats, yr, mo, lims) {
     // ── Liability rate / frequency modification ────────────────────────────────
     // "change mortgage interest rate to 5.45%", "set car loan to biweekly",
     // "update home loan rate to 6.2% starting period 12"
+    // Guarded so read-only questions ("what's my rate", "interest saved", "how much
+    // interest will I pay") do NOT fall in here: require a mutation verb AND a target
+    // value (a % or an explicit frequency word). "save"/"saved" never enters (that's the
+    // savings report below). "what/how much" with no change verb never enters.
+    const _hasMutVerb = /\b(change|update|set|switch|make|adjust|revise)\b/.test(lower);
+    const _hasNewRate = /\d{1,2}(?:\.\d{1,3})?\s*%/.test(lower);
+    const _hasFreqWord = /\b(biweekly|bi-weekly|weekly|monthly)\b/.test(lower);
+    const _isReadOnly = /\b(what|how much|tell me|show|saved|saving|savings)\b/.test(lower) && !_hasMutVerb;
     if ((liabilities && liabilities.length > 0) &&
         /\b(mortgage|loan|liabilit|emi|debt|car loan|home loan)\b/.test(lower) &&
-        /\b(rate|interest|biweekly|bi-weekly|weekly|monthly|frequency|change|update|set|switch)\b/.test(lower)) {
-      // Locate the target loan by a name keyword, else fall back to the only/first loan.
-      const named = liabilities.find(l => l.name && lower.includes(l.name.toLowerCase().split(" ")[0]));
-      const byClass = liabilities.find(l =>
-        (/\bmortgage|home\b/.test(lower) && /mortgage/.test(l.loanClass || "")) ||
-        (/\bcar\b/.test(lower) && /car/.test(l.loanClass || "")));
+        /\b(rate|interest|biweekly|bi-weekly|weekly|monthly|frequency)\b/.test(lower) &&
+        _hasMutVerb && (_hasNewRate || _hasFreqWord) && !_isReadOnly) {
+      // Locate the target loan. _findLoan treats a unique name/class match as explicit
+      // ("car loan" → the only car-class loan), so we don't re-ask when it's unambiguous.
+      const _fl = _findLoan();
+      const named = _fl.explicit ? _fl.loan : null;
+      const byClass = _fl.loan;
       const loan = named || byClass || (liabilities.length === 1 ? liabilities[0] : null);
 
       // Frequency change
@@ -1167,11 +1295,35 @@ function _chatBudgetHealth(data, cats, yr, mo, lims) {
       return { text: applyAndReport() };
     }
 
+    // ── Read-only loan info: rate / total interest (no mutation) ─────────────────
+    // "what's my mortgage interest rate", "how much interest will I pay in total on the
+    // home loan". These are questions, not changes — they must not hit the mutation handler.
+    if (_liabList.length > 0 &&
+        /\b(what|how much|tell me|show)\b/.test(lower) &&
+        /\b(rate|interest)\b/.test(lower) &&
+        !/\b(saved|saving|savings)\b/.test(lower) &&
+        !/\d{1,2}(?:\.\d{1,3})?\s*%/.test(lower)) {
+      const { loan, explicit } = _findLoan();
+      const targets = (explicit && loan) ? [loan] : _liabList;
+      const asksTotalInterest = /\b(total|in total|overall|altogether|lifetime|how much interest)\b/.test(lower) ||
+                                /\binterest\b.*\bpay\b/.test(lower) || /\bpay\b.*\binterest\b/.test(lower);
+      let lines = "";
+      for (const l of targets) {
+        const st = currentStatus(_liabToEngine(l));
+        const ratePct = (rateAtPeriodPct(l));
+        lines += asksTotalInterest
+          ? `\n• **${l.name || "Loan"}** — projected total interest **${fC(st.totalInterest)}** (rate ${ratePct}%)`
+          : `\n• **${l.name || "Loan"}** — interest rate **${ratePct}%**, payment ${fC(st.monthlyPayment)}/${(l.paymentFrequency||"monthly").slice(0,2)}`;
+      }
+      const head = asksTotalInterest ? `💸 **Projected interest**` : `📊 **Loan rate${targets.length > 1 ? "s" : ""}**`;
+      return { text: `${head}${lines}` };
+    }
+
     // ── Prepayment savings report ────────────────────────────────────────────────
     // "prepayment savings", "how much interest have I saved", "interest saved on my mortgage"
     if (_liabList.length > 0 &&
         /\b(saved|saving|savings)\b/.test(lower) &&
-        /\b(prepay|prepayment|interest|extra\s+payment|extra|early|payoff|pay\s*off)\b/.test(lower)) {
+        /\b(prepay|prepaid|interest|extra\s+payment|extra|early|payoff|pay\s*off)/.test(lower)) {
       const { loan, explicit } = _findLoan();
       const targets = (explicit && loan) ? [loan] : _liabList;
       let lines = "", totalSaved = 0, any = false;
@@ -1440,8 +1592,12 @@ function _chatBudgetHealth(data, cats, yr, mo, lims) {
       if (!liabs.length) {
         return { text: `You don't have any loans tracked yet. 🏦\n\nAdd one in the **Flow tab → Liabilities → ＋ Add loan** — mortgage, car loan, or a personal line. I'll then track the amortization, payoff date, and any prepayment savings.` };
       }
-      // Optionally target a specific loan by name keyword.
-      const named = liabs.find(l => l.name && lower.includes(l.name.toLowerCase().split(" ")[0]));
+      // Optionally target a specific loan — by name keyword OR by class word
+      // ("car"/"mortgage"/"home"). _findLoan resolves a unique class match as explicit,
+      // so "when will the car loan be paid off" targets just the car loan.
+      const byName = liabs.find(l => l.name && lower.includes(l.name.toLowerCase().split(" ")[0]));
+      const fl = _findLoan();
+      const named = byName || (fl.explicit ? fl.loan : null);
       const targets = named ? [named] : liabs;
       let totalBal = 0, totalInt = 0;
       let lines = "";

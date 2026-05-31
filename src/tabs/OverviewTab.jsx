@@ -33,8 +33,9 @@ export default function OverviewTab({
   const earn = sum(md.earn), exp = sum(md.exp), inv = sum(md.inv);
   const surplus = earn - exp - inv;
 
-  const portMV = (port || []).reduce((s, p) => s + (p.mvCAD || 0), 0);
-  // YTD invested
+  // Use portSum.mv (live-price-aware, computed in App) rather than re-deriving from stale mvCAD.
+  const portMV = portSum?.mv ?? (port || []).reduce((s, p) => s + (p.mvCAD || 0), 0);
+  // YTD invested — sum invest rows across all months up to and including the viewed month.
   let ytdInv = 0;
   for (let m = 0; m <= mo; m++) {
     const r = data?.[yr]?.[m]?.inv;

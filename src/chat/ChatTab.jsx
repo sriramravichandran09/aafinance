@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { MONTHS, MONTHS_FULL, NOW, ls, fC, fS, getMD, secSum, rrspYearRange, rrspContributed, getEffectiveLim, _getSmartReminders, ZyncBotIcon } from "../App.jsx";
-import { scheduleLoanReminder } from "../utils/notifications.js";
+import { scheduleLoanReminder, scheduleReminderAt } from "../utils/notifications.js";
 import { createBot } from "./botEngine.js";
 
 // Seeded Fisher–Yates shuffle for the suggestion-chip pool (stable per session).
@@ -186,7 +186,7 @@ export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, c
   function processAndSend(text) {
     const bot = createBot({
       MONTHS, MONTHS_FULL, NOW, ls, fC, fS, getMD, secSum, rrspYearRange, rrspContributed, getEffectiveLim, _getSmartReminders,
-      scheduleLoanReminder,
+      scheduleLoanReminder, scheduleReminderAt,
       data, cats, yr, mo, cfg, user, lims, port, cadInr, liabilities, plan: undefined,
       onSetData, onSetDataFor, onSetLim, onAddCat, onDeleteCat, onSetTheme, onSetLiabilities, onSetPort,
       triggerSync, onEnableBio, onDisableBio, isGuest, bioEnabled,
