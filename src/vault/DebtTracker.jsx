@@ -3,7 +3,36 @@
 // handles mid-tenure rate revisions, and includes a live prepayment simulator.
 
 import { useState } from "react";
-import { amortize, currentStatus, simulatePrepayment, periodsToLabel, periodsPerYear, getLiabilityHistory, cumulativeLiabilitySavings } from "../utils/debtEngine.js";
+import { amortize, currentStatus, simulatePrepayment, periodsToLabel, periodsPerYear, getLiabilityHistory, cumulativeLiabilitySavings, nextPaymentDate } from "../utils/debtEngine.js";
+import { scheduleLoanReminder, cancelLoanReminder } from "../utils/notifications.js";
+
+// Normalise a stored liability record into the amortization-engine shape (numbers + history).
+function _toEngine(l) {
+  const rate = parseFloat(l.annualInterestRate) || 0;
+  return {
+    initialPrincipal: parseFloat(l.initialPrincipal) || 0,
+    amortizationYears: parseFloat(l.amortizationYears) || 0,
+    paymentFrequency: l.paymentFrequency || "monthly",
+    startDate: l.startDate || null,
+    history: l.history?.length ? l.history : [{ effectiveFromPeriod: 0, annualInterestRate: rate / 100 }],
+    extraPayments: l.extraPayments || [],
+  };
+}
+
+// Schedule (or cancel) the day-before payment reminder for a loan based on its remindMe flag.
+async function syncLoanReminder(loan, fC) {
+  try {
+    if (loan.remindMe === false) { await cancelLoanReminder(loan.id); return; }
+    const next = nextPaymentDate(_toEngine(loan));
+    if (!next?.date) return;
+    await scheduleLoanReminder({
+      loanId: loan.id,
+      loanName: loan.name || "Loan",
+      date: next.date,
+      body: `Your ${loan.name || "loan"} payment of ${fC ? fC(next.amount) : next.amount} is due tomorrow.`,
+    });
+  } catch { /* non-fatal — web / no permission */ }
+}
 
 const LOAN_ICONS = { mortgage:"🏠", car_loan:"🚗", personal:"📉", student:"🎓", other:"🏷️" };
 const FREQS = [["monthly","Monthly"],["biweekly","Biweekly"],["weekly","Weekly"]];
@@ -15,6 +44,7 @@ function blankLoan() {
     initialPrincipal: "", amortizationYears: "", annualInterestRate: "",
     paymentFrequency: "monthly", startDate: new Date().toISOString().slice(0, 10),
     history: [], extraPayments: [],
+    remindMe: true, // payment reminders on by default; user can toggle off in the form
   };
 }
 
@@ -79,6 +109,8 @@ export default function DebtTracker({ liabilities = [], onSetLiabilities, fC }) 
     const exists = liabilities.some(l => l.id === form.id);
     onSetLiabilities(exists ? liabilities.map(l => l.id === form.id ? form : l) : [...liabilities, form]);
     setEditing(null); setOpenId(form.id);
+    // Schedule (or cancel) the day-before payment reminder per the form's toggle.
+    syncLoanReminder(form, fC);
   }
   function remove(id) { onSetLiabilities(liabilities.filter(l => l.id !== id)); setOpenId(null); }
   function patch(id, patchObj) { onSetLiabilities(liabilities.map(l => l.id === id ? { ...l, ...patchObj } : l)); }
@@ -379,6 +411,21 @@ function LoanForm({ form, onChange, onSave, onCancel }) {
             ))}
           </div>
         </Field>
+
+        {/* Payment reminder opt-in. When on, the app schedules a local notification the day
+            before each payment (and re-schedules on every app open so it stays current). */}
+        <div
+          onClick={() => set("remindMe", form.remindMe === false ? true : false)}
+          style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:10, padding:"12px 14px", marginBottom:12, borderRadius:12, border:"1px solid var(--bg-3)", background:"var(--bg-2)", cursor:"pointer" }}
+        >
+          <div>
+            <div style={{ fontSize:14, fontWeight:700, color:"var(--tx)" }}>🔔 Payment reminders</div>
+            <div style={{ fontSize:11.5, color:"var(--tx-mut)", marginTop:2 }}>Notify me the day before each payment is due</div>
+          </div>
+          <div style={{ width:44, height:26, borderRadius:13, background: form.remindMe !== false ? "var(--acc-save)" : "var(--bg-3)", position:"relative", transition:"background .18s", flexShrink:0 }}>
+            <div style={{ position:"absolute", top:3, left: form.remindMe !== false ? 21 : 3, width:20, height:20, borderRadius:"50%", background:"#fff", transition:"left .18s", boxShadow:"0 1px 3px rgba(0,0,0,.3)" }} />
+          </div>
+        </div>
 
         <div style={{ display:"flex", gap:8, marginTop:6 }}>
           <button onClick={onCancel} style={{ ...btnGhost, flex:"0 0 30%" }}>Cancel</button>

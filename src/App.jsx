@@ -41,7 +41,7 @@ const PK_USER   = (email, ws) => `aaFamPort6_${email}${wsSuffix(ws)}`;
 const LIMK_USER = (email, ws) => `aaFamLims6_${email}${wsSuffix(ws)}`;
 const CK_USER   = (email, ws) => `aaFamCfg6_${email}${wsSuffix(ws)}`;
 const PLANK_USER = (email, ws) => `aaFamPlan6_${email}${wsSuffix(ws)}`;
-const APP_VERSION = "2026.05.31.2021";
+const APP_VERSION = "2026.05.31.2050";
 
 // ─── AURORA design tokens (ZyncFin 2.0) ───────────────────────────────────────
 // Per-section accents drive the gradient hero color. CSS vars are injected at
@@ -97,7 +97,10 @@ const SESSION_KEY    = "aaFamSess";
 // How long after the last activity a Face-ID-enrolled user can re-open/refresh the
 // app without being challenged again. Stops the "asks for Face ID on every refresh"
 // annoyance while still locking after a real idle gap.
-const BIO_UNLOCK_GRACE_MS = 12 * 60 * 60 * 1000; // 12 hours
+// Grace window after which a re-open requires re-authentication (Face ID / Google).
+// Kept short — like a banking app — so "opening after some time" always re-challenges.
+// Only covers accidental reloads and quick task-switches, NOT a genuine idle gap.
+const BIO_UNLOCK_GRACE_MS = 2 * 60 * 1000; // 2 minutes
 const LIVE_PX_KEY    = "aaFamLivePx";
 // Hours of day (24h) at which to auto-fetch live prices
 const LIVE_FETCH_HOURS_WEEKDAY = [9.583, 13.0, 16.0]; // 09:35, 13:00, 16:00
@@ -1726,13 +1729,13 @@ async function fetchYahooPrice(symbol) {
 }
 
 // ─── PORTFOLIO TAB ───────────────────────────────────────────────────────────
-function _PortfolioTabImpl({ port, portSum, cadInr, showInr, onSetPort, livePrices, onFetchLive, liveLoading, liveFetchTs, cfg }) {
+function _PortfolioTabImpl({ port, portSum, cadInr, showInr, onSetPort, livePrices, onFetchLive, liveLoading, liveFetchTs, cfg, onAddInvestmentContribution }) {
   const baseCur = (cfg?.baseCur || "CAD").toUpperCase();
   const defMkt = CURRENCY_MARKET_DEFAULTS[baseCur]?.market || "TSE";
   const defEx  = CURRENCY_MARKET_DEFAULTS[baseCur]?.tickerEx || "SHOP";
   const defName= CURRENCY_MARKET_DEFAULTS[baseCur]?.nameEx || "Company Name";
   const [showAdd, setShowAdd] = useState(false);
-  const [form, setForm] = useState({ name:"", cur:baseCur, market:defMkt, ticker:"", pos:"", avg:"", price:"" });
+  const [form, setForm] = useState({ name:"", cur:baseCur, market:defMkt, ticker:"", pos:"", avg:"", price:"", acct:"" });
   const [detail, setDetail] = useState(null);
   const [editForm, setEditForm] = useState(null);
 
@@ -1764,9 +1767,15 @@ function _PortfolioTabImpl({ port, portSum, cadInr, showInr, onSetPort, livePric
     const market = (form.market||"").toUpperCase().trim();
     const mv2 = pos*price, buy = pos*avg, pl = mv2-buy;
     const rate = cur==="INR"?(cadInr?1/cadInr:0.016):cur==="USD"?1.36:1;
-    const newPort = [...port, { name:form.name, cur, ticker, market, pos, avg, price, mvCAD:mv2*rate, buyCAD:buy*rate, profit:pl*rate, pct:buy>0?(pl/buy)*100:0 }];
+    const acct = form.acct || ""; // "", "rrsp", "tfsa", or "fhsa"
+    const newPort = [...port, { name:form.name, cur, ticker, market, pos, avg, price, acct, mvCAD:mv2*rate, buyCAD:buy*rate, profit:pl*rate, pct:buy>0?(pl/buy)*100:0 }];
     onSetPort(newPort);
-    setForm({ name:"", cur:baseCur, market:defMkt, ticker:"", pos:"", avg:"", price:"" });
+    // Registered-account buy → fold the cost basis (buy value in base currency) into this
+    // month's matching RRSP/TFSA/FHSA contribution. Only the BUY value is added.
+    if (acct && buy > 0 && onAddInvestmentContribution) {
+      onAddInvestmentContribution(acct, buy * rate);
+    }
+    setForm({ name:"", cur:baseCur, market:defMkt, ticker:"", pos:"", avg:"", price:"", acct:"" });
     setShowAdd(false);
     // Pass the fresh port directly — React's state may not have flushed by the time the timer fires.
     if (ticker) setTimeout(() => onFetchLive && onFetchLive(newPort), 300);
@@ -1861,7 +1870,7 @@ function _PortfolioTabImpl({ port, portSum, cadInr, showInr, onSetPort, livePric
       </div>
 
       <button onClick={() => {
-          if (!showAdd) setForm({ name:"", cur:baseCur, market:defMkt, ticker:"", pos:"", avg:"", price:"" });
+          if (!showAdd) setForm({ name:"", cur:baseCur, market:defMkt, ticker:"", pos:"", avg:"", price:"", acct:"" });
           setShowAdd(!showAdd);
         }} style={{ display:"flex", alignItems:"center", gap:8, padding:"10px 12px", background:"transparent", border:"1px dashed var(--aa-border2)", borderRadius:12, cursor:"pointer", color:"var(--aa-text2)", fontSize:12, fontWeight:500, width:"100%", marginBottom:12, fontFamily:"inherit" }}>
         ＋ Add holding manually
@@ -1876,6 +1885,25 @@ function _PortfolioTabImpl({ port, portSum, cadInr, showInr, onSetPort, livePric
               style={{ width:"100%", padding:"9px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:9, color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none", marginBottom:8 }}
             />
           ))}
+
+          {/* Optional registered-account tag. When set, the holding's BUY value is added to
+              this month's matching RRSP/TFSA/FHSA contribution. Selling won't remove it. */}
+          <div style={{ fontSize:11, fontWeight:600, color:"var(--aa-text2)", margin:"2px 0 6px" }}>Registered account (optional)</div>
+          <div style={{ display:"flex", gap:6, marginBottom:10, flexWrap:"wrap" }}>
+            {[["","None"],["rrsp","RRSP"],["tfsa","TFSA"],["fhsa","FHSA"]].map(([val,lbl]) => (
+              <button key={val||"none"} onClick={() => setForm(f=>({...f, acct: val}))}
+                style={{ flex:"1 1 22%", padding:"8px 0", borderRadius:9, cursor:"pointer", fontSize:12, fontWeight:700, fontFamily:"inherit",
+                  border:`1px solid ${form.acct===val ? "var(--aa-acc-earn)" : "var(--aa-border2)"}`,
+                  background: form.acct===val ? "var(--aa-acc-earn)" : "var(--aa-card2)",
+                  color: form.acct===val ? "#000" : "var(--aa-text2)" }}>{lbl}</button>
+            ))}
+          </div>
+          {form.acct && (
+            <div style={{ fontSize:10.5, color:"var(--aa-text3)", marginBottom:10, lineHeight:1.5 }}>
+              ℹ️ The buy value will be added to your {form.acct.toUpperCase()} contribution for this month.
+            </div>
+          )}
+
           <div style={{ display:"flex", gap:8 }}>
             <button onClick={addHolding} style={{ flex:1, padding:11, borderRadius:10, border:"none", cursor:"pointer", fontSize:13, fontWeight:700, color:"#000", background:"var(--aa-acc-earn)", fontFamily:"inherit" }}>Add</button>
             <button onClick={() => setShowAdd(false)} style={{ flex:1, padding:11, borderRadius:10, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:13, fontWeight:700, color:"var(--aa-text2)", background:"var(--aa-card2)", fontFamily:"inherit" }}>Cancel</button>
@@ -3093,6 +3121,28 @@ export default function App() {
     setLiabilities(ls.get(`aaFamLiab_${user}`) || []);
     setImpulseItems(ls.get(`aaFamImpulse_${user}`) || []);
   }, [user]);
+
+  // Bank-app-style notification refresh: on every app entry, (re)schedule EMI reminders,
+  // recurring-bill nudges, and the throttled weekly insight. iOS delivers the pre-scheduled
+  // local notifications even while the app is closed. Native-only; no-ops on web. Guests skip.
+  useEffect(() => {
+    if (screen !== "app" || !user || user === GUEST_EMAIL) return;
+    if (!Capacitor.isNativePlatform()) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const { refreshAllNotifications } = await import("./utils/notificationEngine.js");
+        if (cancelled) return;
+        await refreshAllNotifications({
+          liabilities: ls.get(`aaFamLiab_${user}`) || [],
+          data, cats, lims,
+          nowYr: NOW.getFullYear(), nowMo: NOW.getMonth(),
+          getMD, secSum, rrspContributed, rrspYearRange, getEffectiveLim, fC,
+        });
+      } catch { /* notifications are best-effort */ }
+    })();
+    return () => { cancelled = true; };
+  }, [screen, user]); // eslint-disable-line
   const [chatMessages, setChatMessages] = useState([]);
   // Track the visible viewport so the chat modal shrinks when the iOS keyboard appears.
   // Without this, the panel stays full-height and the input gets hidden behind the keyboard.
@@ -3255,16 +3305,32 @@ export default function App() {
         }
         const { value: lastEmail } = await Preferences.get({ key: LAST_EMAIL_KEY });
         if (lastEmail) {
-          setUser(lastEmail);
-          loadUserData(lastEmail);
-          const onboarded = ls.get(`aaFamOnb_${lastEmail}`);
-          setScreen(onboarded ? "app" : "onboard");
-          // Guest users have no Google account — skip token refresh entirely.
-          if (lastEmail !== GUEST_EMAIL) {
+          // Guest has no Google account and no sensitive cloud data — allow direct re-entry.
+          if (lastEmail === GUEST_EMAIL) {
+            setUser(lastEmail);
+            loadUserData(lastEmail);
+            const onboarded = ls.get(`aaFamOnb_${lastEmail}`);
+            setScreen(onboarded ? "app" : "onboard");
+            return;
+          }
+          // Real account, no Face ID enrolled: only skip the login screen inside the short
+          // grace window (covers a reload / quick re-open). Past that, REQUIRE Google
+          // sign-in — never open straight into the app unauthenticated. (Previously this
+          // fell through to the app with no auth, which was the reported security hole.)
+          const sess = await getSession();
+          const recentlyActive = sess?.lastActive && (Date.now() - sess.lastActive) < BIO_UNLOCK_GRACE_MS;
+          if (recentlyActive) {
+            setUser(lastEmail);
+            loadUserData(lastEmail);
+            const onboarded = ls.get(`aaFamOnb_${lastEmail}`);
+            setScreen(onboarded ? "app" : "onboard");
             refreshGoogleAccessToken().then(token => {
               if (token) setGoogleToken(token);
               else showToast("Drive sync paused — sign in again to reconnect");
             }).catch(() => {});
+          } else {
+            // Idle gap with no biometric → must re-authenticate via Google.
+            setScreen("login");
           }
           return;
         }
@@ -4057,6 +4123,31 @@ export default function App() {
     ls.set(PK, newPort);
   }
 
+  // When a holding is tagged RRSP / TFSA / FHSA on add, fold its BUY value (cost basis, in
+  // base currency) into the matching investment category's contribution for the CURRENT
+  // month — so registered-account buys count toward that month's RRSP/TFSA/FHSA total and
+  // its contribution-room tracking. Only buys add; selling a holding never reduces it (the
+  // contribution already happened in the month it was made). Returns the category name hit.
+  function handleAddInvestmentContribution(acct, amountCAD) {
+    const a = (acct || "").toLowerCase();
+    if (!["rrsp", "tfsa", "fhsa"].includes(a) || !(amountCAD > 0)) return null;
+    // Prefer the self-owned category for this account type; fall back to any match.
+    const invCats = cats.inv || [];
+    const match = invCats.find(c => new RegExp(a, "i").test(c.k) && c.o === "self")
+               || invCats.find(c => new RegExp(a, "i").test(c.k));
+    if (!match) return null;
+    const existing = parseFloat(getMD(data, yr, mo)?.inv?.[match.k] || 0) || 0;
+    const next = Math.round((existing + amountCAD) * 100) / 100;
+    setData(prev => {
+      const d = JSON.parse(JSON.stringify(prev));
+      if (!d[yr]) d[yr] = {};
+      if (!d[yr][mo]) d[yr][mo] = { earn:{}, exp:{}, inv:{} };
+      d[yr][mo].inv[match.k] = next;
+      return d;
+    });
+    return match.n;
+  }
+
   function handleAddCat(sec, cat) {
     setCats(prev => ({ ...prev, [sec]: [...prev[sec], cat] }));
     setAddCatSec(null);
@@ -4247,6 +4338,7 @@ export default function App() {
             onOpenChat={() => setChatOpen(true)}
             onGoTab={setTab}
             liabilities={liabilities}
+            impulseItems={impulseItems} onSetImpulse={saveImpulse}
             showInr={showInr} onToggleInr={() => setShowInr(v => !v)} fxDate={fxDate}
           />
         )}
@@ -4279,7 +4371,7 @@ export default function App() {
             onSetData={handleSetData} onSetLim={handleSetLim} onRenameCat={handleRenameCat}
             onAddCat={setAddCatSec} CalcInput={CalcInput}
             PortfolioTab={PortfolioTab}
-            portfolioProps={{ port, portSum, cadInr, showInr, onSetPort: handleSetPort, livePrices, onFetchLive: fetchLivePrices, liveLoading, liveFetchTs, cfg }}
+            portfolioProps={{ port, portSum, cadInr, showInr, onSetPort: handleSetPort, livePrices, onFetchLive: fetchLivePrices, liveLoading, liveFetchTs, cfg, onAddInvestmentContribution: handleAddInvestmentContribution }}
           />
         )}
         {tab === "tools" && (

@@ -37,29 +37,34 @@ export default function Hero({
   children,
 }) {
   const accent = `var(${accentVar})`;
-  // Original full fade — accent at the top easing all the way to the page background at the
-  // bottom. Legibility is handled by the luminance-based text colour below, not by clamping
-  // the gradient.
-  const bg = `linear-gradient(180deg, ${accent} 0%, color-mix(in srgb, ${accent} 55%, var(--bg)) 50%, var(--bg) 100%)`;
+  // Gradient keeps a COLOURED backing under the text the whole way down: accent at the top
+  // easing to a deeper shade of the SAME accent (mixed ~38% into the page bg), not all the
+  // way to the bare page background. This stops text from sitting on a washed-out band where
+  // contrast collapses — the cause of the "white on purple barely visible" report.
+  const bg = `linear-gradient(180deg, ${accent} 0%, color-mix(in srgb, ${accent} 70%, var(--bg)) 55%, color-mix(in srgb, ${accent} 38%, var(--bg)) 100%)`;
 
-  // Text color: pick white or a dark ink depending on what gives better contrast against
-  // the accent color at the TOP of the gradient (where text is densest). For low-luminance
-  // accents (purple, dark blue, green) white is fine. For high-luminance accents (orange,
-  // yellow, light pink) use a dark ink so text doesn't disappear into the bright band.
+  // Text colour is chosen against the LOWER (more faded) part of the gradient — where the
+  // big number and labels sit — not the saturated top. We sample the 38%-mixed colour and
+  // pick white or a warm dark ink for best contrast there. Then we tune per accent so each
+  // tab "looks good": bright accents (orange/yellow) → dark ink; the rest → white.
   const resolveTx = () => {
     try {
       const root = getComputedStyle(document.documentElement);
-      // Resolve the CSS variable to an actual hex/rgb value.
-      const accentRaw = root.getPropertyValue(accentVar).trim();
-      const accentRGB = toRGB(accentRaw);
+      const accentRGB = toRGB(root.getPropertyValue(accentVar).trim());
+      const bgRGB = toRGB(root.getPropertyValue("--bg")) || [10, 12, 20];
       if (accentRGB) {
-        // WCAG contrast: white on accent vs dark-ink on accent.
-        const L = luminanceRGB(accentRGB);
-        // Dark ink contrasts better when the accent is bright (luminance > 0.35 threshold).
-        return L > 0.35 ? "#1a1008" : "#fff";
+        // Approximate the gradient colour where text sits: 70% accent + 30% page bg
+        // (roughly the mid-lower band). Decide text colour from THAT, not the pure accent.
+        const mix = (a, b, t) => Math.round(a * t + b * (1 - t));
+        const bandRGB = [
+          mix(accentRGB[0], bgRGB[0], 0.7),
+          mix(accentRGB[1], bgRGB[1], 0.7),
+          mix(accentRGB[2], bgRGB[2], 0.7),
+        ];
+        const L = luminanceRGB(bandRGB);
+        // Threshold 0.45: orange/yellow (bright) → dark ink; purple/teal/coral/red → white.
+        return L > 0.45 ? "#241404" : "#ffffff";
       }
-      // Fallback: use page background luminance (dark page → white text).
-      const bgRGB = toRGB(root.getPropertyValue("--bg")) || [0, 0, 0];
       return luminanceRGB(bgRGB) > 0.5 ? "#10243a" : "#fff";
     } catch { return "#fff"; }
   };
@@ -68,10 +73,13 @@ export default function Hero({
   useEffect(() => {
     const color = resolveTx();
     setTxColor(color);
-    setIsLight(color !== "#fff");
+    setIsLight(color !== "#ffffff");
   }, [accentVar]);
-  // Shadow: white text needs a dark drop-shadow; dark ink needs a light glow to lift off the gradient.
-  const txShadow = isLight ? "0 1px 4px rgba(255,255,255,.5)" : "0 1px 3px rgba(0,0,0,.4)";
+  // Shadow: white text gets a stronger dark halo so it stays crisp over the coloured band;
+  // dark ink gets a soft light glow to lift it off the accent.
+  const txShadow = isLight
+    ? "0 1px 5px rgba(255,255,255,.45)"
+    : "0 1px 4px rgba(0,0,0,.55), 0 0 18px rgba(0,0,0,.25)";
 
   return (
     <div style={{

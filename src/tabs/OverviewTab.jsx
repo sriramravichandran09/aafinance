@@ -1,6 +1,7 @@
 // Overview dashboard — gradient hero, net worth, portfolio glance, this-month stats, ZyncBot launcher.
 
 import Hero from "../components/Hero.jsx";
+import DopamineBuffer from "../components/DopamineBuffer.jsx";
 import { currentStatus, periodsToLabel, liabilityExpensesForMonth } from "../utils/debtEngine.js";
 
 // Normalise a stored liability into the shape the amortization engine expects.
@@ -21,6 +22,7 @@ export default function OverviewTab({
   user, cfg, yr, mo, data, port, portSum, fC, fS, fI,
   MONTHS, MONTHS_FULL, secSum, BarChartSVG, onOpenChat, onGoTab,
   showInr, cadInr, onToggleInr, fxDate, liabilities,
+  impulseItems, onSetImpulse,
 }) {
   const baseCur = cfg?.baseCur || "CAD";
   const convCur = cfg?.convCur || "INR";
@@ -187,6 +189,14 @@ export default function OverviewTab({
           </div>
         )}
       </div>
+
+      {/* 24-Hour Dopamine Buffer — moved here from Flow so the impulse-buffer nudge lives
+          on the Pulse home screen alongside the daily-spend picture. */}
+      {onSetImpulse && (
+        <div style={{ padding:"12px 16px 0" }}>
+          <DopamineBuffer items={impulseItems || []} onSetItems={onSetImpulse} fC={fC} monthlyIncome={earn} avgDailySpend={daysElapsed > 0 ? exp / daysElapsed : exp} />
+        </div>
+      )}
 
       {/* FX Mirror quick toggle */}
       {onToggleInr && (

@@ -93,7 +93,7 @@ check("BudgetTab", { Comp: BudgetTab, props: {
   fC, fS, MONTHS, MONTHS_FULL, getMD, secSum,
   impulseItems:[], onSetImpulse:noop,
   liabilities:[], liabBaselineMap:{}, onPrepayLiability:noop, onSetLiabilities:noop,
-}}, ["Income", "Expenses", "Rent", "Left this month", "Impulse buffer", "Liabilities"]);
+}}, ["Income", "Expenses", "Rent", "Left this month", "Liabilities"]);
 
 check("OverviewTab", { Comp: OverviewTab, props: {
   user:"sri@x.com", cfg:{ displayName:"Sri", convCur:"INR", baseCur:"CAD" }, yr:2026, mo:4, data, port, portSum, fC, fS,
@@ -101,7 +101,8 @@ check("OverviewTab", { Comp: OverviewTab, props: {
   MONTHS, MONTHS_FULL, secSum, BarChartSVG, onOpenChat:noop, onGoTab:noop,
   showInr:true, cadInr:61.5, onToggleInr:noop, fxDate:"2026-05-30",
   liabilities:[{ id:"liab_x", name:"Home Loan", loanClass:"mortgage", initialPrincipal:400000, amortizationYears:25, annualInterestRate:5, paymentFrequency:"monthly", startDate:"2024-01-01" }],
-}}, ["net worth", "ZyncBot", "Insights", "In My Pocket Today", "Savings rate", "6-month trend", "mirror", "Liabilities", "Home Loan"]);
+  impulseItems:[], onSetImpulse:noop,
+}}, ["net worth", "ZyncBot", "Insights", "In My Pocket Today", "Savings rate", "6-month trend", "mirror", "Liabilities", "Home Loan", "Impulse buffer"]);
 
 check("SaveTab", { Comp: SaveTab, props: {
   portSum, fC, fS, yr:2026, mo:4, data, cats, lims,

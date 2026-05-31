@@ -420,6 +420,30 @@ VITE_GOOGLE_WEB_CLIENT_ID=000000-yyyyyy.apps.googleusercontent.com
 
 ---
 
+## Changelog — v2026.05.31.2030 (Auth re-lock fix · notification engine · UI polish · portfolio registered-account tagging)
+
+### Auth — auto-login security hole closed
+- Re-open after idle was skipping all authentication. Two causes: (1) `BIO_UNLOCK_GRACE_MS` was **12 hours** → cut to **2 minutes** (covers reloads/quick switches only, like a banking app); (2) the no-biometric boot path opened straight into the app whenever `LAST_EMAIL_KEY` existed. Now: real account + no Face ID + past grace → **forced to Google login**; within grace → direct (with token refresh); guest → always direct (no sensitive cloud data).
+
+### Notification engine (`src/utils/notificationEngine.js`) — bank-app model
+iOS can't run analysis on a background timer, so we recompute on every app open and **pre-schedule local notifications** for future moments (delivered even when the app is closed); re-running keeps dates/content fresh. Wired into App boot (native-only, guests skip). Three jobs:
+- **EMI reminders:** new toggle "🔔 Payment reminders" in the loan form (`DebtTracker`, on by default) schedules a day-before notification per loan; rescheduled each open via `nextPaymentDate`.
+- **Recurring bills:** expense categories logged in ≥2 of the last 3 months (rent, hydro, …) are detected as recurring and get a 1st-of-next-month nudge. App infers recurrence — no user setup.
+- **Weekly insight:** throttled to once / 7 days; builds up to 3 insights — idle cash above the 3-mo average → prepay suggestion w/ est. interest saved; expenses up >15% vs avg → flag + save-the-difference; no RRSP logged this month → contribute nudge w/ remaining room. New `scheduleReminderAt` util already existed; added `cancelLoanReminder` use.
+
+### UI polish
+- **Dynamic hero font colour (all tabs):** `Hero.jsx` now samples the gradient colour where the text actually sits (≈70% accent + 30% bg band) and picks white vs warm dark ink at a 0.45 luminance threshold. Gradient no longer fades to bare page bg — it eases to a deeper shade of the same accent so text always has a coloured backing. Result: purple/coral → crisp white; orange/teal (light mode) → dark ink. White text gets a stronger halo shadow. Fixes "white on purple barely visible".
+- **Impulse buffer moved to Pulse:** `DopamineBuffer` relocated from Flow (`BudgetTab`) to the Pulse home screen (`OverviewTab`); `impulseItems`/`onSetImpulse` rewired through App. Smoke assertions updated.
+- **Flow donut legend fixed:** the donut shows spend-by-category but the legend listed Income/Spent/Left (unrelated colours). Legend now labels each ring segment with its matching orb colour + %; Income/Spent/Left moved to a compact summary strip below (new `SummaryCell`).
+
+### Portfolio — registered-account (RRSP/TFSA/FHSA) tagging
+- New optional account selector in the Add Holding form (`_PortfolioTabImpl`), stored as `acct` on the holding.
+- On add, when tagged, the holding's **buy value** (cost basis in base currency) is folded into the current month's matching investment category via new `handleAddInvestmentContribution(acct, amountCAD)` (prefers the self-owned `inv_<type>1` category; **adds**, never replaces). So registered buys count toward that month's contribution + room tracking.
+- **Selling/removing a holding never reduces the contribution** — delete only splices `port`; edit only writes `port`. The contribution stays recorded in the month it was made (as requested).
+
+### Verification
+check-refs ✓ · smoke 4/4 (OverviewTab now asserts the impulse buffer) · golden 39/39 · loan-stress 50/50 · build clean · cap sync ios ✓.
+
 ## Changelog — v2026.05.31.1830 (Loan-bot 50-query stress hardening + iPad patch made permanent)
 
 ### ZyncBot — loan intent coverage (50-query stress test)

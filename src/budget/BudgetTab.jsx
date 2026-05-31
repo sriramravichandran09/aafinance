@@ -18,7 +18,6 @@ import { useState, useMemo } from "react";
 import Hero from "../components/Hero.jsx";
 import DonutSVG from "../components/DonutSVG.jsx";
 import CalcKeypad, { evalExpr, keyStyle } from "../components/CalcKeypad.jsx";
-import DopamineBuffer from "../components/DopamineBuffer.jsx";
 import DebtTracker from "../vault/DebtTracker.jsx";
 import { ORB_VARS, orbColor, catEmoji } from "../components/orb.js";
 import { simulatePrepayment, periodsPerYear } from "../utils/debtEngine.js";
@@ -57,7 +56,6 @@ export default function BudgetTab({
   const now = new Date();
   const isCurMonth = yr === now.getFullYear() && mo === now.getMonth();
   const daysElapsed = isCurMonth ? Math.max(1, now.getDate()) : new Date(yr, mo + 1, 0).getDate();
-  const avgDailySpend = spent / daysElapsed;
 
   function prevMonth() { if (mo === 0) { onSetMo(11); onSetYr(yr - 1); } else onSetMo(mo - 1); }
   function nextMonth() { if (mo === 11) { onSetMo(0); onSetYr(yr + 1); } else onSetMo(mo + 1); }
@@ -67,8 +65,15 @@ export default function BudgetTab({
     { sec:"exp",  title:"Expenses", accent:"var(--expense)" },
   ];
 
+  // Top expense categories for the donut. Keep the category key/name so the legend can
+  // label each ring segment with the SAME colour the donut draws (they were mismatched
+  // before: the donut showed expense categories while the legend listed Income/Spent/Left).
+  const expCatList = cats.exp || [];
   const expEntries = Object.entries(md.exp || {})
-    .map(([k, v]) => ({ value: parseFloat(v) || 0 }))
+    .map(([k, v]) => {
+      const cat = expCatList.find(c => c.k === k);
+      return { k, name: cat?.n || k, value: parseFloat(v) || 0 };
+    })
     .filter(x => x.value > 0).sort((a, b) => b.value - a.value).slice(0, 6);
 
   function openEditSheet(sec, cat, accent) {
@@ -122,17 +127,36 @@ export default function BudgetTab({
         </div>
       </div>
 
-      {/* Breakdown card */}
+      {/* Breakdown card — the donut shows the spend split by expense category, and the
+          legend beside it labels each segment with the SAME colour. Income/Spent/Left is a
+          compact summary strip below so the two stop contradicting each other. */}
       <div style={{ padding:"12px 16px 0" }}>
-        <div style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", padding:"16px 18px", display:"flex", gap:16, alignItems:"center" }}>
-          <DonutSVG size={104} thickness={13} segments={expEntries.map((e, i) => ({ value: e.value, color: ORB_VARS[i % 8] }))}>
-            <div style={{ fontSize:9, fontWeight:700, letterSpacing:1, color:"var(--tx-mut)", textTransform:"uppercase" }}>Spent</div>
-            <div style={{ fontSize:14, fontWeight:800, color:"var(--tx)" }}>{fS(spent)}</div>
-          </DonutSVG>
-          <div style={{ flex:1, display:"flex", flexDirection:"column", gap:8 }}>
-            <BreakdownRow color="var(--income)"  label="Income" value={fC(income)} />
-            <BreakdownRow color="var(--expense)" label="Spent"  value={fC(spent)} />
-            <BreakdownRow color="var(--balance)" label={left >= 0 ? "Left" : "Over"} value={fC(Math.abs(left))} bold />
+        <div style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", padding:"16px 18px" }}>
+          <div style={{ display:"flex", gap:16, alignItems:"center" }}>
+            <DonutSVG size={104} thickness={13} segments={expEntries.map((e, i) => ({ value: e.value, color: ORB_VARS[i % 8] }))}>
+              <div style={{ fontSize:9, fontWeight:700, letterSpacing:1, color:"var(--tx-mut)", textTransform:"uppercase" }}>Spent</div>
+              <div style={{ fontSize:14, fontWeight:800, color:"var(--tx)" }}>{fS(spent)}</div>
+            </DonutSVG>
+            <div style={{ flex:1, display:"flex", flexDirection:"column", gap:7 }}>
+              {expEntries.length === 0 ? (
+                <div style={{ fontSize:12, color:"var(--tx-mut)" }}>No expenses logged yet this month.</div>
+              ) : expEntries.map((e, i) => (
+                <BreakdownRow
+                  key={e.k}
+                  color={ORB_VARS[i % 8]}
+                  label={e.name}
+                  value={fC(e.value)}
+                  sub={spent > 0 ? `${Math.round((e.value / spent) * 100)}%` : null}
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* Income / Spent / Left summary strip */}
+          <div style={{ display:"flex", justifyContent:"space-between", gap:8, marginTop:14, paddingTop:14, borderTop:"1px solid var(--bg-3)" }}>
+            <SummaryCell color="var(--income)"  label="Income" value={fC(income)} />
+            <SummaryCell color="var(--expense)" label="Spent"  value={fC(spent)} />
+            <SummaryCell color="var(--balance)" label={left >= 0 ? "Left" : "Over"} value={fC(Math.abs(left))} />
           </div>
         </div>
       </div>
@@ -224,9 +248,6 @@ export default function BudgetTab({
           );
         })}
       </div>
-
-      {/* 24-Hour Dopamine Buffer */}
-      <DopamineBuffer items={impulseItems || []} onSetItems={onSetImpulse} fC={fC} monthlyIncome={income} avgDailySpend={avgDailySpend} />
 
       {/* Liabilities — loans live in the Flow tab alongside the recurring payments they generate */}
       {onSetLiabilities && (
@@ -572,12 +593,23 @@ const navBtn = {
   fontWeight:700, cursor:"pointer", lineHeight:1, padding:"0 4px", fontFamily:"inherit",
 };
 
-function BreakdownRow({ color, label, value, bold }) {
+function BreakdownRow({ color, label, value, bold, sub }) {
   return (
     <div style={{ display:"flex", alignItems:"center", gap:8 }}>
       <div style={{ width:10, height:10, borderRadius:3, background:color, flexShrink:0 }} />
-      <div style={{ flex:1, fontSize:12, color:"var(--tx-mut)", fontWeight: bold ? 700 : 500 }}>{label}</div>
+      <div style={{ flex:1, fontSize:12, color:"var(--tx-mut)", fontWeight: bold ? 700 : 500, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{label}</div>
+      {sub && <div style={{ fontSize:10, fontWeight:600, color:"var(--tx-mut)", opacity:.75 }}>{sub}</div>}
       <div style={{ fontSize:13, fontWeight: bold ? 800 : 700, color:"var(--tx)" }}>{value}</div>
+    </div>
+  );
+}
+
+// Compact Income / Spent / Left cell for the summary strip under the donut.
+function SummaryCell({ color, label, value }) {
+  return (
+    <div style={{ flex:1, textAlign:"center" }}>
+      <div style={{ fontSize:9.5, fontWeight:700, letterSpacing:.6, textTransform:"uppercase", color:"var(--tx-mut)", marginBottom:3 }}>{label}</div>
+      <div style={{ fontSize:14, fontWeight:800, color }}>{value}</div>
     </div>
   );
 }
