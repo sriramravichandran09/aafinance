@@ -420,6 +420,28 @@ VITE_GOOGLE_WEB_CLIENT_ID=000000-yyyyyy.apps.googleusercontent.com
 
 ---
 
+## Changelog — v2026.05.31.1300 (Architectural sanitation: grounded subset)
+
+The requested sweep assumed a stack this repo doesn't use (Tailwind v3, React Context, append-only LWW `reconcileLogs`). Those parts were **not** executed (nothing to act on — inline styles, prop-drilling, snapshot sync). The applicable, safe subset was done instead:
+
+### Import/export verification (`scripts/audit.mjs`, report-only)
+- Repo-wide scan (31 files): **0 unresolved imports** — every local named import resolves to a real export; no broken paths. (Export-usage detection is informational; it false-positives on default-exported components and internal-use exports, so it is NOT a delete list and NOT gated in CI.)
+
+### Dead imports removed (14, each verified 0 body uses)
+- `ChatTab.jsx`: dropped the entire now-dead `debtEngine` import line (currentStatus/periodsToLabel/periodsPerYear/liabilityExpensesForMonth/nextPaymentDate/simulateRecurringExtra/simulatePrepayment — all moved to botEngine) plus `Card`, `resolveN`.
+- `App.jsx`: `tapLight`, `success as hapticSuccess` (haptics), `LOCK_STALE_MS` (familyShare), `clearSavedPassphrase` (familyCrypto).
+- `BudgetTab.jsx`, `SaveTab.jsx`: `tapMedium`.
+- Left alias false-positives intact (`success as hapticSuccess` where used, `orbColor as orbColorFor` in Pendant — both referenced via alias).
+
+### State-mirror anti-pattern — investigated, none to remove
+- Scanned for prop→`useState`+`useEffect` re-sync. Candidates (`CalcInput` raw-buffer, `CalcKeypad` expr-on-open, Settings form drafts from `cfg`) are all **legitimate edit buffers** — binding them directly to props would break typing. No change (correct outcome).
+
+### Protected paths untouched
+- OAuth `appUrlOpen` listener, snapshot `triggerSync()`, family-share lock/merge logic, and biometric boot checks were not modified. Only unused *import references* in App.jsx were trimmed (no sync/auth module exports or logic changed).
+- Verified: build green, `npm test` (check-refs + smoke 4/4 + 29/29 bot golden + 0.1% fallback) all pass.
+
+---
+
 ## Changelog — v2026.05.31.1210 (BUG-015: liability prepayment baseline drift + check-refs guard)
 
 ### BUG-015 (HIGH, money math) — prepayment baseline drifted, balance read wrong

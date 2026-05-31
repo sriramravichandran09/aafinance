@@ -19,11 +19,11 @@ import { initSessionManager, destroySessionManager, recordActivity } from "./aut
 import { liabilityExpensesForMonth, liabilityScheduledForMonth, liabilityCategories, recordLiabilityPayment } from "./utils/debtEngine";
 import { exportTextFile } from "./utils/exportFile";
 import { CAT_EMOJI } from "./components/orb.js";
-import { tapLight, tapMedium, selection as hapticSelection, success as hapticSuccess } from "./utils/haptics.js";
+import { tapMedium, selection as hapticSelection } from "./utils/haptics.js";
 import { downloadSnapshot, uploadSnapshot } from "./sync/driveSync";
 import { gatherSnapshot, applySnapshot, hasLocalData, snapshotFingerprint } from "./sync/dataSnapshot";
-import { inviteFamilyMember, listIncomingFamilyShares, downloadFamilyFile, listOwnedFamilyMembers, removeFamilyMember, pushFamilyFile, releaseFamilyLock, isLockHeldBy, isLockStale, LOCK_STALE_MS, peekFamilyFile } from "./sync/familyShare";
-import { getSavedPassphrase, savePassphrase, clearSavedPassphrase } from "./sync/familyCrypto";
+import { inviteFamilyMember, listIncomingFamilyShares, downloadFamilyFile, listOwnedFamilyMembers, removeFamilyMember, pushFamilyFile, releaseFamilyLock, isLockHeldBy, isLockStale, peekFamilyFile } from "./sync/familyShare";
+import { getSavedPassphrase, savePassphrase } from "./sync/familyCrypto";
 import { diffPayload, applyPending, countPending } from "./sync/mergeSnapshot";
 
 // ─── CONSTANTS ───────────────────────────────────────────────────────────────
@@ -41,7 +41,7 @@ const PK_USER   = (email, ws) => `aaFamPort6_${email}${wsSuffix(ws)}`;
 const LIMK_USER = (email, ws) => `aaFamLims6_${email}${wsSuffix(ws)}`;
 const CK_USER   = (email, ws) => `aaFamCfg6_${email}${wsSuffix(ws)}`;
 const PLANK_USER = (email, ws) => `aaFamPlan6_${email}${wsSuffix(ws)}`;
-const APP_VERSION = "2026.05.31.1624";
+const APP_VERSION = "2026.05.31.1635";
 
 // ─── AURORA design tokens (ZyncFin 2.0) ───────────────────────────────────────
 // Per-section accents drive the gradient hero color. CSS vars are injected at

@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { MONTHS, MONTHS_FULL, NOW, ls, fC, fS, getMD, secSum, rrspYearRange, rrspContributed, getEffectiveLim, Card, _getSmartReminders, resolveN, ZyncBotIcon } from "../App.jsx";
-import { currentStatus, periodsToLabel, periodsPerYear, liabilityExpensesForMonth, nextPaymentDate, simulateRecurringExtra, simulatePrepayment } from "../utils/debtEngine.js";
+import { MONTHS, MONTHS_FULL, NOW, ls, fC, fS, getMD, secSum, rrspYearRange, rrspContributed, getEffectiveLim, _getSmartReminders, ZyncBotIcon } from "../App.jsx";
 import { scheduleLoanReminder } from "../utils/notifications.js";
 import { createBot } from "./botEngine.js";
 

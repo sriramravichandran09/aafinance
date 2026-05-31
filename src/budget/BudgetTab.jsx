@@ -22,7 +22,7 @@ import DopamineBuffer from "../components/DopamineBuffer.jsx";
 import DebtTracker from "../vault/DebtTracker.jsx";
 import { ORB_VARS, orbColor, catEmoji } from "../components/orb.js";
 import { simulatePrepayment, periodsPerYear } from "../utils/debtEngine.js";
-import { tapLight, tapMedium, success } from "../utils/haptics.js";
+import { tapLight, success } from "../utils/haptics.js";
 
 export default function BudgetTab({
   yr, mo, cats, data, plan,

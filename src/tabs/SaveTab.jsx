@@ -6,7 +6,7 @@ import { useState } from "react";
 import Hero from "../components/Hero.jsx";
 import { orbColor, catEmoji } from "../components/orb.js";
 import { evalExpr, keyStyle } from "../components/CalcKeypad.jsx";
-import { tapLight, tapMedium, success } from "../utils/haptics.js";
+import { tapLight, success } from "../utils/haptics.js";
 
 const INLINE_KEYS = [
   ["7","8","9","÷"],
