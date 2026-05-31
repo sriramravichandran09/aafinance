@@ -77,7 +77,7 @@ export default function SaveTab({
                   </div>
                 )}
                 <div style={{ fontSize:10, color:"var(--tx-mut)", marginTop:5, fontWeight:600, paddingLeft:46 }}>
-                  {MONTHS[mo]}: {fC(thisMo)} · tap to edit
+                  {MONTHS[mo]}: {fC(thisMo)}
                 </div>
               </div>
             );

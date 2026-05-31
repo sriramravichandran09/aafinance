@@ -18,6 +18,7 @@ import { signInWithGoogle, signOutGoogle, refreshGoogleAccessToken } from "./aut
 import { initSessionManager, destroySessionManager, recordActivity } from "./auth/sessionManager";
 import { liabilityExpensesForMonth, liabilityCategories, recordLiabilityPayment } from "./utils/debtEngine";
 import { exportTextFile } from "./utils/exportFile";
+import { CAT_EMOJI } from "./components/orb.js";
 import { downloadSnapshot, uploadSnapshot } from "./sync/driveSync";
 import { gatherSnapshot, applySnapshot, hasLocalData, snapshotFingerprint } from "./sync/dataSnapshot";
 import { inviteFamilyMember, listIncomingFamilyShares, downloadFamilyFile, listOwnedFamilyMembers, removeFamilyMember, pushFamilyFile, releaseFamilyLock, isLockHeldBy, isLockStale, LOCK_STALE_MS, peekFamilyFile } from "./sync/familyShare";
@@ -39,7 +40,7 @@ const PK_USER   = (email, ws) => `aaFamPort6_${email}${wsSuffix(ws)}`;
 const LIMK_USER = (email, ws) => `aaFamLims6_${email}${wsSuffix(ws)}`;
 const CK_USER   = (email, ws) => `aaFamCfg6_${email}${wsSuffix(ws)}`;
 const PLANK_USER = (email, ws) => `aaFamPlan6_${email}${wsSuffix(ws)}`;
-const APP_VERSION = "2026.05.31.0146";
+const APP_VERSION = "2026.05.31.0159";
 
 // ─── AURORA design tokens (ZyncFin 2.0) ───────────────────────────────────────
 // Per-section accents drive the gradient hero color. CSS vars are injected at
@@ -2553,11 +2554,21 @@ function CategoryManager({ cats, onAddCat, onRenameCat, onDeleteCat }) {
 // ─── ADD CATEGORY MODAL ───────────────────────────────────────────────────────
 const _selStyle = { flex:1, padding:"9px 10px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:11, color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none", appearance:"none", WebkitAppearance:"none" };
 
+// Icon choices for the picker — the app's canonical named-icon set (rendered via catEmoji).
+const ICON_CHOICES = Object.entries(CAT_EMOJI); // [ [code, emoji], ... ]
+
 function AddCatModal({ sec, onAdd, onClose, cats, cfg }) {
-  const [form, setForm]       = useState({ icon:"", name:"", lim:"" });
+  const [form, setForm]       = useState({ icon:"coin", name:"", lim:"" });
   const [hasLim, setHasLim]   = useState(false);
   const [hasPeriod, setHasPeriod] = useState(false);
   const [picked, setPicked]   = useState({});
+  const nameRef = useRef(null);
+
+  // Focus the name field as soon as the sheet mounts so the keyboard appears promptly.
+  useEffect(() => {
+    const t = requestAnimationFrame(() => nameRef.current?.focus());
+    return () => cancelAnimationFrame(t);
+  }, []);
 
   // Categories from the country template that the user hasn't already added
   const templateCats = useMemo(() => {
@@ -2592,7 +2603,8 @@ function AddCatModal({ sec, onAdd, onClose, cats, cfg }) {
     if (!form.name.trim()) return;
     const lim    = sec === "inv" && hasLim ? (parseFloat(form.lim) || null) : null;
     const period = sec === "inv" && hasPeriod ? { startMo, startYr, endMo, endYr } : null;
-    onAdd(sec, { k:"c_"+Date.now(), n:form.name.trim(), i:form.icon.trim()||"📌", lim, period });
+    // form.icon is either a named icon code (e.g. "coin") or a literal emoji the user typed.
+    onAdd(sec, { k:"c_"+Date.now(), n:form.name.trim(), i:form.icon || "coin", lim, period });
   }
 
   function Checkbox({ checked, onToggle, label }) {
@@ -2601,42 +2613,97 @@ function AddCatModal({ sec, onAdd, onClose, cats, cfg }) {
         <div style={{ width:18, height:18, borderRadius:5, border:`2px solid ${checked ? "var(--aa-acc-inv)" : "var(--aa-border2)"}`, background: checked ? "var(--aa-acc-inv)" : "transparent", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, transition:"all .15s" }}>
           {checked && <span style={{ color:"#000", fontSize:11, fontWeight:800, lineHeight:1 }}>✓</span>}
         </div>
-        <span style={{ fontSize:13, fontWeight:600, color: checked ? "var(--aa-text)" : "var(--aa-text2)" }}>{label}</span>
+        <span style={{ fontSize:13, fontWeight:600, color: checked ? "#fff" : "rgba(255,255,255,.7)" }}>{label}</span>
       </button>
     );
   }
 
+  const accent = ACC[sec];
+  const anyPicked = Object.values(picked).some(Boolean);
+
   return (
-    <div onClick={onClose} style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.78)", zIndex:400, display:"flex", alignItems:"flex-end" }}>
-      <div onClick={e=>e.stopPropagation()} style={{ background:"var(--aa-bg3)", borderRadius:"20px 20px 0 0", padding:"18px 20px 32px", width:"100%", border:"1px solid rgba(255,255,255,.08)", borderBottom:"none" }}>
-        <div style={{ width:34, height:4, background:"var(--aa-border2)", borderRadius:2, margin:"0 auto 14px" }} />
-        <div style={{ fontSize:16, fontWeight:800, marginBottom:4 }}>Add to {labels[sec]}</div>
-        <div style={{ fontSize:12, color:"var(--aa-text2)", marginBottom:16, lineHeight:1.6 }}>New category saves locally and syncs automatically.</div>
+    <div onClick={onClose} style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.6)", zIndex:400, display:"flex", alignItems:"flex-end" }}>
+      <div
+        onClick={e=>e.stopPropagation()}
+        style={{
+          width:"100%", background:"rgba(13,15,28,.97)",
+          backdropFilter:"blur(24px)", WebkitBackdropFilter:"blur(24px)",
+          borderRadius:"24px 24px 0 0", border:"1px solid rgba(255,255,255,.08)", borderBottom:"none",
+          padding:"12px 18px calc(24px + env(safe-area-inset-bottom,0px))",
+          boxShadow:"0 -8px 40px rgba(0,0,0,.55)", maxHeight:"92vh", overflowY:"auto",
+        }}
+      >
+        <div style={{ display:"flex", justifyContent:"center", padding:"0 0 8px" }}>
+          <div style={{ width:36, height:4, borderRadius:2, background:"rgba(255,255,255,.2)" }} />
+        </div>
+
+        <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:14 }}>
+          <div>
+            <div style={{ fontSize:11, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color: accent, marginBottom:2 }}>New · {labels[sec]}</div>
+            <div style={{ fontSize:18, fontWeight:800, color:"#fff" }}>Add category</div>
+          </div>
+          <button onClick={onClose} style={{ background:"rgba(255,255,255,.08)", border:"none", borderRadius:20, width:34, height:34, cursor:"pointer", color:"rgba(255,255,255,.6)", fontSize:16, display:"flex", alignItems:"center", justifyContent:"center" }}>✕</button>
+        </div>
 
         {templateCats.length > 0 && (
-          <div style={{ border:"1px solid var(--aa-border2)", borderRadius:11, padding:"10px 12px 6px", marginBottom:14, background:"var(--aa-card2)" }}>
-            <div style={{ fontSize:11, fontWeight:700, color:"var(--aa-text3)", marginBottom:8, letterSpacing:".5px", textTransform:"uppercase" }}>
+          <div style={{ border:"1px solid rgba(255,255,255,.08)", borderRadius:14, padding:"12px 14px 8px", marginBottom:14, background:"rgba(255,255,255,.03)" }}>
+            <div style={{ fontSize:10, fontWeight:700, color:"rgba(255,255,255,.45)", marginBottom:8, letterSpacing:".5px", textTransform:"uppercase" }}>
               From {cfg?.country || "Canada"} template
             </div>
-            <div style={{ maxHeight:180, overflowY:"auto" }}>
+            <div style={{ maxHeight:160, overflowY:"auto" }}>
               {templateCats.map(c => (
                 <Checkbox key={c.k} checked={!!picked[c.k]} onToggle={() => setPicked(p => ({ ...p, [c.k]: !p[c.k] }))} label={c.n} />
               ))}
             </div>
-            <button onClick={addPicked} disabled={!Object.values(picked).some(Boolean)}
-              style={{ width:"100%", padding:"10px 0", borderRadius:10, border:"none", cursor: Object.values(picked).some(Boolean) ? "pointer" : "default", fontSize:13, fontWeight:700, color:"#000", background:"var(--aa-acc-inv)", fontFamily:"inherit", marginTop:8, opacity: Object.values(picked).some(Boolean) ? 1 : .5 }}>
+            <button onClick={addPicked} disabled={!anyPicked}
+              style={{ width:"100%", padding:"10px 0", borderRadius:11, border:"none", cursor: anyPicked ? "pointer" : "default", fontSize:13, fontWeight:800, color:"#fff", background: accent, fontFamily:"inherit", marginTop:8, opacity: anyPicked ? 1 : .45 }}>
               Add selected from template
             </button>
           </div>
         )}
 
-        <div style={{ fontSize:11, fontWeight:700, color:"var(--aa-text3)", marginBottom:8, letterSpacing:".5px", textTransform:"uppercase" }}>Or add custom</div>
+        <div style={{ fontSize:10, fontWeight:700, color:"rgba(255,255,255,.45)", marginBottom:8, letterSpacing:".5px", textTransform:"uppercase" }}>Or create custom</div>
 
-        {[["icon","Emoji icon (e.g. 🏦)"],["name","Category name"]].map(([k,ph]) => (
-          <input key={k} placeholder={ph} value={form[k]} onChange={e=>setForm(f=>({...f,[k]:e.target.value}))}
-            style={{ width:"100%", padding:"10px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:11, color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none", marginBottom:9, boxSizing:"border-box" }}
-          />
-        ))}
+        {/* Name */}
+        <input
+          ref={nameRef}
+          placeholder="Category name"
+          value={form.name}
+          onChange={e=>setForm(f=>({...f, name:e.target.value}))}
+          onKeyDown={e => { if (e.key === "Enter" && form.name.trim()) handleAdd(); }}
+          style={{ width:"100%", padding:"11px 13px", background:"rgba(255,255,255,.06)", border:"1px solid rgba(255,255,255,.12)", borderRadius:12, color:"#fff", fontFamily:"inherit", fontSize:14, fontWeight:600, outline:"none", marginBottom:12, boxSizing:"border-box" }}
+        />
+
+        {/* Icon picker — pick from the app's existing icon set */}
+        <div style={{ fontSize:10, fontWeight:700, color:"rgba(255,255,255,.45)", marginBottom:8, letterSpacing:".5px", textTransform:"uppercase" }}>Icon</div>
+        <div style={{ display:"grid", gridTemplateColumns:"repeat(7, 1fr)", gap:8, marginBottom:10 }}>
+          {ICON_CHOICES.map(([code, emoji]) => {
+            const on = form.icon === code;
+            return (
+              <button
+                key={code}
+                onClick={() => setForm(f => ({ ...f, icon: code }))}
+                aria-label={code}
+                style={{
+                  aspectRatio:"1", borderRadius:12, cursor:"pointer", fontSize:20, fontFamily:"inherit",
+                  border: on ? `2px solid ${accent}` : "1px solid rgba(255,255,255,.12)",
+                  background: on ? `color-mix(in srgb, ${accent} 24%, rgba(255,255,255,.04))` : "rgba(255,255,255,.04)",
+                  display:"flex", alignItems:"center", justifyContent:"center",
+                  transform: on ? "scale(1.06)" : "scale(1)", transition:"all .12s",
+                }}
+              >{emoji}</button>
+            );
+          })}
+        </div>
+
+        {/* Custom emoji escape hatch */}
+        <input
+          placeholder="…or type a custom emoji"
+          value={/^[a-z]+$/i.test(form.icon) ? "" : form.icon}
+          onChange={e => { const v = e.target.value.trim(); if (v) setForm(f => ({ ...f, icon: v })); }}
+          maxLength={2}
+          style={{ width:"100%", padding:"9px 13px", background:"rgba(255,255,255,.04)", border:"1px solid rgba(255,255,255,.10)", borderRadius:12, color:"#fff", fontFamily:"inherit", fontSize:18, textAlign:"center", outline:"none", marginBottom:12, boxSizing:"border-box" }}
+        />
 
         {/* Invest-only options */}
         {sec === "inv" && (
@@ -2646,15 +2713,15 @@ function AddCatModal({ sec, onAdd, onClose, cats, cfg }) {
               <Checkbox checked={hasLim} onToggle={() => { setHasLim(v => !v); setForm(f => ({ ...f, lim:"" })); }} label="Set yearly contribution limit" />
               {hasLim && (
                 <div style={{ marginTop:8 }}>
-                  <div style={{ display:"flex", alignItems:"center", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:11, overflow:"hidden" }}>
-                    <span style={{ padding:"10px 10px 10px 14px", fontSize:14, fontWeight:700, color:"var(--aa-text2)" }}>$</span>
+                  <div style={{ display:"flex", alignItems:"center", background:"rgba(255,255,255,.06)", border:"1px solid rgba(255,255,255,.12)", borderRadius:11, overflow:"hidden" }}>
+                    <span style={{ padding:"10px 10px 10px 14px", fontSize:14, fontWeight:700, color:"rgba(255,255,255,.7)" }}>$</span>
                     <input
                       type="number" inputMode="numeric" min="0" placeholder="e.g. 7000"
                       value={form.lim} onChange={e => setForm(f => ({ ...f, lim:e.target.value }))}
-                      style={{ flex:1, padding:"10px 12px 10px 0", background:"transparent", border:"none", color:"var(--aa-text)", fontFamily:"monospace", fontSize:14, fontWeight:700, outline:"none" }}
+                      style={{ flex:1, padding:"10px 12px 10px 0", background:"transparent", border:"none", color:"#fff", fontFamily:"monospace", fontSize:14, fontWeight:700, outline:"none" }}
                     />
                   </div>
-                  <div style={{ fontSize:10, color:"var(--aa-text3)", marginTop:5, lineHeight:1.5 }}>
+                  <div style={{ fontSize:10, color:"rgba(255,255,255,.5)", marginTop:5, lineHeight:1.5 }}>
                     Shows a progress bar &amp; remaining balance — like TFSA, FHSA, RRSP
                   </div>
                 </div>
@@ -2664,34 +2731,37 @@ function AddCatModal({ sec, onAdd, onClose, cats, cfg }) {
             {/* Contribution year period */}
             <div style={{ marginBottom:9 }}>
               <Checkbox checked={hasPeriod} onToggle={() => setHasPeriod(v => !v)} label="Set contribution year period" />
-              {hasPeriod && (
+              {hasPeriod && (() => {
+                const darkSel = { flex:1, padding:"9px 10px", background:"rgba(255,255,255,.06)", border:"1px solid rgba(255,255,255,.12)", borderRadius:11, color:"#fff", fontFamily:"inherit", fontSize:13, outline:"none", appearance:"none", WebkitAppearance:"none" };
+                return (
                 <div style={{ marginTop:8 }}>
-                  <div style={{ fontSize:11, fontWeight:600, color:"var(--aa-text3)", marginBottom:6 }}>Start period</div>
+                  <div style={{ fontSize:11, fontWeight:600, color:"rgba(255,255,255,.5)", marginBottom:6 }}>Start period</div>
                   <div style={{ display:"flex", gap:8, marginBottom:8 }}>
-                    <select value={startMo} onChange={e => setStartMo(Number(e.target.value))} style={_selStyle}>
+                    <select value={startMo} onChange={e => setStartMo(Number(e.target.value))} style={darkSel}>
                       {MONTHS.map((m, i) => <option key={i} value={i}>{m}</option>)}
                     </select>
-                    <select value={startYr} onChange={e => setStartYr(Number(e.target.value))} style={_selStyle}>
+                    <select value={startYr} onChange={e => setStartYr(Number(e.target.value))} style={darkSel}>
                       {yearOpts.map(y => <option key={y} value={y}>{y}</option>)}
                     </select>
                   </div>
-                  <div style={{ display:"flex", alignItems:"center", gap:6, padding:"8px 12px", background:"var(--aa-odk-card)", border:"1px solid var(--aa-odk-border)", borderRadius:9 }}>
-                    <span style={{ fontSize:11, color:"var(--aa-text3)" }}>Period:</span>
-                    <span style={{ fontSize:12, fontWeight:700, fontFamily:"monospace", color:"var(--aa-acc-inv)" }}>
+                  <div style={{ display:"flex", alignItems:"center", gap:6, padding:"8px 12px", background:"rgba(255,255,255,.04)", border:"1px solid rgba(255,255,255,.10)", borderRadius:9 }}>
+                    <span style={{ fontSize:11, color:"rgba(255,255,255,.5)" }}>Period:</span>
+                    <span style={{ fontSize:12, fontWeight:700, fontFamily:"monospace", color: accent }}>
                       {MONTHS[startMo]} {startYr} → {MONTHS[endMo]} {endYr}
                     </span>
                   </div>
                 </div>
-              )}
+                );
+              })()}
             </div>
           </>
         )}
 
-        <button onClick={handleAdd}
-          style={{ width:"100%", padding:13, borderRadius:12, border:"none", cursor:"pointer", fontSize:14, fontWeight:700, color:"#000", background:"var(--aa-acc-earn)", fontFamily:"inherit", marginTop:4 }}>
+        <button onClick={handleAdd} disabled={!form.name.trim()}
+          style={{ width:"100%", padding:14, borderRadius:16, border:"none", cursor: form.name.trim() ? "pointer" : "default", fontSize:15, fontWeight:800, color:"#fff", background:`linear-gradient(135deg, ${accent}, color-mix(in srgb, ${accent} 70%, #000))`, fontFamily:"inherit", marginTop:6, opacity: form.name.trim() ? 1 : .5, boxShadow:`0 6px 20px ${accent}44` }}>
           Add Category
         </button>
-        <button onClick={onClose} style={{ width:"100%", padding:12, borderRadius:12, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:13, fontWeight:700, color:"var(--aa-text2)", background:"var(--aa-card2)", fontFamily:"inherit", marginTop:8 }}>Cancel</button>
+        <button onClick={onClose} style={{ width:"100%", padding:12, borderRadius:14, border:"1px solid rgba(255,255,255,.12)", cursor:"pointer", fontSize:13, fontWeight:700, color:"rgba(255,255,255,.65)", background:"rgba(255,255,255,.05)", fontFamily:"inherit", marginTop:8 }}>Cancel</button>
       </div>
     </div>
   );

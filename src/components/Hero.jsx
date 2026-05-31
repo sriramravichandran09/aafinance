@@ -6,23 +6,29 @@
 import { useEffect, useState } from "react";
 import GaugeSVG from "./GaugeSVG.jsx";
 
-// Relative luminance (0..1) of a hex/rgb color string. Used to pick black vs white text.
-function luminance(colorStr) {
-  if (!colorStr) return 0;
-  let r, g, b;
-  const hex = colorStr.trim().match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i);
+// Parse a hex / rgb(a) color string → [r,g,b] (0..255), or null if unparseable.
+function toRGB(colorStr) {
+  if (!colorStr) return null;
+  const s = colorStr.trim();
+  const hex = s.match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i);
   if (hex) {
     let h = hex[1];
     if (h.length === 3) h = h.split("").map(c => c + c).join("");
-    r = parseInt(h.slice(0, 2), 16); g = parseInt(h.slice(2, 4), 16); b = parseInt(h.slice(4, 6), 16);
-  } else {
-    const m = colorStr.match(/(\d+\.?\d*)/g);
-    if (!m || m.length < 3) return 0;
-    [r, g, b] = m.map(Number);
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
   }
+  const m = s.match(/(\d+\.?\d*)/g);
+  if (m && m.length >= 3) return [Number(m[0]), Number(m[1]), Number(m[2])];
+  return null;
+}
+
+// Relative luminance (0..1) from an [r,g,b] triple.
+function luminanceRGB([r, g, b]) {
   const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
   return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
 }
+
+// Blend two [r,g,b] colours: `t` fraction of `a` over `b` (CSS color-mix semantics).
+function mix(a, b, t) { return a.map((v, i) => Math.round(v * t + b[i] * (1 - t))); }
 
 export default function Hero({
   accentVar = "--acc-overview",
@@ -39,13 +45,17 @@ export default function Hero({
   // the gradient.
   const bg = `linear-gradient(180deg, ${accent} 0%, color-mix(in srgb, ${accent} 55%, var(--bg)) 50%, var(--bg) 100%)`;
 
-  // Resolve the accent variable and pick a legible text color (light accents → dark text,
-  // dark accents → white). Computed synchronously on first render to avoid a white-text flash,
-  // and re-resolved if the accent var changes (e.g. user picks a new accent / theme flip).
+  // Pick a legible text colour by measuring the *actual backdrop* the hero content sits on:
+  // the gauge/number is vertically centred where the gradient is ~55% accent blended with the
+  // page background. Computing luminance of that blend (not the raw accent) fixes both white
+  // text on a light accent and dark text fading into a white page background in light mode.
   const resolveTx = () => {
     try {
-      const resolved = getComputedStyle(document.documentElement).getPropertyValue(accentVar).trim();
-      return luminance(resolved) > 0.6 ? "#1a1a1a" : "#fff";
+      const root = getComputedStyle(document.documentElement);
+      const accentRGB = toRGB(root.getPropertyValue(accentVar)) || [120, 120, 120];
+      const bgRGB     = toRGB(root.getPropertyValue("--bg")) || [255, 255, 255];
+      const backdrop  = mix(accentRGB, bgRGB, 0.55); // matches the gradient at the content's midpoint
+      return luminanceRGB(backdrop) > 0.55 ? "#1a1a1a" : "#fff";
     } catch { return "#fff"; }
   };
   const [txColor, setTxColor] = useState(resolveTx);
