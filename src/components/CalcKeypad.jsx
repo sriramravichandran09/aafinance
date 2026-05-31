@@ -3,6 +3,7 @@
 // the computed total back on confirm. High-contrast slate key palette for iOS readability.
 
 import { useState, useEffect } from "react";
+import { tapLight, tapMedium } from "../utils/haptics.js";
 
 // Tokenize + shunting-yard + RPN eval. Safe: only numbers and + - * / ever execute.
 export function evalExpr(input) {
@@ -126,7 +127,7 @@ export default function CalcKeypad({ open, value = "", label, accent = "var(--ac
           {KEYS.flat().map(k => (
             <button
               key={k}
-              onPointerDown={() => setActiveKey(k)}
+              onPointerDown={() => { setActiveKey(k); tapLight(); }}
               onPointerUp={() => { setActiveKey(null); press(k); }}
               onPointerLeave={() => setActiveKey(null)}
               onPointerCancel={() => setActiveKey(null)}
@@ -152,7 +153,7 @@ export default function CalcKeypad({ open, value = "", label, accent = "var(--ac
             C
           </button>
           <button
-            onClick={confirm}
+            onClick={() => { tapMedium(); confirm(); }}
             style={{
               flex:1, padding:"15px 0", borderRadius:14, border:"none",
               background:`linear-gradient(135deg, ${accent}, color-mix(in srgb, ${accent} 60%, #000))`,

@@ -6,6 +6,7 @@ import { useState } from "react";
 import Hero from "../components/Hero.jsx";
 import { orbColor, catEmoji } from "../components/orb.js";
 import { evalExpr, keyStyle } from "../components/CalcKeypad.jsx";
+import { tapLight, tapMedium, success } from "../utils/haptics.js";
 
 const INLINE_KEYS = [
   ["7","8","9","÷"],
@@ -54,7 +55,8 @@ export default function SaveTab({
             return (
               <div
                 key={cat.k}
-                onClick={() => setEditSheet({ cat })}
+                className="zf-press"
+                onClick={() => { tapLight(); setEditSheet({ cat }); }}
                 style={{ borderBottom:"1px solid var(--bg-3)", padding:"12px 16px", cursor:"pointer" }}
               >
                 <div style={{ display:"flex", alignItems:"center", gap:12, marginBottom: pct != null ? 7 : 0 }}>
@@ -145,15 +147,17 @@ function InvestmentEditSheet({ cat, mo, yr, MONTHS, fC, fI, showInr, cadInr, amo
   }
 
   function handleSave() {
+    success();
     const limNum = lim.trim() === "" ? null : (parseFloat(evalExpr(lim)) || parseFloat(lim) || null);
     onSave({ name, amount: expr, limit: limNum });
   }
 
   return (
     <>
-      <div onClick={onClose} style={{ position:"fixed", inset:0, zIndex:500, background:"rgba(0,0,0,.55)" }} />
+      <div onClick={onClose} className="zf-backdrop" style={{ position:"fixed", inset:0, zIndex:500, background:"rgba(0,0,0,.55)" }} />
       <div
         onTouchStart={handleTouchStart} onTouchMove={handleTouchMove} onTouchEnd={handleTouchEnd}
+        className="zf-sheet"
         style={{
           position:"fixed", left:0, right:0, bottom:0, zIndex:501,
           background:"rgba(13,15,28,.97)", backdropFilter:"blur(24px)", WebkitBackdropFilter:"blur(24px)",
@@ -221,7 +225,7 @@ function InvestmentEditSheet({ cat, mo, yr, MONTHS, fC, fI, showInr, cadInr, amo
             {INLINE_KEYS.flat().map(k => (
               <button
                 key={k}
-                onPointerDown={() => setActiveKey(k)}
+                onPointerDown={() => { setActiveKey(k); tapLight(); }}
                 onPointerUp={() => { setActiveKey(null); pressKey(k); }}
                 onPointerLeave={() => setActiveKey(null)}
                 onPointerCancel={() => setActiveKey(null)}

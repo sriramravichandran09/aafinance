@@ -1,6 +1,14 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { Capacitor } from '@capacitor/core'
+// Self-host Inter so the UI renders correctly offline and inside the native shell (no
+// flash-of-fallback-font waiting on the Google Fonts CDN). Weights match the design system.
+import '@fontsource/inter/400.css'
+import '@fontsource/inter/500.css'
+import '@fontsource/inter/600.css'
+import '@fontsource/inter/700.css'
+import '@fontsource/inter/800.css'
+import '@fontsource/inter/900.css'
 import App from './App.jsx'
 
 // Service worker only runs in the browser PWA — not inside the native Capacitor shell

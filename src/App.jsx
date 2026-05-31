@@ -19,6 +19,7 @@ import { initSessionManager, destroySessionManager, recordActivity } from "./aut
 import { liabilityExpensesForMonth, liabilityCategories, recordLiabilityPayment } from "./utils/debtEngine";
 import { exportTextFile } from "./utils/exportFile";
 import { CAT_EMOJI } from "./components/orb.js";
+import { tapLight, tapMedium, selection as hapticSelection, success as hapticSuccess } from "./utils/haptics.js";
 import { downloadSnapshot, uploadSnapshot } from "./sync/driveSync";
 import { gatherSnapshot, applySnapshot, hasLocalData, snapshotFingerprint } from "./sync/dataSnapshot";
 import { inviteFamilyMember, listIncomingFamilyShares, downloadFamilyFile, listOwnedFamilyMembers, removeFamilyMember, pushFamilyFile, releaseFamilyLock, isLockHeldBy, isLockStale, LOCK_STALE_MS, peekFamilyFile } from "./sync/familyShare";
@@ -40,7 +41,7 @@ const PK_USER   = (email, ws) => `aaFamPort6_${email}${wsSuffix(ws)}`;
 const LIMK_USER = (email, ws) => `aaFamLims6_${email}${wsSuffix(ws)}`;
 const CK_USER   = (email, ws) => `aaFamCfg6_${email}${wsSuffix(ws)}`;
 const PLANK_USER = (email, ws) => `aaFamPlan6_${email}${wsSuffix(ws)}`;
-const APP_VERSION = "2026.05.31.0211";
+const APP_VERSION = "2026.05.31.0227";
 
 // ─── AURORA design tokens (ZyncFin 2.0) ───────────────────────────────────────
 // Per-section accents drive the gradient hero color. CSS vars are injected at
@@ -363,13 +364,21 @@ function NavIcon({ id, active, size = 22 }) {
 
 function NavBtn({ active, id, label, onClick }) {
   return (
-    <button onClick={onClick} style={{
-      flex:1, display:"flex", flexDirection:"column", alignItems:"center", gap:3,
+    <button onClick={() => { if (!active) hapticSelection(); onClick(); }} style={{
+      flex:1, display:"flex", flexDirection:"column", alignItems:"center", gap:4,
       padding:"6px 0 4px", border:"none", background:"transparent",
-      cursor:"pointer", fontFamily:"'Inter',system-ui,sans-serif",
+      cursor:"pointer", fontFamily:"'Inter',system-ui,sans-serif", position:"relative",
     }}>
-      <NavIcon id={id} active={active} />
-      <span style={{ fontSize:9, fontWeight: active ? 700 : 400, color: active ? "var(--aa-text)" : "var(--aa-text3)", letterSpacing:.6, textTransform:"uppercase" }}>{label}</span>
+      {/* Active indicator pill above the icon */}
+      <span style={{
+        position:"absolute", top:0, width:24, height:3, borderRadius:2,
+        background: active ? "var(--acc-overview)" : "transparent",
+        opacity: active ? 1 : 0, transition:"opacity .2s",
+      }} />
+      <div style={{ transform: active ? "translateY(1px) scale(1.06)" : "scale(1)", transition:"transform .2s" }}>
+        <NavIcon id={id} active={active} />
+      </div>
+      <span style={{ fontSize:9, fontWeight: active ? 700 : 400, color: active ? "var(--aa-text)" : "var(--aa-text3)", letterSpacing:.6, textTransform:"uppercase", transition:"color .2s" }}>{label}</span>
     </button>
   );
 }
@@ -437,7 +446,7 @@ function SLabel({ children }) {
 function Toast({ msg }) {
   if (!msg) return null;
   return (
-    <div style={{ position:"absolute", bottom:72, left:"50%", transform:"translateX(-50%)", background:"var(--aa-bg2)", border:"1px solid var(--aa-border2)", borderRadius:10, padding:"10px 18px", fontSize:12, fontWeight:600, maxWidth:"min(360px, calc(100vw - 32px))", textAlign:"center", lineHeight:1.45, zIndex:100, pointerEvents:"none", color:"var(--aa-text)", boxShadow:"0 4px 16px rgba(0,0,0,.35)" }}>
+    <div key={msg} className="zf-toast" style={{ position:"absolute", bottom:72, left:"50%", transform:"translateX(-50%)", background:"var(--aa-bg2)", border:"1px solid var(--aa-border2)", borderRadius:10, padding:"10px 18px", fontSize:12, fontWeight:600, maxWidth:"min(360px, calc(100vw - 32px))", textAlign:"center", lineHeight:1.45, zIndex:100, pointerEvents:"none", color:"var(--aa-text)", boxShadow:"0 8px 28px rgba(0,0,0,.4)" }}>
       {msg}
     </div>
   );
@@ -1958,7 +1967,7 @@ function PeriodSelect({ label, val, onChange, MONTHS, baseYear }) {
 
 function Toggle({ on, onClick }) {
   return (
-    <button onClick={onClick} style={{ width:42, height:24, background: on?"var(--aa-acc-earn)":"var(--aa-border2)", borderRadius:12, position:"relative", cursor:"pointer", border:"none", transition:"background .3s", flexShrink:0 }}>
+    <button onClick={() => { hapticSelection(); onClick(); }} style={{ width:42, height:24, background: on?"var(--aa-acc-earn)":"var(--aa-border2)", borderRadius:12, position:"relative", cursor:"pointer", border:"none", transition:"background .3s", flexShrink:0 }}>
       <div style={{ position:"absolute", width:18, height:18, borderRadius:"50%", background:"#fff", top:3, left: on?21:3, transition:"left .3s", boxShadow:"0 1px 4px rgba(0,0,0,.3)" }} />
     </button>
   );
@@ -2624,9 +2633,10 @@ function AddCatModal({ sec, onAdd, onClose, cats, cfg }) {
   const anyPicked = Object.values(picked).some(Boolean);
 
   return (
-    <div onClick={onClose} style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.6)", zIndex:400, display:"flex", alignItems:"flex-end" }}>
+    <div onClick={onClose} className="zf-backdrop" style={{ position:"fixed", inset:0, background:"rgba(0,0,0,.6)", zIndex:400, display:"flex", alignItems:"flex-end" }}>
       <div
         onClick={e=>e.stopPropagation()}
+        className="zf-sheet"
         style={{
           width:"100%", background:"rgba(13,15,28,.97)",
           backdropFilter:"blur(24px)", WebkitBackdropFilter:"blur(24px)",
@@ -4161,6 +4171,8 @@ export default function App() {
 
       {/* CONTENT */}
       <div style={S.content} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
+        {/* key={tab} remounts on switch so each tab fades in (cross-fade feel) */}
+        <div key={tab} className="zf-fade">
         {tab === "overview" && (
           <OverviewTab
             user={user} cfg={cfg} yr={yr} mo={mo}
@@ -4241,6 +4253,7 @@ export default function App() {
             onOpenSettings={(key) => { setSettingsFocus(key || null); setSettingsOpen(true); }}
           />
         )}
+        </div>
       </div>
 
       {/* BOTTOM NAV */}
@@ -4272,7 +4285,7 @@ export default function App() {
           onPointerUp={() => {
             const d = fabDrag.current;
             fabDrag.current = { active: false, moved: false, dx: 0, dy: 0 };
-            if (!d.moved) { setChatOpen(true); return; }
+            if (!d.moved) { tapMedium(); setChatOpen(true); return; }
             // Persist the final resting position.
             setFabPos(p => { if (p) ls.set("aaFamFabPos", p); return p; });
           }}

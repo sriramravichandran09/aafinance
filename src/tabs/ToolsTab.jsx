@@ -131,6 +131,7 @@ function AccentBottomSheet({ accentVars, onSetAccent, onClose }) {
   return (
     <div
       onClick={onClose}
+      className="zf-backdrop"
       style={{
         position:"fixed", inset:0, zIndex:600,
         background:"rgba(0,0,0,.55)",
@@ -143,6 +144,7 @@ function AccentBottomSheet({ accentVars, onSetAccent, onClose }) {
         onTouchStart={onTouchStart}
         onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
+        className="zf-sheet"
         style={{
           width:"100%",
           background:"rgba(13,15,28,.96)",

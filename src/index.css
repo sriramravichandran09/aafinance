@@ -23,3 +23,31 @@ body {
   height: 100%;
   overflow: hidden;
 }
+
+/* ── Motion primitives ──────────────────────────────────────────────────────
+   GPU-friendly (transform/opacity only). Applied via inline `animation` or the
+   helper classes below. Honour the OS reduce-motion setting. */
+@keyframes zf-fade-in   { from { opacity: 0; } to { opacity: 1; } }
+@keyframes zf-slide-up  { from { transform: translateY(18px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes zf-sheet-up  { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes zf-pop       { 0% { transform: scale(.96); opacity: 0; } 60% { transform: scale(1.01); } 100% { transform: scale(1); opacity: 1; } }
+@keyframes zf-toast-in  { from { transform: translate(-50%, 12px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+
+.zf-fade   { animation: zf-fade-in .22s ease both; }
+.zf-rise   { animation: zf-slide-up .28s cubic-bezier(.22,.61,.36,1) both; }
+.zf-sheet  { animation: zf-sheet-up .30s cubic-bezier(.22,.61,.36,1) both; }
+.zf-pop    { animation: zf-pop .24s cubic-bezier(.34,1.56,.64,1) both; }
+.zf-toast  { animation: zf-toast-in .26s cubic-bezier(.22,.61,.36,1) both; }
+
+/* Backdrop fade for modal overlays */
+.zf-backdrop { animation: zf-fade-in .2s ease both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .zf-fade, .zf-rise, .zf-sheet, .zf-pop, .zf-toast, .zf-backdrop { animation: none !important; }
+}
+
+/* Tappable rows/cards — subtle press feedback (works with inline styles since :active
+   can't be expressed inline). Pair with the haptic light-tap on the same element. */
+.zf-press { transition: transform .12s ease, filter .12s ease; -webkit-tap-highlight-color: transparent; }
+.zf-press:active { transform: scale(.978); filter: brightness(.94); }
+@media (prefers-reduced-motion: reduce) { .zf-press:active { transform: none; } }

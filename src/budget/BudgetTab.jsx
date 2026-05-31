@@ -22,6 +22,7 @@ import DopamineBuffer from "../components/DopamineBuffer.jsx";
 import DebtTracker from "../vault/DebtTracker.jsx";
 import { ORB_VARS, orbColor, catEmoji } from "../components/orb.js";
 import { simulatePrepayment, periodsPerYear } from "../utils/debtEngine.js";
+import { tapLight, tapMedium, success } from "../utils/haptics.js";
 
 export default function BudgetTab({
   yr, mo, cats, data, plan,
@@ -167,7 +168,8 @@ export default function BudgetTab({
                   return (
                     <div
                       key={cat.k}
-                      onClick={() => openEditSheet(sec, cat, accent)}
+                      className="zf-press"
+                      onClick={() => { tapLight(); openEditSheet(sec, cat, accent); }}
                       style={{ borderBottom:"1px solid var(--bg-3)", padding:"11px 16px", cursor:"pointer" }}
                     >
                       <div style={{ display:"flex", alignItems:"center", gap:12 }}>
@@ -330,6 +332,7 @@ function CategoryEditSheet({
   }, [engineLoan, surplus, rawLoan]);
 
   function handleSave() {
+    success();
     // Persist prepayment to history and update loan's extraPayments in state
     if (sheet.isLiability && engineLoan && surplus > 0.5 && onPrepayLiability) {
       const period = elapsedPeriod(rawLoan);
@@ -344,6 +347,7 @@ function CategoryEditSheet({
       {/* Backdrop */}
       <div
         onClick={onClose}
+        className="zf-backdrop"
         style={{ position:"fixed", inset:0, zIndex:500, background:"rgba(0,0,0,.55)" }}
       />
 
@@ -352,6 +356,7 @@ function CategoryEditSheet({
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
+        className="zf-sheet"
         style={{
           position:"fixed", left:0, right:0, bottom:0, zIndex:501,
           background:"rgba(13,15,28,.97)",
@@ -474,7 +479,7 @@ function CategoryEditSheet({
             {INLINE_KEYS.flat().map(k => (
               <button
                 key={k}
-                onPointerDown={() => setActiveKey(k)}
+                onPointerDown={() => { setActiveKey(k); tapLight(); }}
                 onPointerUp={() => { setActiveKey(null); pressKey(k); }}
                 onPointerLeave={() => setActiveKey(null)}
                 onPointerCancel={() => setActiveKey(null)}
