@@ -27,9 +27,6 @@ function luminanceRGB([r, g, b]) {
   return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
 }
 
-// Blend two [r,g,b] colours: `t` fraction of `a` over `b` (CSS color-mix semantics).
-function mix(a, b, t) { return a.map((v, i) => Math.round(v * t + b[i] * (1 - t))); }
-
 export default function Hero({
   accentVar = "--acc-overview",
   bigNumber,
@@ -45,17 +42,13 @@ export default function Hero({
   // the gradient.
   const bg = `linear-gradient(180deg, ${accent} 0%, color-mix(in srgb, ${accent} 55%, var(--bg)) 50%, var(--bg) 100%)`;
 
-  // Pick a legible text colour by measuring the *actual backdrop* the hero content sits on:
-  // the gauge/number is vertically centred where the gradient is ~55% accent blended with the
-  // page background. Computing luminance of that blend (not the raw accent) fixes both white
-  // text on a light accent and dark text fading into a white page background in light mode.
+  // Text colour follows the theme: dark text in light mode, white text in dark mode. The hero
+  // gradient fades into the page background, so matching the page's own light/dark keeps the
+  // text legible across the whole hero (especially the lower labels). Re-resolves on theme flip.
   const resolveTx = () => {
     try {
-      const root = getComputedStyle(document.documentElement);
-      const accentRGB = toRGB(root.getPropertyValue(accentVar)) || [120, 120, 120];
-      const bgRGB     = toRGB(root.getPropertyValue("--bg")) || [255, 255, 255];
-      const backdrop  = mix(accentRGB, bgRGB, 0.55); // matches the gradient at the content's midpoint
-      return luminanceRGB(backdrop) > 0.55 ? "#1a1a1a" : "#fff";
+      const bgRGB = toRGB(getComputedStyle(document.documentElement).getPropertyValue("--bg")) || [0, 0, 0];
+      return luminanceRGB(bgRGB) > 0.5 ? "#16181f" : "#fff"; // light bg → dark text, dark bg → white
     } catch { return "#fff"; }
   };
   const [txColor, setTxColor] = useState(resolveTx);
@@ -80,11 +73,11 @@ export default function Hero({
       )}
 
       {gaugePct != null ? (
-        <GaugeSVG pct={gaugePct} size={160} color={txColor} track={txColor === "#fff" ? "rgba(255,255,255,.18)" : "rgba(0,0,0,.15)"}>
+        <GaugeSVG pct={gaugePct} size={176} color={txColor} track={txColor === "#fff" ? "rgba(255,255,255,.18)" : "rgba(0,0,0,.15)"}>
           {innerIcon && <div style={{ fontSize: 24, marginBottom: 4 }}>{innerIcon}</div>}
           {bigNumber && <div style={{ fontSize: 26, fontWeight: 900, letterSpacing: "-.5px" }}>{bigNumber}</div>}
           {smallBottomLabel && (
-            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: .4, textTransform: "uppercase", opacity: .85, marginTop: 3, whiteSpace: "nowrap" }}>
+            <div style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: .3, textTransform: "uppercase", opacity: .85, marginTop: 3, lineHeight: 1.25 }}>
               {smallBottomLabel}
             </div>
           )}

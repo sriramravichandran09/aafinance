@@ -40,7 +40,7 @@ const PK_USER   = (email, ws) => `aaFamPort6_${email}${wsSuffix(ws)}`;
 const LIMK_USER = (email, ws) => `aaFamLims6_${email}${wsSuffix(ws)}`;
 const CK_USER   = (email, ws) => `aaFamCfg6_${email}${wsSuffix(ws)}`;
 const PLANK_USER = (email, ws) => `aaFamPlan6_${email}${wsSuffix(ws)}`;
-const APP_VERSION = "2026.05.31.0159";
+const APP_VERSION = "2026.05.31.0211";
 
 // ─── AURORA design tokens (ZyncFin 2.0) ───────────────────────────────────────
 // Per-section accents drive the gradient hero color. CSS vars are injected at
@@ -2559,6 +2559,7 @@ const ICON_CHOICES = Object.entries(CAT_EMOJI); // [ [code, emoji], ... ]
 
 function AddCatModal({ sec, onAdd, onClose, cats, cfg }) {
   const [form, setForm]       = useState({ icon:"coin", name:"", lim:"" });
+  const [customIcon, setCustomIcon] = useState(""); // raw text for the custom-emoji field
   const [hasLim, setHasLim]   = useState(false);
   const [hasPeriod, setHasPeriod] = useState(false);
   const [picked, setPicked]   = useState({});
@@ -2603,8 +2604,9 @@ function AddCatModal({ sec, onAdd, onClose, cats, cfg }) {
     if (!form.name.trim()) return;
     const lim    = sec === "inv" && hasLim ? (parseFloat(form.lim) || null) : null;
     const period = sec === "inv" && hasPeriod ? { startMo, startYr, endMo, endYr } : null;
-    // form.icon is either a named icon code (e.g. "coin") or a literal emoji the user typed.
-    onAdd(sec, { k:"c_"+Date.now(), n:form.name.trim(), i:form.icon || "coin", lim, period });
+    // A typed custom emoji wins over the grid selection; otherwise use the named icon code.
+    const icon = customIcon.trim() || form.icon || "coin";
+    onAdd(sec, { k:"c_"+Date.now(), n:form.name.trim(), i:icon, lim, period });
   }
 
   function Checkbox({ checked, onToggle, label }) {
@@ -2678,11 +2680,11 @@ function AddCatModal({ sec, onAdd, onClose, cats, cfg }) {
         <div style={{ fontSize:10, fontWeight:700, color:"rgba(255,255,255,.45)", marginBottom:8, letterSpacing:".5px", textTransform:"uppercase" }}>Icon</div>
         <div style={{ display:"grid", gridTemplateColumns:"repeat(7, 1fr)", gap:8, marginBottom:10 }}>
           {ICON_CHOICES.map(([code, emoji]) => {
-            const on = form.icon === code;
+            const on = !customIcon.trim() && form.icon === code;
             return (
               <button
                 key={code}
-                onClick={() => setForm(f => ({ ...f, icon: code }))}
+                onClick={() => { setCustomIcon(""); setForm(f => ({ ...f, icon: code })); }}
                 aria-label={code}
                 style={{
                   aspectRatio:"1", borderRadius:12, cursor:"pointer", fontSize:20, fontFamily:"inherit",
@@ -2696,13 +2698,13 @@ function AddCatModal({ sec, onAdd, onClose, cats, cfg }) {
           })}
         </div>
 
-        {/* Custom emoji escape hatch */}
+        {/* Custom emoji escape hatch — `customIcon` holds the raw typed value so editing is
+            never blocked; when non-empty it overrides the grid selection on save. */}
         <input
           placeholder="…or type a custom emoji"
-          value={/^[a-z]+$/i.test(form.icon) ? "" : form.icon}
-          onChange={e => { const v = e.target.value.trim(); if (v) setForm(f => ({ ...f, icon: v })); }}
-          maxLength={2}
-          style={{ width:"100%", padding:"9px 13px", background:"rgba(255,255,255,.04)", border:"1px solid rgba(255,255,255,.10)", borderRadius:12, color:"#fff", fontFamily:"inherit", fontSize:18, textAlign:"center", outline:"none", marginBottom:12, boxSizing:"border-box" }}
+          value={customIcon}
+          onChange={e => setCustomIcon(e.target.value)}
+          style={{ width:"100%", padding:"9px 13px", background:"rgba(255,255,255,.04)", border:`1px solid ${customIcon ? ACC[sec] : "rgba(255,255,255,.10)"}`, borderRadius:12, color:"#fff", fontFamily:"inherit", fontSize:18, textAlign:"center", outline:"none", marginBottom:12, boxSizing:"border-box" }}
         />
 
         {/* Invest-only options */}
