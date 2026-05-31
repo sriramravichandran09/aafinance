@@ -146,6 +146,56 @@ export function simulatePrepayment(loan, extra) {
   };
 }
 
+// Date of a given period index, derived from startDate + frequency.
+// Period 0 is the first payment (≈ one period after the start date).
+export function periodDate(loan, periodIndex) {
+  if (!loan?.startDate) return null;
+  const ppy = periodsPerYear(loan.paymentFrequency);
+  const periodDays = 365.25 / ppy;
+  const start = new Date(loan.startDate);
+  // payment for period k lands ~(k+1) periods after the loan start.
+  return new Date(start.getTime() + (periodIndex + 1) * periodDays * 86400000);
+}
+
+// The next upcoming scheduled payment relative to `asOf`. Returns
+// { period, date, amount } or null if the loan is paid off / not started.
+export function nextPaymentDate(loan, asOf = new Date()) {
+  const st = currentStatus(loan, asOf);
+  if (st.paidOff && st.elapsedPeriods >= st.payoffPeriod) return null;
+  const period = Math.min(st.elapsedPeriods, st.payoffPeriod - 1);
+  const date = periodDate(loan, period);
+  const row = st.schedule[period];
+  return { period, date, amount: row ? row.payment : st.monthlyPayment };
+}
+
+// Simulate paying `extra` ON TOP of every remaining scheduled payment from the
+// current elapsed period onward. Returns the accelerated payoff vs. baseline:
+// { newPayoffPeriod, newPayoffDate, periodsSaved, interestSaved, base, withExtra }.
+export function simulateRecurringExtra(loan, extra, asOf = new Date()) {
+  const base = amortize(loan);
+  const ppy = base.periodsPerYear;
+  let startPeriod = 0;
+  if (loan?.startDate) {
+    const days = Math.max(0, (asOf - new Date(loan.startDate)) / 86400000);
+    startPeriod = Math.min(base.payoffPeriod, Math.floor(days / (365.25 / ppy)));
+  }
+  // Add `extra` to each remaining period (merged with any existing extras).
+  const recurring = [];
+  for (let k = startPeriod; k < base.nTotal; k++) recurring.push({ period: k, amount: extra });
+  const withExtra = amortize({
+    ...loan,
+    extraPayments: [...(loan?.extraPayments || []), ...recurring],
+  });
+  return {
+    base,
+    withExtra,
+    newPayoffPeriod: withExtra.payoffPeriod,
+    newPayoffDate: periodDate(loan, Math.max(0, withExtra.payoffPeriod - 1)),
+    periodsSaved: Math.max(0, base.payoffPeriod - withExtra.payoffPeriod),
+    interestSaved: Math.max(0, base.totalInterest - withExtra.totalInterest),
+  };
+}
+
 // Human-readable "Xy Ym" from a period count + frequency.
 export function periodsToLabel(periods, ppy) {
   const months = Math.round((periods / ppy) * 12);

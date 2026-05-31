@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { MONTHS, MONTHS_FULL, NOW, ls, fC, fS, getMD, secSum, rrspYearRange, rrspContributed, getEffectiveLim, Card, _getSmartReminders, resolveN, ZyncBotIcon } from "../App.jsx";
-import { currentStatus, periodsToLabel, periodsPerYear, liabilityExpensesForMonth } from "../utils/debtEngine.js";
+import { currentStatus, periodsToLabel, periodsPerYear, liabilityExpensesForMonth, nextPaymentDate, simulateRecurringExtra, simulatePrepayment } from "../utils/debtEngine.js";
+import { scheduleLoanReminder } from "../utils/notifications.js";
 
 // Normalise a stored liability record into the shape the amortization engine expects.
 function _liabToEngine(l) {
@@ -1053,6 +1054,99 @@ export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, c
           return r?.ok ? `✅ ${r.message}` : `⚠️ ${r?.message || "Sync didn't complete."}`;
         },
       };
+    }
+
+    // ── Loan helpers shared by the liability handlers below ─────────────────────
+    const _liabList = (liabilities && liabilities.length) ? liabilities : (ls.get(`aaFamLiab_${user}`) || []);
+    const _findLoan = () => {
+      if (!_liabList.length) return null;
+      const named = _liabList.find(l => l.name && lower.includes(l.name.toLowerCase().split(" ")[0]));
+      const byClass = _liabList.find(l =>
+        (/\b(mortgage|home)\b/.test(lower) && /mortgage/.test(l.loanClass || "")) ||
+        (/\bcar\b/.test(lower) && /car/.test(l.loanClass || "")));
+      return named || byClass || (_liabList.length === 1 ? _liabList[0] : null);
+    };
+    const _fmtDate = (d) => d instanceof Date && !isNaN(d)
+      ? `${MONTHS_FULL[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}` : "—";
+    const _freqWord = (f) => ({ monthly: "month", biweekly: "2 weeks", weekly: "week" }[f] || "month");
+
+    // ── Loan extra / excess / prepayment ────────────────────────────────────────
+    // "pay an extra 500 on my mortgage", "make an excess payment of 1000",
+    // "prepay 2000 on the home loan", "put an extra 100 toward the car loan"
+    if (_liabList.length > 0 &&
+        /\b(mortgage|loan|liabilit|emi|debt|car loan|home loan)\b/.test(lower) &&
+        /\b(extra|excess|prepay|prepayment|lump|additional|toward|towards|pay\s+down|put\s+down|overpay|advance)\b/.test(lower) &&
+        /\d/.test(lower) && !/\b(every|each|recurring|monthly\s+extra)\b/.test(lower)) {
+      const loan = _findLoan();
+      if (!loan) {
+        return { text: `Which loan — ${_liabList.map(l => l.name || "loan").join(", ")}? e.g. "pay an extra 500 on ${_liabList[0].name || "the mortgage"}".` };
+      }
+      const amt = _parseAmt(lower) || 0;
+      if (amt <= 0) return { text: `How much extra would you like to put toward **${loan.name || "the loan"}**? e.g. "pay an extra 500 on it".` };
+      const engineLoan = _liabToEngine(loan);
+      const st = currentStatus(engineLoan);
+      const period = Math.min(st.elapsedPeriods, st.payoffPeriod - 1);
+      const extra = { period: Math.max(0, period), amount: amt };
+      const sim = simulatePrepayment(engineLoan, extra);
+      const updated = { ...loan, extraPayments: [...(loan.extraPayments || []), extra] };
+      onSetLiabilities((liabilities || _liabList).map(l => l.id === loan.id ? updated : l));
+      const newSt = currentStatus(_liabToEngine(updated));
+      const left = periodsToLabel(Math.max(0, newSt.payoffPeriod - newSt.elapsedPeriods), newSt.periodsPerYear);
+      const savedLbl = periodsToLabel(sim.periodsSaved, st.periodsPerYear);
+      return { text: `🏦 Logged a **${fC(amt)}** extra payment on **${loan.name || "your loan"}**.\n\n• New balance: **${fC(newSt.balanceNow)}**\n• Interest saved: **${fC(sim.interestSaved)}**\n• Time shaved off: **${savedLbl}**\n• Now payoff in **${left}**\n\n_See the payment chart in the Flow tab for the full picture._` };
+    }
+
+    // ── Recurring extra payment "what-if" → accelerated close date ───────────────
+    // "if I pay an extra 100 every payment when do I close?", "extra 200 each month payoff"
+    if (_liabList.length > 0 &&
+        /\b(mortgage|loan|liabilit|emi|debt|car loan|home loan|pay)\b/.test(lower) &&
+        /\b(extra|additional|more)\b/.test(lower) && /\d/.test(lower) &&
+        /\b(every|each|recurring|per\s+(payment|month)|monthly)\b/.test(lower)) {
+      const loan = _findLoan();
+      if (!loan) {
+        return { text: `Which loan should I model that on — ${_liabList.map(l => l.name || "loan").join(", ")}?` };
+      }
+      const amt = _parseAmt(lower) || 0;
+      if (amt <= 0) return { text: `How much extra per payment? e.g. "if I pay an extra 100 every payment on **${loan.name || "the mortgage"}**, when do I close?"` };
+      const engineLoan = _liabToEngine(loan);
+      const sim = simulateRecurringExtra(engineLoan, amt);
+      const freq = _freqWord(loan.paymentFrequency || "monthly");
+      const savedLbl = periodsToLabel(sim.periodsSaved, sim.base.periodsPerYear);
+      const baseLeft = periodsToLabel(Math.max(0, sim.base.payoffPeriod - currentStatus(engineLoan).elapsedPeriods), sim.base.periodsPerYear);
+      return { text: `🔮 **What-if on ${loan.name || "your loan"}** — extra **${fC(amt)}** every ${freq}:\n\n• Closes around **${_fmtDate(sim.newPayoffDate)}**\n• That's **${savedLbl} sooner** (vs. ~${baseLeft} left now)\n• Total interest saved: **${fC(sim.interestSaved)}**\n\nWant me to log the first one? Say "pay an extra ${Math.round(amt)} on ${(loan.name || "the loan").split(" ")[0].toLowerCase()}".` };
+    }
+
+    // ── Next payment date (+ optional reminder) ──────────────────────────────────
+    // "when is my next mortgage payment?", "next payment date", "remind me about the loan payment"
+    {
+      const wantsReminder = /\b(remind|reminder|notify|notification|alert|tell me when|ping me)\b/.test(lower);
+      const asksNext = /\b(next|upcoming|due|when.*(pay|payment|emi)|payment date|due date)\b/.test(lower) &&
+                       /\b(mortgage|loan|liabilit|emi|payment|debt|car loan|home loan)\b/.test(lower);
+      if (_liabList.length > 0 && (asksNext || (wantsReminder && /\b(mortgage|loan|emi|payment|debt)\b/.test(lower)))) {
+        const loan = _findLoan() || _liabList[0];
+        const next = nextPaymentDate(_liabToEngine(loan));
+        if (!next) return { text: `🎉 **${loan.name || "That loan"}** looks fully paid off — no upcoming payments.` };
+        const daysAway = Math.max(0, Math.ceil((next.date - new Date()) / 86400000));
+        const base = `🗓 **${loan.name || "Your loan"}** — next payment of **${fC(next.amount)}** is due **${_fmtDate(next.date)}** (${daysAway === 0 ? "today" : `in ${daysAway} day${daysAway === 1 ? "" : "s"}`}).`;
+        if (wantsReminder) {
+          return {
+            text: `${base}\n\n⏰ Setting a reminder…`,
+            async: async () => {
+              const r = await scheduleLoanReminder({
+                loanId: loan.id,
+                loanName: loan.name || "Loan",
+                date: next.date,
+                body: `Your ${loan.name || "loan"} payment of ${fC(next.amount)} is due ${_fmtDate(next.date)}.`,
+              });
+              if (r.ok) return `✅ Reminder set — I'll notify you the day before (${_fmtDate(r.at)}).`;
+              if (r.reason === "denied") return `I need notification permission to set that. Enable it in iOS Settings → ZyncFin → Notifications, then ask again.`;
+              if (r.reason === "web") return `Reminders fire on your iPhone — open ZyncFin on your phone and ask again to schedule it there.`;
+              return `Couldn't set the reminder just now. The payment is still due ${_fmtDate(next.date)}.`;
+            },
+          };
+        }
+        return { text: `${base}\n\n_Want a heads-up? Say "remind me about the ${(loan.name || "loan").split(" ")[0].toLowerCase()} payment".`+`_` };
+      }
     }
 
     // ── Liability rate / frequency modification ────────────────────────────────
