@@ -3,6 +3,18 @@ import { MONTHS, MONTHS_FULL, NOW, ls, fC, fS, getMD, secSum, rrspYearRange, rrs
 import { currentStatus, periodsToLabel, periodsPerYear, liabilityExpensesForMonth, nextPaymentDate, simulateRecurringExtra, simulatePrepayment } from "../utils/debtEngine.js";
 import { scheduleLoanReminder } from "../utils/notifications.js";
 import { createBot } from "./botEngine.js";
+
+// Seeded Fisher–Yates shuffle for the suggestion-chip pool (stable per session).
+function _shuffleSeeded(arr, seed) {
+  const a = [...arr]; let s = seed;
+  for (let i = a.length - 1; i > 0; i--) {
+    s = (s * 1664525 + 1013904223) & 0xffffffff;
+    const j = Math.abs(s) % (i + 1);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
 // Predictive headroom glass card — rendered inline in the chat when the bot runs a
 // next-month forecast. Dark translucent panel, no outer white border, rounded 16px.
 function HeadroomCard({ card, fC }) {
