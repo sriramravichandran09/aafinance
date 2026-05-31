@@ -3,7 +3,6 @@
 // handles mid-tenure rate revisions, and includes a live prepayment simulator.
 
 import { useState } from "react";
-import { ls } from "../App.jsx";
 import { amortize, currentStatus, simulatePrepayment, periodsToLabel, periodsPerYear, getLiabilityHistory, cumulativeLiabilitySavings } from "../utils/debtEngine.js";
 
 const LOAN_ICONS = { mortgage:"🏠", car_loan:"🚗", personal:"📉", student:"🎓", other:"🏷️" };
@@ -68,8 +67,13 @@ export default function DebtTracker({ liabilities = [], onSetLiabilities, fC }) 
   const [openId, setOpenId] = useState(null);
   const [menuId, setMenuId] = useState(null); // which loan's ⋯ action menu is open
   const [editing, setEditing] = useState(null); // loan being added/edited (form object)
-  const [collapsed, setCollapsed] = useState(() => !!ls.get("aaFamLiabCollapsed"));
-  const toggleCollapsed = () => setCollapsed(v => { ls.set("aaFamLiabCollapsed", !v); return !v; });
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return localStorage.getItem("aaFamLiabCollapsed") === "true"; } catch { return false; }
+  });
+  const toggleCollapsed = () => setCollapsed(v => {
+    try { localStorage.setItem("aaFamLiabCollapsed", String(!v)); } catch {}
+    return !v;
+  });
 
   function save(form) {
     const exists = liabilities.some(l => l.id === form.id);

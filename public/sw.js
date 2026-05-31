@@ -1,4 +1,4 @@
-const CACHE = 'finio-202605310024'
+const CACHE = 'finio-202605310028'
 
 self.addEventListener('install', () => self.skipWaiting())
 

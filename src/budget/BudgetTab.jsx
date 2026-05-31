@@ -15,7 +15,6 @@
 // keeping the two pickers non-overlapping.
 
 import { useState, useMemo } from "react";
-import { ls } from "../App.jsx";
 import Hero from "../components/Hero.jsx";
 import DonutSVG from "../components/DonutSVG.jsx";
 import CalcKeypad, { evalExpr, keyStyle } from "../components/CalcKeypad.jsx";
@@ -38,10 +37,12 @@ export default function BudgetTab({
   const [editSheet, setEditSheet] = useState(null);
 
   // Per-section collapse state (Income / Expenses), persisted across reloads.
-  const [collapsed, setCollapsed] = useState(() => ls.get("aaFamFlowCollapsed") || {});
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("aaFamFlowCollapsed")) || {}; } catch { return {}; }
+  });
   const toggleCollapse = (sec) => setCollapsed(prev => {
     const next = { ...prev, [sec]: !prev[sec] };
-    ls.set("aaFamFlowCollapsed", next);
+    try { localStorage.setItem("aaFamFlowCollapsed", JSON.stringify(next)); } catch {}
     return next;
   });
 
