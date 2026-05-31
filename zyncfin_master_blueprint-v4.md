@@ -420,6 +420,41 @@ VITE_GOOGLE_WEB_CLIENT_ID=000000-yyyyyy.apps.googleusercontent.com
 
 ---
 
+## Changelog — v2026.05.31.1130 (QA pass 4: income attribution semantics + typo-tolerant comparison)
+
+### BUG-010 refinement — correct income attribution for "who earns more?"
+- Pass-3 fixed self-$0 by routing all un-attributed income to the account holder, but that over-corrected (generic income shouldn't count as one person's). Correct model now: spouse-owned → spouse; self-owned → you; untagged **salary-type** ("Salary","Paycheck","Wage","Take-home") → you; **all other untagged income** (Other Income, Employer Contribution, CRA, Interest, Dividends) → **Shared/Other**. Real case now reads: Sriram $80,400 (salary) · Saru $5,900 · Shared/Other $11,438.
+
+### BUG-014 — "who earns more?" failed on typos
+- Strict phrase regex meant "wjo earns more", "who earn more", "comapre our incom" fell to the generic fallback. Added a fuzzy trigger: an "earn-ish" token + a "compare-ish" token (Levenshtein/anagram ≥0.74) also fires the comparison. When matched only fuzzily, the reply prepends a confirmation — *"Did you mean **who earns more?** — here's the comparison:"* — then shows the answer (per the "confirm + answer" UX ask).
+
+---
+
+## Changelog — v2026.05.31.1040 (QA pass 3: user-reported routing bugs + harness blind-spot fix)
+
+### Harness methodology fix (why earlier "0% fallback" was wrong)
+- `scripts/bot-intents.mjs` `isFallback()` checked for `"Not sure what you mean"` while the engine's real smart-fallback says `🤔 I'm not sure what you meant by "…"`. Substring/tense mismatch → **every fallback that showed category guesses was invisible to the harness**, so it under-reported. Markers corrected; true fallback rate is now **3/4196 (0.1%)** — the 3 are entries naming unknown people (correct graceful fallback). Golden assertions expanded to **28**, covering every bug below.
+
+### BUG-009 (HIGH) — nickname/abbreviated owner not isolated
+- "sri tfsa balance" returned **both** owners (BUG-001's fix matched only the exact first name; "sri" ≠ "sriram"). `_ownerIntent` now matches by exact name, fuzzy (typo), **nickname prefix** ("sri"→"sriram"), and the actual owner-prefixes on the user's category keys. "saru"/"my" still isolate correctly; unspecified still shows all.
+
+### BUG-010 (HIGH) — "who earns more?" reported account holder as $0
+- Un-attributed income (a plain "Salary"/"Other Income" with no `o` field and no name-prefixed key) fell into "Shared/Other", so the logged-in user's total read **$0** while everything piled into Shared. Fixed: spouse-owned → spouse, explicit `o:"shared"` → shared, **everything else → the account holder**. (Real case: Salary 80,400 + Other 10,000 + Employer 1,000 + CRA 438 now correctly = Sriram $91,838 vs Saru $5,900.)
+
+### BUG-011 (MEDIUM) — "export to csv" fell to fallback
+- The only export guidance lived inside the hub-howto handler, which required the word "settings/hub". Added a standalone export/CSV/backup handler ("export to csv", "download my data as csv", "tax export") → Hub → Backup guidance (guest-aware).
+
+### BUG-012 (MEDIUM) — "prepayment savings" dumped the liability list
+- No dedicated handler, so it hit the generic liability-query. Added a prepayment-savings handler: per loan with recorded extra payments, computes interest saved + periods shaved vs the no-prepayment baseline; if none recorded, explains how to log one.
+
+### BUG-013 (MEDIUM, UX) — loan rate change auto-picked with multiple loans
+- "change mortgage rate to 5.5%" silently mutated the mortgage-class loan even with 3 loans tracked. `_findLoan` now reports `{loan, explicit}`; mutating handlers (rate change, extra payment, recurring-extra) **ask which loan** when the match is by class/default and >1 loan exists. Explicit names ("home loan", "trax loan") act directly.
+
+### Note — sync "offline" message is correct
+- "sync my data now → you're in offline/guest mode" is expected when `user === GUEST_EMAIL` (Run-Offline login). Signed-in (Google) sessions flush to Drive. Not a code bug; wiring verified.
+
+---
+
 ## Changelog — v2026.05.31.0915 (Test seam: extract botEngine + CI replay; BUG-007/008)
 
 ### Pure intent engine extracted — `src/chat/botEngine.js`

@@ -603,10 +603,27 @@ function _chatBudgetHealth(data, cats, yr, mo, lims) {
   // "spouse tfsa", "wife rrsp", "my tfsa" each isolate one person. Used by the
   // account-balance, limit/room, and set-limit handlers.
   const _ownerIntent = (lower) => {
-    const namedSpouse = !!(spouseEx && new RegExp(`\\b${spouseEx}\\b`).test(lower));
-    const namedSelf   = !!(myEx && new RegExp(`\\b${myEx}\\b`).test(lower));
-    if (namedSpouse) return "spouse";
-    if (namedSelf)   return "self";
+    const words = lower.split(/\s+/).filter(Boolean);
+    // Match a query word to a first-name: exact, fuzzy (typo), OR a nickname prefix
+    // ("sri" → "sriram", "saru" → "saru"). Prefix needs ≥3 chars to avoid noise.
+    const matchesName = (nm) => {
+      if (!nm) return false;
+      return words.some(w =>
+        w.length >= 2 && (
+          w === nm ||
+          _fuzzyScore(w, nm) >= 0.8 ||
+          (w.length >= 3 && nm.startsWith(w)) ||
+          (nm.length >= 3 && w.startsWith(nm))
+        ));
+    };
+    // Also align against the actual owner prefixes on the user's category keys, in
+    // case the display name differs from how categories were keyed.
+    const spousePrefixes = [...new Set((cats.inv||[]).concat(cats.earn||[],cats.exp||[]).filter(_isSpouseCat).map(c=>c.k.split("_")[0]).filter(p=>p.length>=2))];
+    const selfPrefixes   = [...new Set((cats.inv||[]).concat(cats.earn||[],cats.exp||[]).filter(_isSelfCat).map(c=>c.k.split("_")[0]).filter(p=>p.length>=2))];
+    const matchesPrefix = (prefs) => prefs.some(p => words.some(w => w.length>=3 && (w===p || p.startsWith(w) || w.startsWith(p) || _fuzzyScore(w,p)>=0.8)));
+
+    if (matchesName(spouseEx) || matchesPrefix(spousePrefixes)) return "spouse";
+    if (matchesName(myEx)     || matchesPrefix(selfPrefixes))   return "self";
     if (/\b(spouse|wife|husband|partner|hers|her|his)\b/.test(lower)) return "spouse";
     if (/\b(my|mine|myself|my own)\b/.test(lower)) return "self";
     return null;
@@ -989,13 +1006,18 @@ function _chatBudgetHealth(data, cats, yr, mo, lims) {
 
     // ── Loan helpers shared by the liability handlers below ─────────────────────
     const _liabList = (liabilities && liabilities.length) ? liabilities : (ls.get(`aaFamLiab_${user}`) || []);
+    // Returns { loan, explicit }. `explicit` is true only when the user named the loan
+    // or there's a single loan — so mutating handlers can confirm before acting on a
+    // class/default guess when several loans exist.
     const _findLoan = () => {
-      if (!_liabList.length) return null;
+      if (!_liabList.length) return { loan: null, explicit: false };
       const named = _liabList.find(l => l.name && lower.includes(l.name.toLowerCase().split(" ")[0]));
+      if (named) return { loan: named, explicit: true };
+      if (_liabList.length === 1) return { loan: _liabList[0], explicit: true };
       const byClass = _liabList.find(l =>
         (/\b(mortgage|home)\b/.test(lower) && /mortgage/.test(l.loanClass || "")) ||
         (/\bcar\b/.test(lower) && /car/.test(l.loanClass || "")));
-      return named || byClass || (_liabList.length === 1 ? _liabList[0] : null);
+      return { loan: byClass || null, explicit: false };
     };
     const _fmtDate = (d) => d instanceof Date && !isNaN(d)
       ? `${MONTHS_FULL[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}` : "—";
@@ -1008,8 +1030,8 @@ function _chatBudgetHealth(data, cats, yr, mo, lims) {
         /\b(mortgage|loan|liabilit|emi|debt|car loan|home loan)\b/.test(lower) &&
         /\b(extra|excess|prepay|prepayment|lump|additional|toward|towards|pay\s+down|put\s+down|overpay|advance)\b/.test(lower) &&
         /\d/.test(lower) && !/\b(every|each|recurring|monthly\s+extra)\b/.test(lower)) {
-      const loan = _findLoan();
-      if (!loan) {
+      const { loan, explicit } = _findLoan();
+      if (!loan || (!explicit && _liabList.length > 1)) {
         return { text: `Which loan — ${_liabList.map(l => l.name || "loan").join(", ")}? e.g. "pay an extra 500 on ${_liabList[0].name || "the mortgage"}".` };
       }
       const amt = _parseAmt(lower) || 0;
@@ -1033,8 +1055,8 @@ function _chatBudgetHealth(data, cats, yr, mo, lims) {
         /\b(mortgage|loan|liabilit|emi|debt|car loan|home loan|pay)\b/.test(lower) &&
         /\b(extra|additional|more)\b/.test(lower) && /\d/.test(lower) &&
         /\b(every|each|recurring|per\s+(payment|month)|monthly)\b/.test(lower)) {
-      const loan = _findLoan();
-      if (!loan) {
+      const { loan, explicit } = _findLoan();
+      if (!loan || (!explicit && _liabList.length > 1)) {
         return { text: `Which loan should I model that on — ${_liabList.map(l => l.name || "loan").join(", ")}?` };
       }
       const amt = _parseAmt(lower) || 0;
@@ -1054,7 +1076,7 @@ function _chatBudgetHealth(data, cats, yr, mo, lims) {
       const asksNext = /\b(next|upcoming|due|when.*(pay|payment|emi)|payment date|due date)\b/.test(lower) &&
                        /\b(mortgage|loan|liabilit|emi|payment|debt|car loan|home loan)\b/.test(lower);
       if (_liabList.length > 0 && (asksNext || (wantsReminder && /\b(mortgage|loan|emi|payment|debt)\b/.test(lower)))) {
-        const loan = _findLoan() || _liabList[0];
+        const loan = _findLoan().loan || _liabList[0];
         const next = nextPaymentDate(_liabToEngine(loan));
         if (!next) return { text: `🎉 **${loan.name || "That loan"}** looks fully paid off — no upcoming payments.` };
         const daysAway = Math.max(0, Math.ceil((next.date - new Date()) / 86400000));
@@ -1107,6 +1129,15 @@ function _chatBudgetHealth(data, cats, yr, mo, lims) {
         return { text: `Tell me the new value — e.g. "change **${loan.name}** rate to **5.45%**" or "set **${loan.name}** to **biweekly**".` };
       }
 
+      // With multiple loans, never silently mutate a class/default match — confirm which
+      // one unless the user named it explicitly. ("mortgage" with 3 loans → ask.)
+      if (!named && liabilities.length > 1) {
+        const names = liabilities.map(l => l.name || "loan").join(", ");
+        const tgt = (byClass || liabilities[0]).name || "that loan";
+        const val = rateMatch ? `${rateMatch[1]}%` : freqWant;
+        return { text: `You have ${liabilities.length} loans — **${names}**. Which one should I set to **${val}**?\n\ne.g. "change **${tgt}** rate to ${rateMatch ? rateMatch[1] + "%" : freqWant}".` };
+      }
+
       // Apply the mutation immutably and re-amortize for the confirmation numbers.
       const applyAndReport = () => {
         let updated = { ...loan };
@@ -1132,6 +1163,34 @@ function _chatBudgetHealth(data, cats, yr, mo, lims) {
         return `🏦 Updated **${loan.name || "loan"}** — ${changeDesc}.\n\nRe-amortized: balance **${fC(st.balanceNow)}**, payment **${fC(st.monthlyPayment)}**/${(updated.paymentFrequency || "monthly").slice(0,2)}, payoff in **${left}**, projected interest **${fC(st.totalInterest)}**.`;
       };
       return { text: applyAndReport() };
+    }
+
+    // ── Prepayment savings report ────────────────────────────────────────────────
+    // "prepayment savings", "how much interest have I saved", "interest saved on my mortgage"
+    if (_liabList.length > 0 &&
+        /\b(saved|saving|savings)\b/.test(lower) &&
+        /\b(prepay|prepayment|interest|extra\s+payment|extra|early|payoff|pay\s*off)\b/.test(lower)) {
+      const { loan, explicit } = _findLoan();
+      const targets = (explicit && loan) ? [loan] : _liabList;
+      let lines = "", totalSaved = 0, any = false;
+      for (const l of targets) {
+        const eng = _liabToEngine(l);
+        const extras = eng.extraPayments || [];
+        if (!extras.length) continue;
+        any = true;
+        const withExtra = currentStatus(eng);
+        const base = currentStatus({ ...eng, extraPayments: [] });
+        const intSaved = Math.max(0, base.totalInterest - withExtra.totalInterest);
+        const perSaved = Math.max(0, base.payoffPeriod - withExtra.payoffPeriod);
+        totalSaved += intSaved;
+        const paidExtra = extras.reduce((s, e) => s + (e.amount || 0), 0);
+        lines += `\n• **${l.name || "Loan"}** — ${extras.length} prepayment${extras.length > 1 ? "s" : ""} totalling ${fC(paidExtra)} → interest saved **${fC(intSaved)}**, payoff **${periodsToLabel(perSaved, withExtra.periodsPerYear)} sooner**`;
+      }
+      if (!any) {
+        const nm = (targets[0]?.name || "the mortgage");
+        return { text: `No prepayments recorded yet on ${targets.length === 1 ? `**${nm}**` : "your loans"}. 🏦\n\nLog one any time — say "pay an extra 500 on ${nm.split(" ")[0].toLowerCase()}" — and I'll track the interest saved here.` };
+      }
+      return { text: `💰 **Prepayment savings**${lines}${targets.length > 1 && any ? `\n\n**Total interest saved so far: ${fC(totalSaved)}**` : ""}` };
     }
 
     // ── Predictive next-month headroom audit ────────────────────────────────────
@@ -1396,6 +1455,13 @@ function _chatBudgetHealth(data, cats, yr, mo, lims) {
       return { text: `${header}${lines}\n\n_Tip: in the Flow tab, enter more than the scheduled payment on a loan to log a prepayment and see interest saved._` };
     }
 
+    // ── Export / CSV / backup guidance (stands alone — doesn't need the word "settings")
+    if (/\b(export|csv|backup|back up)\b/.test(lower) ||
+        (/\bdownload\b/.test(lower) && /\b(data|spreadsheet|ledger|transactions?)\b/.test(lower))) {
+      const isTax = /\btax\b/.test(lower);
+      return { text: `📑 **${isTax ? "Tax export" : "Export / Backup"}**\n\nGo to **Hub → Backup**:\n• **Export CSV** — a spreadsheet of your ledger for any **month / year / custom range** (that's what you'd hand an accountant or import into Excel${isTax ? "/your tax tool" : ""}).\n• **Export JSON** — a full snapshot you can restore later.\n• **Restore** — load a snapshot back.\n\n${isGuest ? "You're in offline/guest mode — exports save locally to this device, no Google Drive needed." : "Exports save to your device via the share sheet; cloud backup syncs separately to Google Drive."}` };
+    }
+
     // ── Hub / settings how-to guidance
     if (/\b(hub|settings?|preference|configure|setup|set up)\b/.test(lower) &&
         /\b(change|how|where|set|update|edit|enable|turn|switch|customize|customise|export|backup|currency|theme|accent|face id|biometric|colou?r)\b/.test(lower)) {
@@ -1553,25 +1619,43 @@ function _chatBudgetHealth(data, cats, yr, mo, lims) {
     }
 
     // ── Person income comparison: "who earns more", "my salary vs spouse", "compare our income"
-    if ((/\b(who earns more|who makes more|whose salary is higher|whose income is more|whose salary|whose income)\b/.test(lower) ||
-         (/\b(salary|income|earn)\b/.test(lower) && /\bvs\b/.test(lower) && /\b(spouse|wife|husband|partner|my|our)\b/.test(lower)) ||
-         (/\b(compare|comparison)\b/.test(lower) && /\b(salary|income|earnings?)\b/.test(lower) && /\b(spouse|wife|husband|partner|both|our)\b/.test(lower)) ||
-         (/\b(compare|comparison)\b/.test(lower) && /\b(our|both)\b/.test(lower) && /\b(income|salary|earn)\b/.test(lower))) &&
-        !/\b(add|log|record|set)\b/.test(lower)) {
+    // Typo-tolerant: a fuzzy "earn-ish" word + a fuzzy "compare-ish" word also triggers, so
+    // "wjo earns more", "who earn more", "whoo erns moar", "comapre our incom" all resolve.
+    const _cmpWords = lower.split(/\s+/).filter(Boolean);
+    const _cmpHas = (targets, thr = 0.74) => _cmpWords.some(w => w.length >= 2 && targets.some(t => w === t || _fuzzyScore(w, t) >= thr));
+    const _cmpExact =
+      /\b(who earns more|who makes more|whose salary is higher|whose income is more|whose salary|whose income)\b/.test(lower) ||
+      (/\b(salary|income|earn)\b/.test(lower) && /\bvs\b/.test(lower) && /\b(spouse|wife|husband|partner|my|our)\b/.test(lower)) ||
+      (/\b(compare|comparison)\b/.test(lower) && /\b(salary|income|earnings?)\b/.test(lower) && /\b(spouse|wife|husband|partner|both|our)\b/.test(lower)) ||
+      (/\b(compare|comparison)\b/.test(lower) && /\b(our|both)\b/.test(lower) && /\b(income|salary|earn)\b/.test(lower));
+    const _cmpFuzzy =
+      _cmpHas(["earn", "earns", "earning", "earnings", "salary", "salaries", "income", "make", "makes"]) &&
+      _cmpHas(["who", "whose", "more", "higher", "most", "compare", "comparison", "vs", "versus", "than", "between"]);
+    if ((_cmpExact || _cmpFuzzy) && !/\b(add|log|record|set)\b/.test(lower)) {
       if (!spouseName) return { text: `I don't have a spouse configured. Add one in **Settings → Personal Info**.` };
       const pmd = getMD(data, tYr, tMo);
       let myEarn = 0, spEarn = 0, sharedEarn = 0;
       (cats.earn || []).forEach(c => {
         const v = parseFloat(pmd?.earn?.[c.k] || 0);
+        // Attribution rules:
+        //  • spouse-owned (o:spouse / spouse-name key)      → spouse
+        //  • self-owned (o:self / user-name key)            → you
+        //  • untagged but salary-type ("Salary","Paycheck") → you (a person's pay)
+        //  • everything else untagged (Other Income, Employer Contrib, CRA, Interest,
+        //    Dividends…)                                    → shared/common
+        const isSalaryLike = /\b(salary|salaries|paycheck|pay\s?check|payslip|wage|wages|take\s?home)\b/i.test(c.n);
         if (_isSpouseCat(c)) spEarn += v;
-        else if (myEx && c.k.toLowerCase().startsWith(myEx)) myEarn += v;
+        else if (_isSelfCat(c)) myEarn += v;
+        else if (isSalaryLike) myEarn += v;
         else sharedEarn += v;
       });
       const pTotal = myEarn + spEarn + sharedEarn;
       const myPct  = pTotal > 0 ? Math.round((myEarn / pTotal) * 100) : 0;
       const spPct  = pTotal > 0 ? Math.round((spEarn / pTotal) * 100) : 0;
       const leader = myEarn >= spEarn ? displayName : spouseName;
-      let msg = `💰 **Income Comparison — ${moLabel}**\n\n`;
+      // If we only matched via fuzzy (the user mistyped), confirm what we understood.
+      let msg = (!_cmpExact && _cmpFuzzy) ? `_Did you mean **"who earns more?"** — here's the comparison:_\n\n` : "";
+      msg += `💰 **Income Comparison — ${moLabel}**\n\n`;
       msg += `👤 **${displayName}**: ${fS(myEarn)} (${myPct}%)\n`;
       msg += `👤 **${spouseName}**: ${fS(spEarn)} (${spPct}%)\n`;
       if (sharedEarn > 0) msg += `📦 **Shared/Other**: ${fS(sharedEarn)} (${100 - myPct - spPct}%)\n`;

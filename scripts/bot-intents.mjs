@@ -44,7 +44,11 @@ const mkMonth = () => ({
   inv: { sriram_tfsa: 600, priya_tfsa: 400, sriram_rrsp: 500, stocks: 1000 },
 });
 const data = { 2026: { 0: mkMonth(), 1: mkMonth(), 2: mkMonth(), 3: mkMonth(), 4: mkMonth() } };
-const liabilities = [{ id: "L1", name: "Home Mortgage", loanClass: "mortgage", initialPrincipal: 450000, amortizationYears: 25, paymentFrequency: "monthly", startDate: "2023-01-01", annualInterestRate: "5.5", history: [{ effectiveFromPeriod: 0, annualInterestRate: 0.055 }], extraPayments: [] }];
+const liabilities = [
+  { id: "L1", name: "Home Loan", loanClass: "mortgage", initialPrincipal: 450000, amortizationYears: 25, paymentFrequency: "monthly", startDate: "2023-01-01", annualInterestRate: "5.5", history: [{ effectiveFromPeriod: 0, annualInterestRate: 0.055 }], extraPayments: [{ period: 30, amount: 5000 }] },
+  { id: "L2", name: "Trax Loan", loanClass: "car", initialPrincipal: 40000, amortizationYears: 5, paymentFrequency: "monthly", startDate: "2024-06-01", annualInterestRate: "7", history: [{ effectiveFromPeriod: 0, annualInterestRate: 0.07 }], extraPayments: [] },
+  { id: "L3", name: "Personal Loan", loanClass: "personal", initialPrincipal: 20000, amortizationYears: 3, paymentFrequency: "monthly", startDate: "2025-01-01", annualInterestRate: "9", history: [{ effectiveFromPeriod: 0, annualInterestRate: 0.09 }], extraPayments: [] },
+];
 const port = [{ name: "AAPL", ticker: "AAPL", cur: "USD", pos: 25, avg: 180, price: 190, mvCAD: 6460, buyCAD: 6120, profit: 340, pct: 5.6 }];
 const cfg = { displayName: "Sriram", spouseName: "Priya", baseCur: "CAD", convCur: "INR" };
 
@@ -64,7 +68,11 @@ function makeCtx() {
   };
 }
 
-const FALLBACK_MARKERS = ["didn't quite catch", "Not sure what you mean", "great with numbers but not mind-reading", "Try something like", "I didn't catch that"];
+// Markers MUST match the engine's real fallback output. The primary one is the smart
+// fallback: `🤔 I'm not sure what you meant by "..."`. (A previous version of this list
+// missed it — checking for "Not sure what you mean" while the engine says "meant by" —
+// which silently hid every fallback that showed category guesses.)
+const FALLBACK_MARKERS = ["I'm not sure what you meant by", "didn't quite catch", "Not sure what you mean!", "great with numbers but not mind-reading"];
 const isFallback = (t) => !!t && FALLBACK_MARKERS.some((m) => t.includes(m));
 
 function ask(text) {
@@ -105,13 +113,28 @@ expect("can I afford 500?", ask("can I afford 500?").text, t => /afford/i.test(t
 // (the word "owe" used to match the summary guard's `how.*we` pattern).
 expect("'how much do I owe?' → debt, not snapshot", ask("how much do I owe?").text, t => /(debt|owe|mortgage|loan)/i.test(t) && !/Snapshot/i.test(t));
 expect("total debt → loan tracker", ask("total debt").text, t => /(Home Mortgage|Debt Payments|liabilities)/i.test(t));
-expect("mortgage payoff date", ask("mortgage payoff date").text, t => /Home Mortgage/.test(t));
-expect("next mortgage payment date", ask("when is my next mortgage payment?").text, t => /next payment/i.test(t) && /due/i.test(t));
-expect("recurring extra → close date", ask("if I pay an extra 100 every payment when do I close?").text, t => /What-if/i.test(t) && /interest saved/i.test(t));
+expect("loan payoff query lists loans", ask("show my loan payoff").text, t => /payoff/i.test(t) && /(Home Loan|Trax Loan|Personal Loan)/.test(t));
+expect("next home loan payment date", ask("when is my next home loan payment?").text, t => /next payment/i.test(t) && /due/i.test(t));
+expect("recurring extra (named) → close date", ask("if I pay an extra 100 every payment on my home loan when do I close?").text, t => /What-if/i.test(t) && /interest saved/i.test(t));
+// Reported-bug regressions:
+expect("export to csv → guide, not fallback", ask("export to csv").text, t => /Export/i.test(t) && /CSV/i.test(t) && !isFallback(t));
+expect("download my data as csv → guide", ask("download my data as csv").text, t => /Export|Backup/i.test(t) && !isFallback(t));
+expect("sri tfsa → only self (nickname)", ask("sri tfsa balance").text, t => /TFSA/.test(t) && !t.includes("Priya TFSA"));
+expect("prepayment savings → figure, not list", ask("prepayment savings").text, t => /interest saved/i.test(t) && /Home Loan/.test(t) && !/projected interest/i.test(t));
+expect("how much interest saved → figure", ask("how much interest have I saved").text, t => /interest saved/i.test(t));
+expect("change mortgage rate (3 loans) → asks which", ask("change mortgage rate to 5.5%").text, t => /Which one|3 loans/i.test(t) && /Home Loan/.test(t) && /Trax Loan/.test(t));
+expect("change HOME LOAN rate → acts directly", ask("change home loan rate to 5.5%").text, t => /Updated \*\*Home Loan/.test(t) && /Re-amortized/.test(t));
+expect("set TRAX loan rate → acts directly", ask("set trax loan rate to 6%").text, t => /Updated \*\*Trax Loan/.test(t));
 expect("rent range typo jan ro may → 5 months", ask("add rent 2300 from jan ro may").text, t => /5 months/.test(t));
 expect("wipe coffee → cleared", ask("wipe coffee").text, t => /Coffee/i.test(t) && !/didn't/i.test(t));
 expect("bare 'rent?' → value", ask("rent?").text, t => /Rent/.test(t) && /Current/i.test(t));
 expect("who earns more → comparison", ask("who earns more?").text, t => /Comparison/i.test(t) && /Sriram/.test(t) && /Priya/.test(t));
+// Regression: un-attributed income (plain "Salary"/"Freelance", no owner field) must
+// count toward the account holder, not vanish into "Shared" leaving self at $0.
+expect("who earns more → self NOT zero (salary attributed)", ask("who earns more?").text, t => { const m = t.match(/Sriram\*\*:\s*\$?([\d,.kKmM]+)/); return m && parseFloat(m[1].replace(/[,kK]/g, "")) > 0; });
+// Typo tolerance: mistyped trigger still answers (and confirms what it understood).
+expect("typo 'wjo earns more' → comparison + confirm", ask("wjo earns more").text, t => /Income Comparison/i.test(t) && /Did you mean/i.test(t));
+expect("typo 'comapre our incom' → comparison", ask("comapre our incom").text, t => /Income Comparison/i.test(t));
 expect("switch to dark mode", ask("switch to dark mode").text, t => /Dark mode/i.test(t));
 expect("top 3 expenses", ask("top 3 expenses").text, t => /Top/i.test(t) && /Mortgage/.test(t));
 expect("garbage falls back gracefully", ask("xyzqwerty").text, t => isFallback(t));

@@ -93,6 +93,10 @@ Every calculation the bot performs was reimplemented from the source formula and
 - `npm run build` green · `node scripts/smoke-tabs.mjs` 4/4 after every fix.
 - Calculation harness: 23/23. Range-typo harness: 5/5. Gap harness confirmed delete/subtract vocab.
 
+## ⚠️ Correction (QA pass 3)
+
+An earlier version of this report claimed a **~0% fallback rate via a guard-order replica**. That was wrong twice over: (1) the replica was approximate, and (2) when the real-engine harness was built, its `isFallback()` marker didn't match the engine's actual fallback text (`"I'm not sure what you meant by"`), so it stayed blind to real fallbacks — which is exactly how user-reported failures like "export to csv" slipped through. After fixing the marker and using a realistic fixture, the **true** figure is **3/4196 (0.1%)** unrouted (all naming unknown people — correct), with **28 golden assertions** green. Five additional user-reported bugs (BUG-009…013) were fixed in that pass. Lesson: assert against the **exact** observed output string, and verify the negative case (a known-garbage input must register as a fallback) before trusting a coverage number.
+
 ## Honest limitations of this audit
 
 - Routing coverage used a **replica** of the guard chain, not the live `processAndSend` (it's coupled to React props). The replica was tuned until residual fallbacks were provably classifier artifacts, but it is an approximation. The durable fix is a **test seam**: extract `processAndSend(text, state)` as a pure function so the full 4,196 can be replayed through the real code in CI.
