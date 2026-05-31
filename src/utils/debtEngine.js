@@ -364,6 +364,15 @@ export function liabilityExpensesForMonth(liabilities, yr, mo) {
   return result;
 }
 
+// Scheduled (baseline) payment per loan for a month — IGNORING extra payments. This is
+// the stable EMI to diff a user's entry against when detecting a prepayment. Using the
+// extra-inclusive `liabilityExpensesForMonth` as the baseline causes the baseline to drift
+// upward after each prepayment, corrupting subsequent delta calculations.
+export function liabilityScheduledForMonth(liabilities, yr, mo) {
+  const stripped = (liabilities || []).map(l => ({ ...l, extraPayments: [] }));
+  return liabilityExpensesForMonth(stripped, yr, mo);
+}
+
 // Build synthetic category objects for the liability expense entries, so BudgetTab
 // can render them alongside real categories without knowing they're injected.
 export function liabilityCategories(liabilities) {

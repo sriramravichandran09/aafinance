@@ -16,7 +16,7 @@ import { BiometricAuth } from "@aparajita/capacitor-biometric-auth";
 import { Keyboard, KeyboardResize } from "@capacitor/keyboard";
 import { signInWithGoogle, signOutGoogle, refreshGoogleAccessToken } from "./auth/googleAuth";
 import { initSessionManager, destroySessionManager, recordActivity } from "./auth/sessionManager";
-import { liabilityExpensesForMonth, liabilityCategories, recordLiabilityPayment } from "./utils/debtEngine";
+import { liabilityExpensesForMonth, liabilityScheduledForMonth, liabilityCategories, recordLiabilityPayment } from "./utils/debtEngine";
 import { exportTextFile } from "./utils/exportFile";
 import { CAT_EMOJI } from "./components/orb.js";
 import { tapLight, tapMedium, selection as hapticSelection, success as hapticSuccess } from "./utils/haptics.js";
@@ -41,7 +41,7 @@ const PK_USER   = (email, ws) => `aaFamPort6_${email}${wsSuffix(ws)}`;
 const LIMK_USER = (email, ws) => `aaFamLims6_${email}${wsSuffix(ws)}`;
 const CK_USER   = (email, ws) => `aaFamCfg6_${email}${wsSuffix(ws)}`;
 const PLANK_USER = (email, ws) => `aaFamPlan6_${email}${wsSuffix(ws)}`;
-const APP_VERSION = "2026.05.31.1247";
+const APP_VERSION = "2026.05.31.1624";
 
 // ─── AURORA design tokens (ZyncFin 2.0) ───────────────────────────────────────
 // Per-section accents drive the gradient hero color. CSS vars are injected at
@@ -4253,7 +4253,7 @@ export default function App() {
               CalcInput={CalcInput}
               impulseItems={impulseItems} onSetImpulse={saveImpulse}
               liabilities={liabilities}
-              liabBaselineMap={liabExpMap}
+              liabBaselineMap={liabilityScheduledForMonth(liabilities, yr, mo)}
               onPrepayLiability={handlePrepayLiability}
               onSetLiabilities={saveLiabilities}
             />

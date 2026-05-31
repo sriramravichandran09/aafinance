@@ -420,6 +420,18 @@ VITE_GOOGLE_WEB_CLIENT_ID=000000-yyyyyy.apps.googleusercontent.com
 
 ---
 
+## Changelog — v2026.05.31.1210 (BUG-015: liability prepayment baseline drift + check-refs guard)
+
+### BUG-015 (HIGH, money math) — prepayment baseline drifted, balance read wrong
+- **Symptom:** EMI ~3981; entering 5000 + Save Prepayment showed ~8977; re-editing compounded to wrong values.
+- **Cause:** `liabBaselineMap` was wired to `liabExpMap = liabilityExpensesForMonth(...)`, which **includes extra payments**. After one prepayment the baseline became EMI+extra, so the next `delta = entered − baseline` was wrong, and the prefilled edit field (also extra-inclusive) inflated. The numbers compounded each save.
+- **Fix:** new `liabilityScheduledForMonth()` in `debtEngine.js` returns the scheduled EMI with `extraPayments` stripped — a **stable baseline**. `App.jsx` passes that as `liabBaselineMap` (keeps `liabExpMap` only for the ledger display). `BudgetTab` prefills a liability edit with the stable baseline EMI, not the inflated ledger value. Verified: EMI holds at 3975 across repeated prepayments; entering 5000 → +1025 prepayment, balance drops; re-open prefills 3975 (no drift).
+
+### check-refs guard (prevents the `_shuffleSeeded`/`periodsPerYear` class of regression)
+- New `scripts/check-refs.mjs` (wired into `npm test` before smoke) scans `ChatTab.jsx` + `botEngine.js` for `_helper(...)` calls that aren't locally defined or imported — catching runtime ReferenceErrors that `build`/`smoke` miss because the chat UI isn't rendered. Verified it flags a deliberately-renamed helper.
+
+---
+
 ## Changelog — v2026.05.31.1130 (QA pass 4: income attribution semantics + typo-tolerant comparison)
 
 ### BUG-010 refinement — correct income attribution for "who earns more?"

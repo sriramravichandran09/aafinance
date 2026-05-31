@@ -76,7 +76,12 @@ export default function BudgetTab({
       sec,
       k: cat.k,
       name: cat.n,
-      amount: String(md?.[sec]?.[cat.k] || ""),
+      // For liabilities prefill the STABLE scheduled EMI (baseline, no extras) so editing
+      // from it yields an intuitive prepayment delta. Using the extra-inclusive ledger value
+      // would drift the field upward after each prepayment.
+      amount: cat._isLiability
+        ? String(liabBaselineMap?.[cat.k] ?? (md?.[sec]?.[cat.k] || ""))
+        : String(md?.[sec]?.[cat.k] || ""),
       accent,
       isLiability: !!cat._isLiability,
     });
