@@ -40,30 +40,38 @@ const KEYS = [
 export function keyStyle({ k, accent, isActive }) {
   const isOp  = "÷×−+".includes(k);
   const isDel = k === "⌫";
+  // Key surfaces use clearly elevated, visible slate tones so they read against
+  // the near-black panel background. Operator keys carry an accent-colour tint.
+  // Delete key: warm red-tinted. Regular digits: bright mid-slate.
   return {
     padding: "16px 0",
     borderRadius: 14,
     border: isOp
-      ? `1px solid color-mix(in srgb, ${accent} 60%, transparent)`
+      ? `1px solid color-mix(in srgb, ${accent} 70%, transparent)`
       : isDel
-      ? "1px solid rgba(255,90,100,.30)"
-      : "1px solid rgba(255,255,255,.12)",
+      ? "1px solid rgba(255,100,110,.40)"
+      : "1px solid rgba(255,255,255,.18)",
     background: isOp
-      ? `color-mix(in srgb, ${accent} 28%, rgba(40,52,72,1))`
+      ? `color-mix(in srgb, ${accent} 38%, rgba(52,68,96,1))`
       : isDel
-      ? "rgba(255,70,85,.22)"
-      : "rgba(42,56,78,.95)",
-    color: isOp ? "#fff" : isDel ? "#ffb0b8" : "#fff",
+      ? "rgba(200,50,65,.30)"
+      : isActive
+      ? "rgba(80,100,140,.95)"   // pressed state — clearly lighter
+      : "rgba(55,72,100,.98)",   // resting digit — clearly above the panel black
+    color: isOp ? "#fff" : isDel ? "#ffc8cc" : "#ffffff",
     fontSize: isDel ? 18 : 20,
     fontWeight: 700,
     cursor: "pointer",
     fontFamily: "inherit",
-    transform: isActive ? "scale(.91)" : "scale(1)",
+    transform: isActive ? "scale(.90)" : "scale(1)",
     transition: "transform .06s ease, background .08s",
     WebkitTapHighlightColor: "transparent",
     userSelect: "none",
     outline: "none",
-    boxShadow: isActive ? "none" : "0 2px 6px rgba(0,0,0,.25)",
+    // Subtle lift shadow makes keys look physically raised above the panel surface
+    boxShadow: isActive
+      ? "inset 0 1px 3px rgba(0,0,0,.40)"
+      : "0 2px 8px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.08)",
   };
 }
 

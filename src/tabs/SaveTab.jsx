@@ -18,7 +18,7 @@ const INLINE_KEYS = [
 export default function SaveTab({
   portSum, fC, fS, fI, showInr, cadInr,
   yr, mo, data, cats, lims,
-  getEffectiveLim, MONTHS, MONTHS_FULL, getMD,
+  getEffectiveLim, MONTHS, MONTHS_FULL = [], getMD,
   onSetData, onSetLim, onRenameCat, onAddCat,
   PortfolioTab, portfolioProps,
 }) {
@@ -32,16 +32,48 @@ export default function SaveTab({
     return { cat: c, ytd, lim: getEffectiveLim(c, yr, mo, lims), thisMo: parseFloat(md?.inv?.[c.k] || 0) };
   });
 
+  // YTD total across all investment categories
+  let ytdTotal = 0;
+  for (let m = 0; m <= mo; m++) {
+    invCats.forEach(c => { ytdTotal += parseFloat(getMD(data, yr, m)?.inv?.[c.k] || 0); });
+  }
+  // Combined wealth: portfolio market value + YTD contributions (non-portfolio cash investments)
+  const combinedWealth = portSum.mv + (portSum.mv === 0 ? ytdTotal : 0);
+  const heroNumber = portSum.mv > 0 ? fC(portSum.mv) : fC(ytdTotal);
+  const heroLabel  = portSum.mv > 0
+    ? (portSum.profit >= 0
+        ? `▲ ${fC(portSum.profit)} (${portSum.pct.toFixed(1)}%)`
+        : `▼ ${fC(Math.abs(portSum.profit))} (${Math.abs(portSum.pct).toFixed(1)}%)`)
+    : `YTD · ${MONTHS_FULL[mo]} ${yr}`;
+
   return (
     <div style={{ paddingBottom: 90 }}>
       <Hero
         accentVar="--acc-save"
-        smallTopLabel="Portfolio value"
-        bigNumber={fC(portSum.mv)}
-        smallBottomLabel={portSum.profit >= 0
-          ? `▲ ${fC(portSum.profit)} (${portSum.pct.toFixed(1)}%)`
-          : `▼ ${fC(Math.abs(portSum.profit))} (${Math.abs(portSum.pct).toFixed(1)}%)`}
+        smallTopLabel={portSum.mv > 0 ? "Portfolio market value" : "Total invested YTD"}
+        bigNumber={heroNumber}
+        smallBottomLabel={heroLabel}
       />
+
+      {/* YTD stats row */}
+      <div style={{ padding:"0 16px 0", display:"grid", gridTemplateColumns:"1fr 1fr", gap:10, marginTop:"-6px", marginBottom:"4px" }}>
+        <div style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", padding:"12px 14px" }}>
+          <div style={{ fontSize:10, fontWeight:700, letterSpacing:1.1, textTransform:"uppercase", color:"var(--tx-mut)", marginBottom:4 }}>YTD Contributed</div>
+          <div style={{ fontSize:18, fontWeight:800, color:"var(--invest)" }}>{fC(ytdTotal)}</div>
+          {showInr && cadInr && fI && ytdTotal > 0 && <div style={{ fontSize:9, fontFamily:"monospace", color:"var(--tx-mut)", marginTop:2 }}>{fI(ytdTotal, cadInr)}</div>}
+        </div>
+        <div style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", padding:"12px 14px" }}>
+          <div style={{ fontSize:10, fontWeight:700, letterSpacing:1.1, textTransform:"uppercase", color:"var(--tx-mut)", marginBottom:4 }}>
+            {MONTHS[mo]} Contribution
+          </div>
+          <div style={{ fontSize:18, fontWeight:800, color:"var(--invest)" }}>
+            {fC(rows.reduce((s, r) => s + r.thisMo, 0))}
+          </div>
+          {showInr && cadInr && fI && rows.reduce((s, r) => s + r.thisMo, 0) > 0 && (
+            <div style={{ fontSize:9, fontFamily:"monospace", color:"var(--tx-mut)", marginTop:2 }}>{fI(rows.reduce((s, r) => s + r.thisMo, 0), cadInr)}</div>
+          )}
+        </div>
+      </div>
 
       <div style={{ padding:"16px 16px 0" }}>
         <div style={{ fontSize:12, fontWeight:800, letterSpacing:1, textTransform:"uppercase", color:"var(--tx-mut)", padding:"0 4px 8px" }}>

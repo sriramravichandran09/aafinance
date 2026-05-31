@@ -108,7 +108,7 @@ check("SaveTab", { Comp: SaveTab, props: {
   getEffectiveLim, MONTHS, MONTHS_FULL, getMD, onSetData:noop, onSetLim:noop,
   onRenameCat:noop, onAddCat:noop, CalcInput,
   PortfolioTab, portfolioProps:{},
-}}, ["Portfolio value", "TFSA", "portfolio-component", "Add investment"]);
+}}, ["YTD Contributed", "TFSA", "portfolio-component", "Add investment"]);
 
 check("ToolsTab", { Comp: ToolsTab, props: {
   user:"sri@x.com", cfg:{ displayName:"Sri" }, theme:"dark", bioEmail:"sri@x.com",

@@ -420,6 +420,40 @@ VITE_GOOGLE_WEB_CLIENT_ID=000000-yyyyyy.apps.googleusercontent.com
 
 ---
 
+## Changelog — v2026.05.31.1600 (M4: Vault premium hero; M5: liability-inclusive real-time recalculation)
+
+### M5 — Dynamic real-time year-view recalculation & state synchronisation
+- **Root cause:** Liability EMI injection (`augData`/`augCats`) was computed inline inside the budget-tab render closure — OverviewTab (Pulse), the 6-month trend, and the YTD card all received raw `data` with no liability rows, so "This month spent", surplus, savings rate, and trend bars were understated.
+- **Fix — App.jsx:** Lifted `liabCatList_`, `liabExpMap_`, `liabBaselineMap_`, `augCats_`, `augData_` to five `useMemo` hooks at App level. All five depend on `[liabilities, yr, mo, data, cats]` — any change re-derives everything atomically. BudgetTab2 now receives the memoised values directly (no more inline IIFE).
+- **Fix — OverviewTab:** Now receives `augData_` so `earn/exp/inv` and surplus for the current month include liability EMIs. The 6-month trend loop calls `liabilityExpensesForMonth(liabilities, y, m)` for each historical month and adds the result to `expenseTotal` — past-month Expense bars now match the Flow tab's numbers.
+- **Fix — `liabilityExpensesForMonth` import:** Added to `OverviewTab.jsx` imports (was only in App.jsx before).
+
+### M4 — Premium SaveTab (Vault) hero & portfolio inputs
+- **Vault hero:** Label is now context-aware — `"Portfolio market value"` when stocks exist (shows `portSum.mv`); `"Total invested YTD"` when no market prices loaded (shows YTD contribution total). The misleading `portSum.mv = $0` silent hero is gone.
+- **YTD stats row:** Added a 2-column stats row below the hero — "YTD Contributed" (sum of all `inv` entries Jan–current month) and "May Contribution" (this-month total) — with optional INR mirror sub-lines.
+- **Smoke test:** Updated `check("SaveTab", ...)` assertion from `"Portfolio value"` → `"YTD Contributed"` to match new hero copy.
+
+## Changelog — v2026.05.31.1420 (M1A: white-edge fix; CalcKeypad contrast; M3A: iPad auth)
+
+### M1A — WKWebView three-sided white flash / edge bleed
+- **Root cause:** (1) Shell divs used `var(--bg)` — undefined before CSS vars load — instead of `var(--aa-bg)` which always has a fallback. (2) No baseline `background-color` in HTML before JS ran. (3) No `overscroll-behavior:none` so iOS bounce exposed white.
+- **`index.html`:** Added `style="background:#07080f;color-scheme:dark light"` on `<html>` tag, inline `<style>` paint-lock, and `style="background:#07080f"` on both `<body>` and `#root` — fires before any bundle parses.
+- **`index.css`:** Added `color-scheme: dark light` on `:root`; gave `html` an explicit `background-color:#07080f`; added `overscroll-behavior:none` on `html,body`; switched `body`, `#root` to `height:100dvh` (dynamic viewport height — fixes iOS soft-keyboard layout); added `background:var(--aa-bg,#07080f)` on `#root`.
+- **`App.jsx` shell styles:** Changed `app`, `content`, `bnav` style tokens from `var(--bg)` → `var(--aa-bg)` (always defined); `app` height `100vh` → `100dvh`.
+
+### CalcKeypad / inline numpad high-contrast refactor
+- Keys now use `rgba(55,72,100,.98)` resting (visibly elevated above the near-black panel), `rgba(80,100,140,.95)` pressed state, with an `inset 0 1px 0 rgba(255,255,255,.08)` top-edge highlight giving a physically-raised appearance. Delete key tinted warm red. Operator keys carry accent tint at higher opacity (38%). Lift shadow `0 2px 8px rgba(0,0,0,.35)` makes keys pop as tactile buttons.
+
+### M3A — iPad Google Sign-In black-screen fix
+- **Root cause:** `ASWebAuthenticationSession` on iPad loses its WKWebView presentation context, producing a black screen with no timeout/recovery path.
+- **Deep-link listener (`googleAuth.js`):** Added `CapApp.addListener("appUrlOpen", ...)` on native platforms to forward OAuth callback URLs to `SocialLogin.handleOpenUrl()` — a second signal path if the SDK's internal handler stalls.
+- **Two-stage login:** On retry (`forcePrompt: false`) the flow attempts a silent token restore via `getAuthorizationCode` before launching the interactive sheet — skips the presentation-context race on subsequent taps.
+- **Timeout tightened** to 60s on native (was 90s); iPad-friendly error message surfaced when it fires.
+- **LoginScreen retry logic:** `attempt` counter; first tap = `forcePrompt:true`, retries = `forcePrompt:false` (silent-first). iPad-specific stall message guides user to close/reopen if needed.
+- `cap sync ios` run; `@capacitor/app` listener registered.
+
+---
+
 ## Changelog — v2026.05.31.1300 (Architectural sanitation: grounded subset)
 
 The requested sweep assumed a stack this repo doesn't use (Tailwind v3, React Context, append-only LWW `reconcileLogs`). Those parts were **not** executed (nothing to act on — inline styles, prop-drilling, snapshot sync). The applicable, safe subset was done instead:

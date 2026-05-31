@@ -1,4 +1,5 @@
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@capacitor/core";
+import { App as CapApp } from "@capacitor/app";
 import { SocialLogin } from "@capgo/capacitor-social-login";
 
 const IOS_CLIENT_ID = import.meta.env.VITE_GOOGLE_IOS_CLIENT_ID;
@@ -7,6 +8,28 @@ const WEB_CLIENT_ID = import.meta.env.VITE_GOOGLE_WEB_CLIENT_ID;
 export const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
 export const DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file";
 const SCOPES = ["openid", "email", "profile", DRIVE_SCOPE, DRIVE_FILE_SCOPE];
+
+// Deep-link listener for the OAuth redirect callback.
+// On iPad the WKWebView window hierarchy can cause ASWebAuthenticationSession to lose
+// its presentation context, resulting in a black screen. Registering an appUrlOpen
+// listener gives the app a second path to receive the OAuth callback URL if the
+// SDK's internal handler stalls.
+let _urlOpenHandler = null;
+if (Capacitor.isNativePlatform()) {
+  CapApp.addListener("appUrlOpen", ({ url }) => {
+    // Forward any OAuth-scheme URLs into the SocialLogin plugin so it can
+    // complete the pending login promise. The plugin internally calls its
+    // handleOpenURL method when this is invoked.
+    try {
+      if (url && (url.includes("oauth") || url.includes("google") || url.includes("callback"))) {
+        // @capgo/capacitor-social-login v6+ exposes handleOpenUrl:
+        if (typeof SocialLogin.handleOpenUrl === "function") {
+          SocialLogin.handleOpenUrl({ url });
+        }
+      }
+    } catch { /* non-fatal — plugin may handle it on its own side */ }
+  });
+}
 
 let initPromise = null;
 function ensureInit() {
@@ -31,18 +54,11 @@ function decodeIdTokenEmail(idToken) {
   } catch { return null; }
 }
 
-export async function signInWithGoogle({ forcePrompt = true, timeoutMs = 90000 } = {}) {
-  await ensureInit();
-  const loginPromise = SocialLogin.login({
-    provider: "google",
-    options: { scopes: SCOPES, forcePrompt },
-  });
-  const timeoutPromise = new Promise((_, reject) =>
-    setTimeout(() => reject(new Error("Sign-in timed out — please try again")), timeoutMs)
-  );
-  const res = await Promise.race([loginPromise, timeoutPromise]);
-  const r = res.result;
-  if (r.responseType !== "online") throw new Error("Unexpected Google response type");
+function _extractResult(res) {
+  const r = res?.result ?? res;
+  if (!r) throw new Error("Google sign-in returned empty result");
+  // Some plugin versions wrap in `result`, others return flat — normalise.
+  if (r.responseType && r.responseType !== "online") throw new Error("Unexpected Google response type: " + r.responseType);
   const email = r.profile?.email || decodeIdTokenEmail(r.idToken || "");
   if (!email) throw new Error("Google sign-in did not return an email");
   const accessToken = typeof r.accessToken === "string" ? r.accessToken : r.accessToken?.token;
@@ -55,6 +71,45 @@ export async function signInWithGoogle({ forcePrompt = true, timeoutMs = 90000 }
     accessToken,
     idToken: r.idToken || null,
   };
+}
+
+export async function signInWithGoogle({ forcePrompt = true, timeoutMs = 60000 } = {}) {
+  await ensureInit();
+
+  // iPad-specific strategy: On iPad the WKWebView presentation context for
+  // ASWebAuthenticationSession can silently hang, producing a black screen.
+  // Step 1 — try a silent (non-interactive) token restore first; if that
+  // succeeds we skip the UI entirely and avoid the presentation-context race.
+  if (Capacitor.isNativePlatform() && !forcePrompt) {
+    try {
+      const isAlive = await isGoogleSessionAlive();
+      if (isAlive) {
+        const refreshed = await refreshGoogleAccessToken({ force: true });
+        if (refreshed) {
+          // Build a minimal result from the refreshed token + cached profile
+          const res = await SocialLogin.getAuthorizationCode({
+            provider: "google",
+            options: { scopes: SCOPES },
+          }).catch(() => null);
+          if (res) return _extractResult(res);
+        }
+      }
+    } catch { /* fall through to interactive flow */ }
+  }
+
+  // Step 2 — interactive flow with a tighter timeout on native.
+  // If the SDK hangs (black screen), the timeout fires and the caller
+  // can surface a "try again" message rather than blocking forever.
+  const effectiveTimeout = Capacitor.isNativePlatform() ? Math.min(timeoutMs, 60000) : timeoutMs;
+  const loginPromise = SocialLogin.login({
+    provider: "google",
+    options: { scopes: SCOPES, forcePrompt },
+  });
+  const timeoutPromise = new Promise((_, reject) =>
+    setTimeout(() => reject(new Error("Sign-in timed out — please try again. If you see a black screen, tap Cancel and retry.")), effectiveTimeout)
+  );
+  const res = await Promise.race([loginPromise, timeoutPromise]);
+  return _extractResult(res);
 }
 
 // In-memory cache so we don't refresh the token more than once per minute.

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="en">
+<!-- dark background before ANY JS runs — prevents WKWebView cold-boot white flash -->
+<html lang="en" style="background:#07080f;color-scheme:dark light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
@@ -14,9 +15,16 @@
 
     <title>ZyncFin</title>
     <!-- Inter is self-hosted via @fontsource (imported in main.jsx) — no CDN dependency. -->
+
+    <!-- Inline paint-lock: forces the body/root to dark before the bundle parses.
+         This is the last line of defence against the three-sided WebView white edge. -->
+    <style>
+      html,body,#root{background:#07080f;margin:0;padding:0;}
+      body{overflow:hidden;}
+    </style>
   </head>
-  <body>
-    <div id="root"></div>
+  <body style="background:#07080f">
+    <div id="root" style="background:#07080f"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

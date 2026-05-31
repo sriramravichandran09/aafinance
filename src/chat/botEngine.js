@@ -1075,7 +1075,9 @@ function _chatBudgetHealth(data, cats, yr, mo, lims) {
       const wantsReminder = /\b(remind|reminder|notify|notification|alert|tell me when|ping me)\b/.test(lower);
       const asksNext = /\b(next|upcoming|due|when.*(pay|payment|emi)|payment date|due date)\b/.test(lower) &&
                        /\b(mortgage|loan|liabilit|emi|payment|debt|car loan|home loan)\b/.test(lower);
-      if (_liabList.length > 0 && (asksNext || (wantsReminder && /\b(mortgage|loan|emi|payment|debt)\b/.test(lower)))) {
+      // Also match "remind me about the home payment", "remind me about EMI", etc.
+      const wantsLoanReminder = wantsReminder && /\b(mortgage|loan|liabilit|emi|payment|debt|car|home|pay)\b/.test(lower);
+      if (_liabList.length > 0 && (asksNext || wantsLoanReminder)) {
         const loan = _findLoan().loan || _liabList[0];
         const next = nextPaymentDate(_liabToEngine(loan));
         if (!next) return { text: `🎉 **${loan.name || "That loan"}** looks fully paid off — no upcoming payments.` };
@@ -1491,8 +1493,10 @@ function _chatBudgetHealth(data, cats, yr, mo, lims) {
       return { text: _chatBudgetHealth(data, cats, tYr, tMo, lims) };
 
     // ── Smart reminders: "what should I log", "reminders", "what to add today"
+    // Exclude loan-payment reminders (handled above) and "remind me about X"
     if (/\b(what.*log|should i log|what.*add.*today|reminders?|remind me|to.*do.*list|pending.*entries?|missing.*entries?|what.*missing|not.*logged|haven.*logged)\b/.test(lower) &&
-        !/\b(add|set|record)\b/.test(lower)) {
+        !/\b(add|set|record)\b/.test(lower) &&
+        !/\b(mortgage|loan|liabilit|emi|payment|debt|car|home|pay)\b/.test(lower)) {
       const rems = _getSmartReminders(data, cats, nowYr, nowMo);
       const curMonthLabel = MONTHS_FULL[nowMo] + " " + nowYr;
       if (!rems.length) return { text: `✅ **All caught up for ${curMonthLabel}!**\n\nNo recurring entries seem to be missing. Great job staying on top of your finances! 🎉` };

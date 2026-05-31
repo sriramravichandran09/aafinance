@@ -41,7 +41,7 @@ const PK_USER   = (email, ws) => `aaFamPort6_${email}${wsSuffix(ws)}`;
 const LIMK_USER = (email, ws) => `aaFamLims6_${email}${wsSuffix(ws)}`;
 const CK_USER   = (email, ws) => `aaFamCfg6_${email}${wsSuffix(ws)}`;
 const PLANK_USER = (email, ws) => `aaFamPlan6_${email}${wsSuffix(ws)}`;
-const APP_VERSION = "2026.05.31.1635";
+const APP_VERSION = "2026.05.31.1704";
 
 // ─── AURORA design tokens (ZyncFin 2.0) ───────────────────────────────────────
 // Per-section accents drive the gradient hero color. CSS vars are injected at
@@ -311,7 +311,7 @@ export function getEffectiveLim(cat, yr, mo, lims) {
 
 // ─── STYLES ──────────────────────────────────────────────────────────────────
 const S = {
-  app: { display:"flex", flexDirection:"column", height:"100vh", background:"var(--bg)", color:"var(--aa-text)", fontFamily:"'Inter',system-ui,-apple-system,sans-serif", overflow:"hidden", position:"relative" },
+  app: { display:"flex", flexDirection:"column", height:"100dvh", background:"var(--aa-bg)", color:"var(--aa-text)", fontFamily:"'Inter',system-ui,-apple-system,sans-serif", overflow:"hidden", position:"relative" },
   // topbar — owns safe-area-inset-top so Hero doesn't need it
   topbar: { display:"flex", alignItems:"center", justifyContent:"space-between", padding:"12px 18px 10px", paddingTop:"calc(12px + env(safe-area-inset-top, 0px))", borderBottom:"1px solid var(--aa-border)", flexShrink:0, background:"var(--aa-bg)" },
   brand: { display:"flex", alignItems:"center", gap:8 },
@@ -328,9 +328,9 @@ const S = {
   // Tabs are full-bleed (hero touches the edges) and manage their own inner padding,
   // so the content scroller has no horizontal padding (kills the stray side gutter).
   // Left/right safe-area guards handle iPhone landscape notch areas.
-  content: { flex:1, overflowY:"auto", overflowX:"hidden", padding:0, paddingBottom:"calc(24px + env(safe-area-inset-bottom, 0px))", paddingLeft:"env(safe-area-inset-left, 0px)", paddingRight:"env(safe-area-inset-right, 0px)", background:"var(--bg)" },
+  content: { flex:1, overflowY:"auto", overflowX:"hidden", padding:0, paddingBottom:"calc(24px + env(safe-area-inset-bottom, 0px))", paddingLeft:"env(safe-area-inset-left, 0px)", paddingRight:"env(safe-area-inset-right, 0px)", background:"var(--aa-bg)" },
   // bnav
-  bnav: { display:"flex", background:"var(--bg)", borderTop:"1px solid var(--bg-3)", padding:"6px 0 0", paddingBottom:"calc(10px + env(safe-area-inset-bottom, 0px))", flexShrink:0 },
+  bnav: { display:"flex", background:"var(--aa-bg)", borderTop:"1px solid var(--aa-border)", padding:"6px 0 0", paddingBottom:"calc(10px + env(safe-area-inset-bottom, 0px))", flexShrink:0 },
 };
 
 // ─── TINY UI ATOMS ───────────────────────────────────────────────────────────
@@ -873,15 +873,25 @@ function LoginScreen({ onLogin, onGuestLogin }) {
   const [err,     setErr]     = useState("");
   const [loading, setLoading] = useState(false);
 
+  const [attempt, setAttempt] = useState(0);
   async function handleGoogle() {
     setErr("");
     setLoading(true);
     try {
-      const acct = await signInWithGoogle();
+      // On retry (attempt > 0) try a silent restore first — avoids re-launching the
+      // system auth sheet that can produce the iPad black-screen on a second tap.
+      const acct = await signInWithGoogle({ forcePrompt: attempt === 0 });
+      setAttempt(0);
       await onLogin(acct);
     } catch (e) {
       console.error("Google sign-in failed:", e);
-      setErr(e?.message || "Sign-in failed — please try again");
+      const msg = e?.message || "Sign-in failed — please try again";
+      // Friendlier iPad-specific hint when the timeout fires
+      const isIpadHang = msg.includes("timed out") || msg.includes("black screen");
+      setErr(isIpadHang
+        ? "Sign-in stalled — tap 'Try again' below. If a black screen appeared, close and reopen the app once."
+        : msg);
+      setAttempt(a => a + 1);
       setLoading(false);
     }
   }
@@ -4086,6 +4096,28 @@ export default function App() {
   }
 
   const years = useMemo(() => Array.from({ length:6 }, (_,i) => NOW.getFullYear()-3+i), []);
+
+  // ── Liability augmentation (M5) ──────────────────────────────────────────────
+  // Lifted to App level so OverviewTab, BudgetTab, and annual totals all see
+  // the same liability-inclusive numbers. User data is never mutated — EMI keys
+  // use the "liab_<id>" prefix which cannot collide with user-created keys.
+  const liabCatList_     = useMemo(() => liabilityCategories(liabilities), [liabilities]);
+  const liabExpMap_      = useMemo(() => liabilityExpensesForMonth(liabilities, yr, mo), [liabilities, yr, mo]);
+  const liabBaselineMap_ = useMemo(() => liabilityScheduledForMonth(liabilities, yr, mo), [liabilities, yr, mo]);
+  const augCats_ = useMemo(() =>
+    liabCatList_.length ? { ...cats, exp: [...(cats.exp || []), ...liabCatList_] } : cats,
+    [liabCatList_, cats]
+  );
+  const augData_ = useMemo(() => {
+    if (!liabCatList_.length) return data;
+    const d = { ...data };
+    if (!d[yr]) d[yr] = {};
+    const mo0 = { ...(d[yr][mo] || { earn:{}, exp:{}, inv:{} }) };
+    mo0.exp = { ...mo0.exp, ...liabExpMap_ };
+    d[yr] = { ...d[yr], [mo]: mo0 };
+    return d;
+  }, [data, liabCatList_, liabExpMap_, yr, mo]);
+
   // ZyncFin 2.0 — four-tab IA. Old tabs map: home→overview, earn/exp/inv→budget,
   // port + savings rate→save, settings→tools. Legacy "home" keys still work because
   // setTab("home") is treated as overview below.
@@ -4210,7 +4242,7 @@ export default function App() {
         {tab === "overview" && (
           <OverviewTab
             user={user} cfg={cfg} yr={yr} mo={mo}
-            data={data} plan={plan} port={port} portSum={portSum} cadInr={cadInr}
+            data={augData_} plan={plan} port={port} portSum={portSum} cadInr={cadInr}
             fC={fC} fS={fS} fI={fI} MONTHS={MONTHS} MONTHS_FULL={MONTHS_FULL}
             secSum={secSum} BarChartSVG={BarChartSVG}
             onOpenChat={() => setChatOpen(true)}
@@ -4219,28 +4251,9 @@ export default function App() {
             showInr={showInr} onToggleInr={() => setShowInr(v => !v)} fxDate={fxDate}
           />
         )}
-        {tab === "budget" && (() => {
-          // Inject recurring liability payments (mortgage, car loan, etc.) as synthetic
-          // read-only expense rows so cash-flow accounting is always complete.
-          const liabExpMap  = liabilityExpensesForMonth(liabilities, yr, mo);
-          const liabCatList = liabilityCategories(liabilities);
-          const augCats = liabCatList.length
-            ? { ...cats, exp: [...(cats.exp || []), ...liabCatList] }
-            : cats;
-          // Merge liability amounts into a one-level-deep copy of data so real user entries
-          // are never mutated. The injected keys use the "liab_<id>" prefix which avoids
-          // collision with any user-created category key.
-          const augData = liabCatList.length ? (() => {
-            const d = { ...data };
-            if (!d[yr]) d[yr] = {};
-            const mo0 = { ...(d[yr][mo] || { earn:{}, exp:{}, inv:{} }) };
-            mo0.exp = { ...mo0.exp, ...liabExpMap };
-            d[yr] = { ...d[yr], [mo]: mo0 };
-            return d;
-          })() : data;
-          return (
+        {tab === "budget" && (
             <BudgetTab2
-              yr={yr} mo={mo} cats={augCats} data={augData} plan={plan} lims={lims}
+              yr={yr} mo={mo} cats={augCats_} data={augData_} plan={plan} lims={lims}
               onSetData={handleSetData}
               onSetPlan={handleSetPlan}
               onAddCat={setAddCatSec}
@@ -4253,12 +4266,11 @@ export default function App() {
               CalcInput={CalcInput}
               impulseItems={impulseItems} onSetImpulse={saveImpulse}
               liabilities={liabilities}
-              liabBaselineMap={liabilityScheduledForMonth(liabilities, yr, mo)}
+              liabBaselineMap={liabBaselineMap_}
               onPrepayLiability={handlePrepayLiability}
               onSetLiabilities={saveLiabilities}
             />
-          );
-        })()}
+        )}
         {tab === "save" && (
           <SaveTab
             portSum={portSum} fC={fC} fS={fS} fI={fI}

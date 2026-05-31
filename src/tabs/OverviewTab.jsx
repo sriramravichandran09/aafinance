@@ -1,7 +1,7 @@
 // Overview dashboard — gradient hero, net worth, portfolio glance, this-month stats, ZyncBot launcher.
 
 import Hero from "../components/Hero.jsx";
-import { currentStatus, periodsToLabel } from "../utils/debtEngine.js";
+import { currentStatus, periodsToLabel, liabilityExpensesForMonth } from "../utils/debtEngine.js";
 
 // Normalise a stored liability into the shape the amortization engine expects.
 function _liabEngine(l) {
@@ -26,6 +26,8 @@ export default function OverviewTab({
   const convCur = cfg?.convCur || "INR";
   // Currency-mirror helper: returns the converted string only when the mirror toggle is on.
   const inr = (n) => (showInr && cadInr && fI ? fI(n, cadInr) : "");
+  // data is already augData_ (current month has liability EMIs merged in by App.jsx).
+  // For historical months in the trend we compute liability EMIs on the fly.
   const md = data?.[yr]?.[mo] || { earn:{}, exp:{}, inv:{} };
   const sum = (obj) => Object.values(obj || {}).reduce((s, v) => s + (parseFloat(v) || 0), 0);
   const earn = sum(md.earn), exp = sum(md.exp), inv = sum(md.inv);
@@ -55,12 +57,21 @@ export default function OverviewTab({
   const daysLeft = Math.max(0, daysInMonth - daysElapsed);
   const dailyLeft = daysLeft > 0 ? Math.max(0, surplus) / daysLeft : Math.max(0, surplus);
   const savRate = earn > 0 ? Math.round((surplus / earn) * 100) : 0;
+  // 6-month trend — include liability EMIs for each historical month so the
+  // Expense bars match what the Flow tab shows for those months.
   const trend = [];
   if (secSum) {
     for (let i = 5; i >= 0; i--) {
       let m = mo - i, y = yr;
       if (m < 0) { m += 12; y--; }
-      trend.push({ name: MONTHS[m], Income: secSum(data, y, m, "earn"), Expense: secSum(data, y, m, "exp"), Invested: secSum(data, y, m, "inv") });
+      const isCurrentMonth = y === yr && m === mo;
+      // Current month already has EMIs in augData_; past months need them added.
+      let expenseTotal = secSum(data, y, m, "exp");
+      if (!isCurrentMonth && liabilities && liabilities.length) {
+        const liabExp = liabilityExpensesForMonth(liabilities, y, m);
+        expenseTotal += Object.values(liabExp).reduce((s, v) => s + (parseFloat(v) || 0), 0);
+      }
+      trend.push({ name: MONTHS[m], Income: secSum(data, y, m, "earn"), Expense: expenseTotal, Invested: secSum(data, y, m, "inv") });
     }
   }
 

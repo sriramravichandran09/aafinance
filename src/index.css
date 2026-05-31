@@ -4,24 +4,49 @@
   padding: 0;
 }
 
+/* Tells the browser/WKWebView which colour scheme this app uses so the system
+   chrome (scroll-overscroll bounce area, status-bar background, text-field
+   autofill caret) matches our canvas instead of defaulting to white. */
+:root {
+  color-scheme: dark light;
+}
+
+html {
+  /* Hard-set the root background before any JS or CSS vars load.
+     This prevents the three-sided white flash on cold boot in WKWebView. */
+  background-color: #07080f;
+  /* Use dvh so the viewport accounts for the dynamic iOS keyboard/toolbar. */
+  height: 100dvh;
+  height: 100%;          /* fallback for older WebKit */
+}
+
 html, body {
   /* Body color tracks the in-app theme via CSS vars (injected by App.applyTheme).
-     Falls back to dark on first paint before vars are available. */
+     --aa-bg is always defined; --bg may be undefined on first paint in some
+     themes, so we exclusively use --aa-bg here to avoid the white-edge bleed. */
   background: var(--aa-bg, #07080f);
   color: var(--aa-text, #ffffff);
-  height: 100%;
+  /* Extend the app background into the iOS overscroll-bounce area so there's
+     no white band at the top or bottom when the user pulls past the edge. */
+  overscroll-behavior: none;
 }
 
 body {
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   overflow: hidden;
+  height: 100dvh;
+  height: 100%;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 #root {
+  height: 100dvh;
   height: 100%;
   overflow: hidden;
+  /* Belt-and-suspenders: also paint the root div with the canvas colour so any
+     layout gap (e.g. safe-area regions outside our flex column) is always dark. */
+  background: var(--aa-bg, #07080f);
 }
 
 /* ── Motion primitives ──────────────────────────────────────────────────────
