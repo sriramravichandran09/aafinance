@@ -48,19 +48,34 @@ export default function Hero({
   const resolveTx = () => {
     try {
       const bgRGB = toRGB(getComputedStyle(document.documentElement).getPropertyValue("--bg")) || [0, 0, 0];
-      return luminanceRGB(bgRGB) > 0.5 ? "#16181f" : "#fff"; // light bg → dark text, dark bg → white
+      // Light mode → deep ink that complements the coloured band (not harsh pure black);
+      // dark mode → white. A subtle shadow (below) keeps either legible over the accent.
+      return luminanceRGB(bgRGB) > 0.5 ? "#10243a" : "#fff";
     } catch { return "#fff"; }
   };
   const [txColor, setTxColor] = useState(resolveTx);
-  useEffect(() => { setTxColor(resolveTx()); }, [accentVar]);
+  const [isLight, setIsLight] = useState(false);
+  useEffect(() => {
+    setTxColor(resolveTx());
+    try {
+      const bgRGB = toRGB(getComputedStyle(document.documentElement).getPropertyValue("--bg")) || [0, 0, 0];
+      setIsLight(luminanceRGB(bgRGB) > 0.5);
+    } catch { setIsLight(false); }
+  }, [accentVar]);
+  // Soft shadow opposite the text colour, so the head text stays readable across the gradient.
+  const txShadow = isLight ? "0 1px 2px rgba(255,255,255,.35)" : "0 1px 3px rgba(0,0,0,.35)";
 
   return (
     <div style={{
       position: "relative",
       background: bg,
-      padding: "20px 20px 16px",
-      borderRadius: "0 0 24px 24px",
+      // Full-bleed band: no rounded bottom corners so the head colour runs edge-to-edge with
+      // no page background peeking through the corners (looked like odd white/dark notches,
+      // especially in dark mode). Pulled up under the topbar with a small negative top margin.
+      padding: "20px 20px 20px",
+      marginTop: -1,
       color: txColor,
+      textShadow: txShadow,
       textAlign: "center",
     }}>
       {smallTopLabel && (

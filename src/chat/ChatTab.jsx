@@ -347,7 +347,7 @@ function _parseEntryIntent(lower) {
     return { amount: 0, categoryHint: hint, isDelete: true };
   }
 
-  // Subtract intent: "reduce 1000 from rent", "minus 500 saru credit card", "remove 1000 from X"
+  // Subtract intent: "reduce 1000 from rent", "minus 500 from credit card", "remove 1000 from X"
   const isSubtract = hasSubtractVerb && hasAmount;
 
   if (!isSubtract && !hasAction && !hasAssign && !hasPlus) return null;
@@ -1783,12 +1783,12 @@ export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, c
       return { text: `I couldn't find a ${accountType.toUpperCase()} account${person ? " for " + person : ""}. Check your categories in Settings.` };
     }
 
-    // ── Account balance shorthand: "TFSA", "TFSA balance", "show TFSA", "saru RRSP", "saru TFSA this year"
+    // ── Account balance shorthand: "TFSA", "TFSA balance", "show TFSA", "spouse RRSP", "spouse TFSA this year"
     if (/\b(rrsp|tfsa|fhsa|ppf|lic|nps|epf|401k|pension|resp|529|ssy|isa|sipp|ulip|elss|roth|hsa)\b/.test(lower) &&
         !/\b(add|log|record|set|invest|pay|reduce|change|update)\b/.test(lower) && !/\d/.test(lower)) {
       const accountType = lower.includes("rrsp") ? "rrsp" : lower.includes("fhsa") ? "fhsa" : lower.includes("ppf") ? "ppf" : lower.includes("lic") ? "lic" : lower.includes("nps") ? "nps" : lower.includes("epf") ? "epf" : lower.includes("401k") ? "401k" : lower.includes("pension") ? "pension" : lower.includes("resp") ? "resp" : lower.includes("529") ? "529" : lower.includes("ssy") ? "ssy" : lower.includes("sipp") ? "sipp" : lower.includes("isa") ? "isa" : lower.includes("ulip") ? "ulip" : lower.includes("elss") ? "elss" : lower.includes("roth") ? "roth" : lower.includes("hsa") ? "hsa" : "tfsa";
       const allSecs = [...(cats.earn||[]), ...(cats.exp||[]), ...(cats.inv||[])];
-      // Person detection: fuzzy word match to handle typos like "sary" → "saru"
+      // Person detection: fuzzy word match to handle typos in the spouse's name
       const catKeyPrefixes = [...new Set(allSecs.map(c => c.k.split("_")[0]).filter(p => p.length > 2))];
       const personMatch = catKeyPrefixes.find(p =>
         lower.split(/\s+/).some(w => w.length >= 3 && _fuzzyScore(w, p) >= 0.80)
@@ -2063,14 +2063,14 @@ export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, c
       return { text: `💵 **Cash Balance — ${moLabel}**\n\nIncome: ${fS(earn)}\n− Expenses: ${fS(exp)}\n− Invested: ${fS(inv)}\n= **${fS(cash)}**` };
     }
 
-    // ── Set limit: "set saru tfsa limit 7000"
+    // ── Set limit: "set tfsa limit 7000", "set spouse fhsa limit 8000"
     if (/\b(set|update|change)\b/.test(lower) && /\b(limit|cap|max|ceiling)\b/.test(lower) && /\d/.test(lower)) {
       const amt = _parseAmt(lower) || 0;
       if (amt > 0) {
         const accountType = lower.includes("rrsp") ? "rrsp" : lower.includes("fhsa") ? "fhsa" : lower.includes("tfsa") ? "tfsa" : null;
         const allSecs = [...(cats.earn||[]), ...(cats.exp||[]), ...(cats.inv||[])];
         const catKeyPrefixes = [...new Set(allSecs.map(c => c.k.split("_")[0]).filter(p => p.length > 2))];
-        // Fuzzy person matching to handle typos like "sary" → "saru"
+        // Fuzzy person matching to handle typos in the spouse's name
         const personMatch = catKeyPrefixes.find(p =>
           lower.split(/\s+/).some(w => w.length >= 3 && _fuzzyScore(w, p) >= 0.80)
         ) || null;
@@ -2084,7 +2084,7 @@ export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, c
           onSetLim(catMatch.k, sYr, amt);
           return { text: `✅ Set **${catMatch.n}** limit to **${fC(amt)}** for ${sYr}–${String(sYr+1).slice(-2)}.` };
         }
-        return { text: `I couldn't find that account to set the limit. Try "set sri TFSA limit 7000" or "set saru FHSA limit 8000".` };
+        return { text: `I couldn't find that account to set the limit. Try "set ${myEx || "my"} TFSA limit 7000"${spouseEx ? ` or "set ${spouseEx} FHSA limit 8000"` : ""}.` };
       }
     }
 
@@ -2115,7 +2115,7 @@ export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, c
     const intentLower = spouseEx
       ? lower.replace(/\b(my\s+)?(wife|husband|better\s+half|spouse)\b/gi, spouseEx).replace(/\bmy\s+partner\b/gi, spouseEx)
       : lower;
-    // Short-form inference: "rent 2300", "sri salary 5800", "groceries 120" — no verb but obvious intent.
+    // Short-form inference: "rent 2300", "salary 5800", "groceries 120" — no verb but obvious intent.
     // If the message has a number + remaining words match a category strongly, synthesize an "add" entry.
     const wordCount = intentLower.split(/\s+/).filter(Boolean).length;
     const hasNoVerb = !/\b(add|set|record|log|enter|update|change|put|save|track|spent|pay|paid|invest|deposited|received|got|transferred|contributed|bought|charged|deducted|maxed|deposit|replace|correct|fix|edit|reduce|minus|subtract|deduct|decrease|remove|withdraw|clear|undo|reset|delete|zero)\b/.test(intentLower);
@@ -2216,7 +2216,7 @@ export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, c
             action: () => _commitWrite(tYr, tMo, catMatch.sec, catMatch.k, "0", catMatch.n),
           };
         }
-        return { text: `I couldn't find that category to clear. Try "clear rent" or "undo sri salary".` };
+        return { text: `I couldn't find that category to clear. Try "clear rent" or "undo salary".` };
       }
 
       // Subtract / Reduce

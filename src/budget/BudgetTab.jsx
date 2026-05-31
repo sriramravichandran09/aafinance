@@ -320,7 +320,13 @@ function CategoryEditSheet({
   const baseline = sheet.isLiability ? (liabBaselineMap?.[sheet.k] || 0) : 0;
 
   const enteredAmt = Number.isFinite(live) ? live : (parseFloat(expr) || 0);
-  const surplus = sheet.isLiability && enteredAmt > baseline + 0.5 ? enteredAmt - baseline : 0;
+  // `delta` is the difference between what the user entered and the scheduled EMI for this
+  // liability. Positive = extra principal prepayment (shortens the loan); negative = an
+  // under-payment / correction (the engine adds it back to the balance). Both are valid and
+  // recorded as an extra payment of `delta` for the current period.
+  const hasEntry = expr.trim() !== "" && enteredAmt > 0;
+  const delta = sheet.isLiability && hasEntry && Math.abs(enteredAmt - baseline) > 0.5 ? (enteredAmt - baseline) : 0;
+  const surplus = delta > 0 ? delta : 0; // kept for the existing positive-prepayment insight UI
 
   // Compute prepayment savings (memoised — only re-runs when surplus or loan changes)
   const prepayResult = useMemo(() => {
@@ -333,10 +339,10 @@ function CategoryEditSheet({
 
   function handleSave() {
     success();
-    // Persist prepayment to history and update loan's extraPayments in state
-    if (sheet.isLiability && engineLoan && surplus > 0.5 && onPrepayLiability) {
+    // Persist the payment delta (either direction) to history + the loan's extraPayments.
+    if (sheet.isLiability && engineLoan && Math.abs(delta) > 0.5 && onPrepayLiability) {
       const period = elapsedPeriod(rawLoan);
-      onPrepayLiability(loanId, surplus, engineLoan, period);
+      onPrepayLiability(loanId, delta, engineLoan, period);
     }
     onConfirm({ name, amount: expr });
     onClose();
@@ -474,6 +480,23 @@ function CategoryEditSheet({
             </div>
           )}
 
+          {/* Reduced-payment insight — shown when entered amount is below the scheduled EMI */}
+          {sheet.isLiability && delta < -0.5 && (
+            <div style={{
+              background:"rgba(255,184,77,.08)",
+              border:"1px solid rgba(255,184,77,.24)",
+              borderRadius:12, padding:"10px 14px",
+              marginBottom:10,
+            }}>
+              <div style={{ fontSize:11, fontWeight:800, color:"#ffb84d", letterSpacing:.5, textTransform:"uppercase", marginBottom:5 }}>
+                ⚠️ Below scheduled payment — {fC(Math.abs(delta))} less
+              </div>
+              <div style={{ fontSize:12, color:"rgba(255,255,255,.75)", lineHeight:1.6 }}>
+                You're paying <span style={{ color:"#ffb84d", fontWeight:700 }}>{fC(Math.abs(delta))}</span> below the {fC(baseline)} EMI this period. This is recorded as a balance adjustment — your outstanding principal will be slightly higher.
+              </div>
+            </div>
+          )}
+
           {/* Inline numpad — high-contrast slate palette */}
           <div style={{ display:"grid", gridTemplateColumns:"repeat(4, 1fr)", gap:6, marginBottom:12 }}>
             {INLINE_KEYS.flat().map(k => (
@@ -521,7 +544,7 @@ function CategoryEditSheet({
               boxShadow:`0 6px 20px ${sheet.accent}44`,
             }}
           >
-            {prepayResult && surplus > 0.5 ? "Save + Record Prepayment" : "Save"}
+            {surplus > 0.5 ? "Save + Record Prepayment" : delta < -0.5 ? "Save Adjusted Payment" : "Save"}
           </button>
         </div>
       </div>

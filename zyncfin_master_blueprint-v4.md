@@ -420,6 +420,26 @@ VITE_GOOGLE_WEB_CLIENT_ID=000000-yyyyyy.apps.googleusercontent.com
 
 ---
 
+## Changelog — v2026.05.31.0408 (Cleanup, Branding & Liability Fixes)
+
+### Liability subtract fix
+- The category edit sheet only handled amounts **above** the scheduled EMI (prepayment); entering a lower amount or using the `−` key did nothing. Now it records the signed **delta** vs the EMI in either direction: positive → prepayment (shortens loan), negative → an under-payment/correction (engine adds it back to principal). New amber "below scheduled payment" insight, direction-aware Save label + toast (`handlePrepayLiability` renamed param `delta`).
+
+### Generic naming
+- Removed all personal-name references (sri/saru/etc.) from `orb.js` (dropped `saru sal`/`sri sal` NAME_KEYWORDS — the generic `salary` keyword still maps), `App.jsx` (ZyncBot tip), and `ChatTab.jsx` comments + user-facing examples (now use the configured `myEx`/`spouseEx` with a generic fallback).
+
+### App icon redesign
+- Rewrote `assets/icon.svg`: wider bars (172px), minimal 24px gaps, pushed to fill the canvas (far less whitespace), richer top→bottom **gradients** per bar, deep brand-navy backdrop, larger white `$` badge. Rendered to `assets/icon.png` via sharp and regenerated all iOS app-icon/splash assets with `@capacitor/assets`; refreshed `public/icon-192/512.png`.
+
+### Hero head band
+- Now **full-bleed**: removed the rounded bottom corners and pulled up under the topbar (`marginTop:-1`) so the accent colour runs edge-to-edge — fixes the odd white/dark corner notches (most visible in dark mode).
+- Light-mode head text changed from harsh black to a deep complementary ink (`#10243a`); added a theme-aware soft text-shadow so the head text stays legible over the accent in both modes.
+
+### Dead-asset cleanup
+- Deleted unreferenced `public/icons.svg` (leftover social-media glyphs), `public/favicon.svg`, and `public/seed-personas.html`. Fixed `manifest.json` icons to point at the real `/icon-192.png` & `/icon-512.png` (were pointing at non-existent `../icons/*.webp`).
+
+---
+
 ## Changelog — v2026.05.31.0302 (ZyncBot Agentic Upgrade)
 
 Extended the in-place chat pipeline in `src/chat/ChatTab.jsx` (no separate responseEngine.js / Tailwind — those don't exist in this codebase). New props wired from `App.jsx`: `liabilities`, `onSetLiabilities`, `bioEnabled`, `onEnableBio`, `onDisableBio`, `triggerSync`, `isGuest`.

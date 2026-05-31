@@ -41,7 +41,7 @@ const PK_USER   = (email, ws) => `aaFamPort6_${email}${wsSuffix(ws)}`;
 const LIMK_USER = (email, ws) => `aaFamLims6_${email}${wsSuffix(ws)}`;
 const CK_USER   = (email, ws) => `aaFamCfg6_${email}${wsSuffix(ws)}`;
 const PLANK_USER = (email, ws) => `aaFamPlan6_${email}${wsSuffix(ws)}`;
-const APP_VERSION = "2026.05.31.0302";
+const APP_VERSION = "2026.05.31.0408";
 
 // ─── AURORA design tokens (ZyncFin 2.0) ───────────────────────────────────────
 // Per-section accents drive the gradient hero color. CSS vars are injected at
@@ -810,7 +810,7 @@ const WHATS_NEW = [
   "ZyncBot: floating AI assistant — tap the Z button from any screen",
   "ZyncBot: change vs add — 'change rent to 2360' replaces; 'add rent 360' accumulates; ambiguous entries ask you first",
   "ZyncBot: personalized to your name and spouse name set during onboarding",
-  "ZyncBot: fuzzy matching — typos like 'hydro bil' or 'saru salry' still work",
+  "ZyncBot: fuzzy matching — typos like 'hydro bil' or 'salry' still work",
   "ZyncBot: delete entries — 'clear rent' or 'undo car emi' zeroes out the value",
   "Month nav: tap ‹ › in section header to switch months inline without leaving the tab",
   "Yearly view: restored to bottom nav",
@@ -3060,19 +3060,23 @@ export default function App() {
   // Handles a user entering more than the scheduled EMI on a liability row in the Flow tab.
   // Persists the extra principal payment to localStorage history and updates the loan's
   // extraPayments array so future amortizations factor it in (lower balance, shorter term).
-  function handlePrepayLiability(loanId, surplus, engineLoan, period) {
+  // `delta` is the difference vs the scheduled EMI: positive = extra prepayment (shortens the
+  // loan), negative = an under-payment / correction (raises the outstanding balance).
+  function handlePrepayLiability(loanId, delta, engineLoan, period) {
     // 1. Append to the per-loan persistent payment history
-    recordLiabilityPayment(loanId, engineLoan, { period, extraAmount: surplus });
+    recordLiabilityPayment(loanId, engineLoan, { period, extraAmount: delta });
 
     // 2. Update in-memory + localStorage extraPayments so the amortization engine
-    //    sees the prepayment in its next run (idempotent — replaces same-period entry)
+    //    sees the adjustment on its next run (idempotent — replaces same-period entry)
     const next = liabilities.map(l => {
       if (l.id !== loanId) return l;
       const filtered = (l.extraPayments || []).filter(ep => ep.period !== period);
-      return { ...l, extraPayments: [...filtered, { period, amount: surplus }] };
+      return { ...l, extraPayments: [...filtered, { period, amount: delta }] };
     });
     saveLiabilities(next);
-    showToast(`Prepayment of ${fC(surplus)} recorded ✓`);
+    showToast(delta >= 0
+      ? `Prepayment of ${fC(delta)} recorded ✓`
+      : `Adjusted payment — ${fC(Math.abs(delta))} below EMI recorded ✓`);
   }
   const saveImpulse = (next) => { setImpulseItems(next); if (user) ls.set(`aaFamImpulse_${user}`, next); };
   useEffect(() => {

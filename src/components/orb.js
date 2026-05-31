@@ -42,7 +42,7 @@ const NAME_KEYWORDS = [
   ["car extra","🚀"], ["car emi","🚗"], ["car loan","🚗"], ["car insurance","🛡️"],
   ["mortgage","🏠"], ["rent","🏠"], ["hydro","🔌"], ["day care","🧸"], ["daycare","🧸"],
   ["debit","💵"], ["credit card","💳"],
-  ["saru sal","💼"], ["sri sal","👔"], ["emp contrib","🏢"], ["cra","🍁"], ["other inc","⚡"],
+  ["emp contrib","🏢"], ["cra","🍁"], ["other inc","⚡"],
   ["tfsa","🛡️"], ["fhsa","🔑"], ["rrsp","🎯"], ["profit shar","🤝"],
   ["indian stock","🐂"], ["canada stock","📈"], ["stock","📈"],
   ["saving","🏦"], ["chitti","👶"], ["gold","🪙"], ["pension","⏳"],

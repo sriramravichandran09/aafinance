@@ -1,29 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
   <defs>
+    <!-- Deep brand backdrop so the bars (and white space) read with less empty margin -->
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="100%" stop-color="#f1f3f4"/>
+      <stop offset="0%" stop-color="#0d1b2e"/>
+      <stop offset="100%" stop-color="#060a14"/>
     </linearGradient>
     <linearGradient id="bar1" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#4285F4"/>
-      <stop offset="100%" stop-color="#1A73E8"/>
+      <stop offset="0%" stop-color="#5aa0ff"/>
+      <stop offset="100%" stop-color="#1a73e8"/>
     </linearGradient>
     <linearGradient id="bar2" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#EA4335"/>
-      <stop offset="100%" stop-color="#C5221F"/>
+      <stop offset="0%" stop-color="#ff6b5e"/>
+      <stop offset="100%" stop-color="#d62d20"/>
     </linearGradient>
     <linearGradient id="bar3" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#FBBC04"/>
-      <stop offset="100%" stop-color="#F9A825"/>
+      <stop offset="0%" stop-color="#ffd24d"/>
+      <stop offset="100%" stop-color="#f6a609"/>
     </linearGradient>
     <linearGradient id="bar4" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#34A853"/>
-      <stop offset="100%" stop-color="#1E8E3E"/>
+      <stop offset="0%" stop-color="#52d680"/>
+      <stop offset="100%" stop-color="#1e9e48"/>
     </linearGradient>
     <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur in="SourceAlpha" stdDeviation="12"/>
-      <feOffset dx="0" dy="8" result="offsetblur"/>
-      <feComponentTransfer><feFuncA type="linear" slope="0.18"/></feComponentTransfer>
+      <feGaussianBlur in="SourceAlpha" stdDeviation="14"/>
+      <feOffset dx="0" dy="10" result="offsetblur"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.30"/></feComponentTransfer>
       <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
   </defs>
@@ -31,20 +32,20 @@
   <!-- Rounded square background -->
   <rect width="1024" height="1024" rx="224" ry="224" fill="url(#bg)"/>
 
-  <!-- Bar chart group, centered. Bars share the same baseline at y=760, ascending heights -->
+  <!-- Bar chart group — wider bars, minimal gaps (24px), pushed to fill the canvas so there's
+       far less empty whitespace. Shared baseline at y=812, ascending heights. -->
   <g filter="url(#softShadow)">
-    <rect x="186" y="520" width="118" height="240" rx="38" ry="38" fill="url(#bar1)"/>
-    <rect x="336" y="420" width="118" height="340" rx="38" ry="38" fill="url(#bar2)"/>
-    <rect x="486" y="320" width="118" height="440" rx="38" ry="38" fill="url(#bar3)"/>
-    <rect x="636" y="220" width="118" height="540" rx="38" ry="38" fill="url(#bar4)"/>
+    <rect x="150" y="512" width="172" height="300" rx="40" ry="40" fill="url(#bar1)"/>
+    <rect x="346" y="392" width="172" height="420" rx="40" ry="40" fill="url(#bar2)"/>
+    <rect x="542" y="272" width="172" height="540" rx="40" ry="40" fill="url(#bar3)"/>
+    <rect x="738" y="152" width="172" height="660" rx="40" ry="40" fill="url(#bar4)"/>
   </g>
 
-  <!-- Dollar sign badge on the tallest bar -->
-  <g transform="translate(820 250)">
-    <circle cx="0" cy="0" r="120" fill="#ffffff" filter="url(#softShadow)"/>
-    <circle cx="0" cy="0" r="120" fill="none" stroke="#1E8E3E" stroke-width="6" stroke-opacity="0.15"/>
+  <!-- Dollar badge anchored on the tallest bar, slightly larger -->
+  <g transform="translate(824 196)">
+    <circle cx="0" cy="0" r="128" fill="#ffffff" filter="url(#softShadow)"/>
     <text x="0" y="0" font-family="-apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif"
-      font-size="170" font-weight="900" fill="#1E8E3E"
+      font-size="186" font-weight="900" fill="#1e9e48"
       text-anchor="middle" dominant-baseline="central">$</text>
   </g>
 </svg>
