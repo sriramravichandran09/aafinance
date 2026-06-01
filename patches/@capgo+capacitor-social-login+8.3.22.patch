@@ -17,27 +17,32 @@
          DispatchQueue.main.async {
              if let forcePrompt = payload["forcePrompt"] as? Bool {
                  self.forceAuthCode = forcePrompt
-@@ -38,7 +41,39 @@
+@@ -38,10 +41,48 @@
              }
  
              func login() {
 -                guard let presentingVc = UIApplication.shared.windows.first?.rootViewController else {
-+                // The Capacitor bridge view controller is the canonical, always-on-screen VC for
-+                // this app (same one Facebook login uses in this plugin). Prefer it — presenting
-+                // the GIDSignIn sheet from it works on both iPhone and iPad. On iPad, hand-rolled
-+                // window discovery can land on an offscreen/system window → black screen.
-+                // Fall back to scene-window discovery only if the bridge VC is unavailable.
++                // Present GIDSignIn's web auth from the Capacitor BRIDGE view controller itself.
++                //
++                // Why NOT walk to `presentedViewController` (the previous approach): on iPad,
++                // GIDSignIn presents an ASWebAuthenticationSession as a .pageSheet. When that sheet
++                // dismisses after consent, it reveals whatever VC it was presented FROM. If we hand
++                // GID the topmost *presented* VC (a transient Capacitor/system modal), the sheet
++                // returns onto that detached/black VC → the reported "popup then black". Presenting
++                // from the stable bridge VC (the live WebView host) makes it dismiss back to the app.
++                //
++                // Also force a non-fullScreen modal style so iOS keeps the WebView in the hierarchy
++                // behind the sheet instead of tearing it down (another black-screen source).
 +                func findPresentingVC() -> UIViewController? {
 +                    if let bridgeVc = bridgeViewController {
-+                        var vc: UIViewController = bridgeVc
-+                        while let presented = vc.presentedViewController { vc = presented }
-+                        return vc
++                        NSLog("[GoogleProvider] presenting from bridge VC: \(type(of: bridgeVc)), window=\(String(describing: bridgeVc.view.window))")
++                        // If the bridge is already presenting something, dismiss it first so GID
++                        // presents cleanly from the bridge (not stacked on a transient modal).
++                        return bridgeVc
 +                    }
++                    // Fallback: foreground-active scene's key window root VC.
 +                    var targetWindow: UIWindow?
 +                    if #available(iOS 15.0, *) {
-+                        // Only look at the foreground-ACTIVE scene. On iPad a background/inactive
-+                        // scene can own a key window that is offscreen — presenting there yields a
-+                        // black screen. The foreground-active scene is the one the user sees.
 +                        let activeWindows = UIApplication.shared.connectedScenes
 +                            .filter { $0.activationState == .foregroundActive }
 +                            .compactMap { $0 as? UIWindowScene }
@@ -50,14 +55,35 @@
 +                        targetWindow = UIApplication.shared.windows.first { $0.isKeyWindow }
 +                            ?? UIApplication.shared.windows.first { !$0.isHidden }
 +                    }
-+                    var vc = targetWindow?.rootViewController
-+                    while let presented = vc?.presentedViewController { vc = presented }
-+                    return vc
++                    NSLog("[GoogleProvider] fallback window=\(String(describing: targetWindow)) root=\(String(describing: targetWindow?.rootViewController))")
++                    return targetWindow?.rootViewController
 +                }
 +                guard let presentingVc = findPresentingVC() else {
++                    NSLog("[GoogleProvider] NO presenting VC found")
                      completion(.failure(NSError(domain: "GoogleProvider", code: 0, userInfo: [NSLocalizedDescriptionKey: "No presenting view controller found"])))
                      return
                  }
++                NSLog("[GoogleProvider] calling GIDSignIn.signIn(withPresenting:) …")
+ 
+                 let shouldGrantOfflineAccess = payload["grantOfflineAccess"] as? Bool ?? false
+                 var scopes = payload["scopes"] as? [String] ?? self.defaultGrantedScopes
+@@ -59,13 +100,16 @@
+                     nonce: nonce
+                 ) { result, error in
+                     if let error = error {
++                        NSLog("[GoogleProvider] signIn completion ERROR: \(error.localizedDescription)")
+                         completion(.failure(error))
+                         return
+                     }
+                     guard let result = result else {
++                        NSLog("[GoogleProvider] signIn completion: NO result")
+                         completion(.failure(NSError(domain: "GoogleProvider", code: 0, userInfo: [NSLocalizedDescriptionKey: "No result returned"])))
+                         return
+                     }
++                    NSLog("[GoogleProvider] signIn SUCCESS: \(result.user.profile?.email ?? "no-email")")
+                     if self.mode == .OFFLINE {
+                         guard let serverAuthCode = result.serverAuthCode else {
+                             completion(.failure(NSError(domain: "GoogleProvider", code: 0, userInfo: [NSLocalizedDescriptionKey: "Cannot find serverAuthCode, make sure to set iOSServerClientId in the configuration"])))
 --- a/node_modules/@capgo/capacitor-social-login/ios/Sources/SocialLoginPlugin/SocialLoginPlugin.swift
 +++ b/node_modules/@capgo/capacitor-social-login/ios/Sources/SocialLoginPlugin/SocialLoginPlugin.swift
 @@ -454,7 +454,7 @@

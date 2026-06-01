@@ -1,5 +1,4 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
-import { App as CapApp } from "@capacitor/app";
 import { SocialLogin } from "@capgo/capacitor-social-login";
 
 const IOS_CLIENT_ID = import.meta.env.VITE_GOOGLE_IOS_CLIENT_ID;
@@ -9,27 +8,13 @@ export const DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata";
 export const DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file";
 const SCOPES = ["openid", "email", "profile", DRIVE_SCOPE, DRIVE_FILE_SCOPE];
 
-// Deep-link listener for the OAuth redirect callback.
-// On iPad the WKWebView window hierarchy can cause ASWebAuthenticationSession to lose
-// its presentation context, resulting in a black screen. Registering an appUrlOpen
-// listener gives the app a second path to receive the OAuth callback URL if the
-// SDK's internal handler stalls.
-let _urlOpenHandler = null;
-if (Capacitor.isNativePlatform()) {
-  CapApp.addListener("appUrlOpen", ({ url }) => {
-    // Forward any OAuth-scheme URLs into the SocialLogin plugin so it can
-    // complete the pending login promise. The plugin internally calls its
-    // handleOpenURL method when this is invoked.
-    try {
-      if (url && (url.includes("oauth") || url.includes("google") || url.includes("callback"))) {
-        // @capgo/capacitor-social-login v6+ exposes handleOpenUrl:
-        if (typeof SocialLogin.handleOpenUrl === "function") {
-          SocialLogin.handleOpenUrl({ url });
-        }
-      }
-    } catch { /* non-fatal — plugin may handle it on its own side */ }
-  });
-}
+// NOTE: We deliberately do NOT register an appUrlOpen → SocialLogin.handleOpenUrl forwarder.
+// GoogleSignIn 7+/9.x signs in via ASWebAuthenticationSession, which captures its own
+// private-scheme callback (com.googleusercontent.apps.xxx://) internally and completes the
+// signIn closure directly. Forwarding the callback URL ourselves double-dispatches it and can
+// cancel GID's in-flight session — which on iPad manifested as the "consent → popup → black"
+// hang. Let GIDSignIn own its callback; Capacitor's ApplicationDelegateProxy (wired in
+// AppDelegate.application(open:)) already routes any URL the SDK genuinely needs.
 
 let initPromise = null;
 function ensureInit() {

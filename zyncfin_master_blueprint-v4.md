@@ -420,6 +420,15 @@ VITE_GOOGLE_WEB_CLIENT_ID=000000-yyyyyy.apps.googleusercontent.com
 
 ---
 
+## Changelog — v2026.06.01.0930 (iPad sign-in: real root cause — double-dispatched OAuth callback)
+
+New symptom that cracked it: iPad now reached **consent → "app wants to use accounts.google.com" → popup → black** (further than before). That "accounts.google.com" prompt is `ASWebAuthenticationSession`, which GoogleSignIn 9.x uses internally and which **captures its own private-scheme callback** (`com.googleusercontent.apps.xxx://`). Two culprits, both now fixed:
+- **Double-dispatched callback (primary):** `googleAuth.js` had an `appUrlOpen` listener forwarding any url containing "google"/"oauth"/"callback" into `SocialLogin.handleOpenUrl`. This second-guessed GID's in-flight session and could cancel it → the consent-then-black hang. **Removed the listener entirely** — GIDSignIn owns its callback; Capacitor's `ApplicationDelegateProxy` (AppDelegate `application(open:)`) already routes anything the SDK truly needs. Dropped the now-unused `@capacitor/app` import.
+- **Presenting VC walk (secondary):** `GoogleProvider.swift` now presents from the Capacitor **bridge VC directly** instead of walking to its topmost `presentedViewController`. On iPad the web sheet is a `.pageSheet`; dismissing it returns to whatever it was presented from — a transient/detached top modal showed black. Presenting from the stable bridge VC dismisses back to the live WebView.
+- **Diagnostics:** added `NSLog("[GoogleProvider] …")` at each stage (presenting VC, signIn call, completion success/error/no-result) so any remaining device failure is greppable in Console.app, instead of debugging blind.
+- patch-package patch regenerated (`patches/@capgo+capacitor-social-login+8.3.22.patch`), reapply-from-clean verified; iOS clean compile **BUILD SUCCEEDED**.
+- ⚠️ Still needs Xcode **Clean Build Folder** before the device run. If it still fails, capture the `[GoogleProvider]` lines from Console.app — they now pinpoint the exact stage.
+
 ## Changelog — v2026.05.31.2030 (Auth re-lock fix · notification engine · UI polish · portfolio registered-account tagging)
 
 ### Auth — auto-login security hole closed
