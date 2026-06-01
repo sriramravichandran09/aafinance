@@ -95,8 +95,10 @@ export default function Hero({
     }}>
       {smallTopLabel && (
         <div style={{
-          fontSize: 11, fontWeight: 700, letterSpacing: 1.6,
-          textTransform: "uppercase", opacity: .8, marginBottom: 10,
+          fontSize: 12, fontWeight: 800, letterSpacing: 1.4,
+          textTransform: "uppercase", marginBottom: 10,
+          // Heading is always bold white with a dark shadow, regardless of the accent.
+          color: "#ffffff", textShadow: "0 2px 4px rgba(0,0,0,.65)",
         }}>
           {smallTopLabel}
         </div>
@@ -107,7 +109,7 @@ export default function Hero({
           {innerIcon && <div style={{ fontSize: 24, marginBottom: 4 }}>{innerIcon}</div>}
           {bigNumber && <div style={{ fontSize: 26, fontWeight: 900, letterSpacing: "-.5px" }}>{bigNumber}</div>}
           {smallBottomLabel && (
-            <div style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: .3, textTransform: "uppercase", opacity: .85, marginTop: 3, lineHeight: 1.25 }}>
+            <div style={{ fontSize: 9.5, fontWeight: 800, letterSpacing: .3, textTransform: "uppercase", marginTop: 3, lineHeight: 1.25, color: "#ffffff", textShadow: "0 1px 3px rgba(0,0,0,.6)" }}>
               {smallBottomLabel}
             </div>
           )}
@@ -117,7 +119,7 @@ export default function Hero({
           {innerIcon && <div style={{ fontSize: 30, marginBottom: 2 }}>{innerIcon}</div>}
           {bigNumber && <div style={{ fontSize: 32, fontWeight: 900, letterSpacing: "-.5px" }}>{bigNumber}</div>}
           {smallBottomLabel && (
-            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: 1.2, textTransform: "uppercase", opacity: .85 }}>
+            <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: 1.2, textTransform: "uppercase", color: "#ffffff", textShadow: "0 1px 3px rgba(0,0,0,.6)" }}>
               {smallBottomLabel}
             </div>
           )}

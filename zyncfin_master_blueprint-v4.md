@@ -420,6 +420,30 @@ VITE_GOOGLE_WEB_CLIENT_ID=000000-yyyyyy.apps.googleusercontent.com
 
 ---
 
+## Changelog — v2026.06.01.1400 (4-module batch: family auto-sync · portfolio liquid-glass add · onboarding carousel · profile re-skin)
+
+Built from a detailed spec; corrected several spec assumptions against the real codebase first (data model is `data[yr][mo][sec][k]` with numeric month + earn/exp/inv, NOT `data["2026"]["June"]["outlays"]`; family file is AES-GCM encrypted; `familyShare.js` already had the correct `sharedWithMe` query).
+
+### Task 1 — Recipient auto-joins an incoming family share on first login (`App.jsx`)
+- Root cause (not the Drive query, which was already correct): a freshly-invited member who never manually switched workspaces had no saved active workspace → booted into a blank solo DB.
+- New auto-join effect: once `refreshAvailableFamilies()` lists the roster, if the user is in solo mode, owns no family file, has no saved active workspace, and there's exactly ONE inbound share, auto-call `switchWorkspace()` — which runs the existing passphrase prompt + lock-aware merge pull. Fires once/session (`autoJoinAttemptedRef`). Did NOT weaken the query or bypass merge/encryption.
+
+### Task 2 — Portfolio "Add Holding" liquid-glass sheet (`_PortfolioTabImpl`)
+- Replaced the inline `<Card>` form with a slide-up translucent sheet (`background: var(--bg)`, `backdropFilter: blur(24px)`, slate `#1E293B` fields, silver `#94A3B8` labels).
+- Registered-account selector is now a **custom dropdown driven by live `cats.inv`** (married-aware owner-attributed tracks, e.g. "Sri TFSA"/"Saru RRSP") — `form.acct` stores the exact category key. `handleAddInvestmentContribution(catKey, amountCAD)` posts the buy value to that exact month/category; sells never reduce it. New `registeredAccounts` useMemo passed via portfolioProps.
+- Numeric fields (shares, avg, price) use the existing `CalcInput` calc layer. Gradient `linear-gradient(135deg,#10B981,#059669)` primary + translucent slate Cancel, both with `scale(0.98)` press feedback. Auto-closes on save.
+
+### Task 3 — `src/components/OnboardingCarousel.jsx` (new) + cold-boot gate
+- Full-screen 4-pane scroll-snap carousel (family coordination / AES-GCM encryption / Drive sovereignty / on-device ZyncBot), hand-rolled inline SVG icons over coloured glow + glass medallions, dot indicators, gradient Continue. Final pane: "Continue with Google" + "Run Local Offline Mode".
+- Gated on true cold boot (no biometric, no last account) via new `screen === "welcome"` + `aaFamWelcomeSeen` flag; `handleWelcomeSignIn`/`handleWelcomeOffline` mark it seen. Existing post-login `OnboardingScreen` (name/married/country) unchanged.
+
+### Task 4 — Personal Info / profile re-skin (`SettingsTab`)
+- Personal Info edit form: slate `#1E293B` frames, silver uppercase labels, married toggle in a slate row, gradient Save + translucent Cancel with `scale(0.98)` press.
+- Country picker: replaced the native `<select>` with a custom slide-open dropdown (absolute panel, scrollable, colour-matched rows, selected-row highlight). (Onboarding inputs were already custom-themed with no native selects — left as-is.)
+
+### Verification
+build ✓ · smoke 4/4 · golden 39/39 · loan-stress 50/50 · check-refs ✓ · cap sync ios ✓.
+
 ## Changelog — v2026.06.01.1030 (iPad sign-in: THE root cause — AppDelegate was painting the auth popup black)
 
 The "popup window and black" wording was the clue: the popup itself renders black — it's a paint bug, not a return-to-wrong-VC bug. Trace:
