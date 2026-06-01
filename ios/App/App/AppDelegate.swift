@@ -29,15 +29,20 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     private func applyBackground() {
         guard let window = window else { return }
         window.backgroundColor = themeColor
-        colorNonWebViews(in: window)
-    }
 
-    // Recursively colour every native container view with the theme color,
-    // but skip WKWebView — the web CSS controls its own background.
-    private func colorNonWebViews(in view: UIView) {
-        if view is WKWebView { return }
-        view.backgroundColor = themeColor
-        for sub in view.subviews { colorNonWebViews(in: sub) }
+        // CRITICAL: do NOT recolour the view tree while a modal is presented. This method runs
+        // on every applicationDidBecomeActive — which fires when the Google sign-in web sheet
+        // (ASWebAuthenticationSession) appears. On iPad that sheet is a .pageSheet sharing this
+        // window, so recursively painting non-WKWebView views black painted the auth popup
+        // black (the reported "consent → popup → black"). Only fill native gaps when our own
+        // root content is frontmost; never touch a presented auth/Safari/share controller.
+        if window.rootViewController?.presentedViewController != nil { return }
+
+        // Colour only the root view controller's own view (fills the native gap behind the
+        // WebView). Avoid the full recursive walk entirely — it was overreaching.
+        if let rootView = window.rootViewController?.view, !(rootView is WKWebView) {
+            rootView.backgroundColor = themeColor
+        }
     }
 
     func applicationWillResignActive(_ application: UIApplication) {}

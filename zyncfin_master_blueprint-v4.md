@@ -420,6 +420,16 @@ VITE_GOOGLE_WEB_CLIENT_ID=000000-yyyyyy.apps.googleusercontent.com
 
 ---
 
+## Changelog — v2026.06.01.1030 (iPad sign-in: THE root cause — AppDelegate was painting the auth popup black)
+
+The "popup window and black" wording was the clue: the popup itself renders black — it's a paint bug, not a return-to-wrong-VC bug. Trace:
+1. Tap Continue → ASWebAuthenticationSession shows consent → app **resigns active**.
+2. Tap Continue → auth web sheet presents → app **becomes active** → `applicationDidBecomeActive` → `applyBackground()` → `colorNonWebViews(in: window)` recursively painted **every** non-WKWebView view in the window black — **including the auth sheet's container** (on iPad it's a `.pageSheet` sharing the app window; on iPhone it's full-screen / its own window, so the walk missed it → iPhone worked, iPad didn't).
+
+**Fix (`ios/App/App/AppDelegate.swift`):** `applyBackground()` now (a) bails out of any view-tree work when `rootViewController.presentedViewController != nil` (a modal/auth sheet is up — never touch it), and (b) drops the full recursive `colorNonWebViews` walk, colouring only the window + root VC's own view to fill native gaps. Original launch intent preserved; the auth sheet is never repainted. Our own source (App target) — no patch-package needed. iOS clean compile **BUILD SUCCEEDED**.
+
+This is the layer the previous two iPad fixes (presenting-VC, double-dispatched callback) never reached — those were real improvements but not the paint bug. Still do Xcode **Clean Build Folder** before the device run.
+
 ## Changelog — v2026.06.01.0930 (iPad sign-in: real root cause — double-dispatched OAuth callback)
 
 New symptom that cracked it: iPad now reached **consent → "app wants to use accounts.google.com" → popup → black** (further than before). That "accounts.google.com" prompt is `ASWebAuthenticationSession`, which GoogleSignIn 9.x uses internally and which **captures its own private-scheme callback** (`com.googleusercontent.apps.xxx://`). Two culprits, both now fixed:
