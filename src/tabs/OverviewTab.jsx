@@ -91,7 +91,7 @@ export default function OverviewTab({
         {/* Net-worth currency mirror — rendered inside the hero (below the gauge) so it
             sits within the gradient flow and isn't clipped by the rounded bottom edge. */}
         {inr(netWorth) && (
-          <div style={{ textAlign:"center", marginTop:10, fontSize:13, fontFamily:"monospace", fontWeight:700, opacity:.85 }}>
+          <div style={{ textAlign:"center", marginTop:10, fontSize:13, fontFamily:"monospace", fontWeight:800, color:"#5b3fae", textShadow:"none" }}>
             ≈ {inr(netWorth)}
           </div>
         )}

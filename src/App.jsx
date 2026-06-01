@@ -8,6 +8,7 @@ import BudgetTab2 from "./budget/BudgetTab.jsx";
 import OverviewTab from "./tabs/OverviewTab.jsx";
 import SaveTab from "./tabs/SaveTab.jsx";
 import ToolsTab from "./tabs/ToolsTab.jsx";
+import OnboardingCarousel from "./components/OnboardingCarousel.jsx";
 import { Capacitor } from "@capacitor/core";
 import { Preferences } from "@capacitor/preferences";
 import { StatusBar, Style } from "@capacitor/status-bar";
@@ -41,7 +42,7 @@ const PK_USER   = (email, ws) => `aaFamPort6_${email}${wsSuffix(ws)}`;
 const LIMK_USER = (email, ws) => `aaFamLims6_${email}${wsSuffix(ws)}`;
 const CK_USER   = (email, ws) => `aaFamCfg6_${email}${wsSuffix(ws)}`;
 const PLANK_USER = (email, ws) => `aaFamPlan6_${email}${wsSuffix(ws)}`;
-const APP_VERSION = "2026.06.01.1858";
+const APP_VERSION = "2026.06.01.2040";
 
 // ─── AURORA design tokens (ZyncFin 2.0) ───────────────────────────────────────
 // Per-section accents drive the gradient hero color. CSS vars are injected at
@@ -119,7 +120,7 @@ const KEY_TO_ICON = {
   exp_school:"users",   exp_util:"bolt",
   // inv
   inv_tfsa1:"trending", inv_tfsa2:"trending", inv_rrsp1:"lock",     inv_rrsp2:"lock",
-  inv_fhsa1:"key",      inv_sav:"coin",       inv_ppf1:"file",      inv_ppf2:"file",
+  inv_fhsa1:"key",      inv_fhsa2:"key",      inv_sav:"coin",       inv_ppf1:"file",      inv_ppf2:"file",
   inv_mf:"chart",       inv_lic:"shield",     inv_nps:"lock",       inv_gold:"coin",
   inv_401k1:"lock",     inv_401k2:"lock",     inv_ira1:"trending",  inv_ira2:"trending",
   inv_hsa:"health",     inv_brok:"chart",     inv_isa1:"trending",  inv_isa2:"trending",
@@ -574,6 +575,7 @@ function buildTemplate(name, married, spouseName, country) {
         { k:"inv_rrsp1",  n:`${A} RRSP`,            i:"lock",     lim:31560, o:"self"   },
         ...(married ? [{ k:"inv_rrsp2", n:`${sp} RRSP`,   i:"lock",     lim:31560, o:"spouse" }] : []),
         { k:"inv_fhsa1",  n:`${A} FHSA`,            i:"key",      lim:8000,  o:"self"   },
+        ...(married ? [{ k:"inv_fhsa2", n:`${sp} FHSA`,   i:"key",      lim:8000,  o:"spouse" }] : []),
         { k:"inv_sav",    n:"Savings",              i:"coin",     lim:null,  o:null     },
       ],
     },
@@ -949,175 +951,109 @@ function LoginScreen({ onLogin, onGuestLogin }) {
 const COUNTRIES = ["Canada","India","USA","UK","Australia","Singapore","UAE","Other"];
 
 function OnboardingScreen({ user, onComplete, onSkip }) {
-  const [step,       setStep]       = useState(0);
   const [name,       setName]       = useState("");
   const [married,    setMarried]    = useState(false);
   const [spouseName, setSpouseName] = useState("");
   const [country,    setCountry]    = useState("Canada");
-  const [template,   setTemplate]   = useState(null);
-  const [selected,   setSelected]   = useState({});
 
-  function goToTemplate() {
-    const t = buildTemplate(name, married, spouseName, country);
-    setTemplate(t);
-    const sel = {};
-    ["earn","exp","inv"].forEach(sec => t[sec].forEach(c => { sel[c.k] = true; }));
-    setSelected(sel);
-    setStep(2);
-  }
-
-  function toggleItem(k) {
-    setSelected(s => ({ ...s, [k]: !s[k] }));
-  }
-
+  // Single-page setup: collect name / married / partner / country, then build the full template
+  // (all categories on — editable later in Settings) and finish.
   function handleStart() {
-    const filtered = {
-      earn: template.earn.filter(c => selected[c.k]),
-      exp:  template.exp.filter(c => selected[c.k]),
-      inv:  template.inv.filter(c => selected[c.k]),
-    };
-    onComplete(name, filtered, country, married ? spouseName.trim() : "");
+    const t = buildTemplate(name, married, spouseName, country);
+    onComplete(name, { earn: t.earn, exp: t.exp, inv: t.inv }, country, married ? spouseName.trim() : "");
   }
 
-  const iBtn = (active, onClick, label) => (
-    <button onClick={onClick} style={{
-      flex:1, padding:"12px 0", borderRadius:12, border:`2px solid ${active?"var(--aa-acc-earn)":"var(--aa-border)"}`,
-      background: active ? "rgba(0,200,120,.10)" : "var(--aa-card)",
-      color: active ? "var(--aa-acc-earn)" : "var(--aa-text2)",
-      fontSize:14, fontWeight:600, cursor:"pointer", fontFamily:"inherit", transition:"all .15s"
+  // Shared premium primitives — match the in-app hero language (accent gradients on dark).
+  const BRAND = "linear-gradient(135deg, var(--acc-overview), var(--acc-budget))"; // purple→teal
+  const primaryBtn = {
+    flex: 2, padding: "15px 0", borderRadius: 16, border: "none", cursor: "pointer",
+    fontSize: 15, fontWeight: 800, color: "#fff", fontFamily: "inherit", background: BRAND,
+    boxShadow: "0 10px 26px color-mix(in srgb, var(--acc-overview) 42%, transparent)",
+  };
+  const ghostBtn = {
+    flex: 1, padding: "15px 0", borderRadius: 16, border: "1px solid var(--bg-3)",
+    background: "var(--bg-2)", color: "var(--tx-mut)", fontSize: 14, fontWeight: 700, cursor: "pointer", fontFamily: "inherit",
+  };
+  const slateInput = {
+    width: "100%", padding: "15px 16px", borderRadius: 14, border: "1px solid var(--bg-3)",
+    background: "var(--bg-2)", color: "var(--tx)", fontSize: 15, fontFamily: "inherit", outline: "none", boxSizing: "border-box",
+  };
+  const fieldLabel = { fontSize: 12, fontWeight: 700, letterSpacing: ".4px", color: "var(--tx-mut)", textTransform: "uppercase", marginBottom: 8 };
+
+  // Pill selector (Single / Married, country) — accent-filled when active.
+  const pill = (active, onClick, label, accent = "var(--acc-overview)") => (
+    <button key={label} onClick={onClick} style={{
+      flex: 1, padding: "13px 0", borderRadius: 14, cursor: "pointer", fontFamily: "inherit",
+      fontSize: 14, fontWeight: active ? 800 : 600,
+      border: active ? "none" : "1px solid var(--bg-3)",
+      background: active ? `linear-gradient(135deg, ${accent}, color-mix(in srgb, ${accent} 55%, var(--bg)))` : "var(--bg-2)",
+      color: active ? "#fff" : "var(--tx-mut)",
+      boxShadow: active ? `0 8px 20px color-mix(in srgb, ${accent} 36%, transparent)` : "none",
+      transition: "all .15s",
     }}>{label}</button>
   );
 
+  // Coloured gradient header band per step (the hero look). The top is a DEEP shade of the
+  // accent (mixed heavily into near-black) rather than the raw bright accent — light accents
+  // like purple washed out white text. With the deepened band, white stays crisp and legible.
+  const Header = ({ accent, emoji, title, sub }) => (
+    <div style={{
+      background: `linear-gradient(180deg, color-mix(in srgb, ${accent} 68%, #07080f) 0%, color-mix(in srgb, ${accent} 38%, var(--bg)) 58%, var(--bg) 100%)`,
+      padding: "26px 28px 22px", textAlign: "center",
+    }}>
+      <div style={{ fontSize: 44, marginBottom: 10, filter: "drop-shadow(0 4px 10px rgba(0,0,0,.45))" }}>{emoji}</div>
+      {/* Title: white with a dark-grey shadow. Subtitle: purple (the overview/Pulse accent). */}
+      <div style={{ fontSize: 25, fontWeight: 900, letterSpacing: "-.5px", color: "#ffffff", lineHeight: 1.2, textShadow: "0 2px 4px rgba(40,40,46,.85)" }}>{title}</div>
+      {sub && <div style={{ fontSize: 13.5, fontWeight: 700, color: "var(--acc-overview)", marginTop: 8, lineHeight: 1.55, maxWidth: 320, marginLeft: "auto", marginRight: "auto" }}>{sub}</div>}
+    </div>
+  );
+
   return (
-    <div style={{ display:"flex", flexDirection:"column", height:"100vh", background:"var(--aa-bg)", paddingTop:"env(safe-area-inset-top)", paddingBottom:"env(safe-area-inset-bottom)", overflow:"hidden" }}>
-      {/* progress dots */}
-      <div style={{ display:"flex", justifyContent:"center", gap:6, padding:"20px 0 4px" }}>
-        {[0,1,2].map(i => (
-          <div key={i} style={{ width: i===step?20:6, height:6, borderRadius:3, background: i<=step?"var(--aa-acc-earn)":"var(--aa-border)", transition:"all .3s" }} />
-        ))}
-      </div>
+    <div style={{ display:"flex", flexDirection:"column", height:"100vh", background:"var(--bg)", paddingTop:"env(safe-area-inset-top)", paddingBottom:"env(safe-area-inset-bottom)", overflow:"hidden" }}>
+      {/* Single-page setup — name, married/partner, country (privacy now lives in the carousel). */}
+      <div style={{ flex:1, display:"flex", flexDirection:"column", overflowY:"auto" }}>
+        <Header accent="var(--acc-overview)" emoji="👋" title="Welcome! Let's set up"
+          sub="A couple of details so we can pre-fill the right categories for you." />
+        <div style={{ padding:"24px 28px 0", display:"flex", flexDirection:"column", flex:1 }}>
 
-      {/* ── STEP 0: Privacy + Name ── */}
-      {step === 0 && (
-        <div style={{ flex:1, display:"flex", flexDirection:"column", padding:"24px 28px", overflowY:"auto" }}>
-          <div style={{ fontSize:32, marginBottom:10 }}>🔒</div>
-          <div style={{ fontSize:22, fontWeight:800, color:"var(--aa-text)", marginBottom:8 }}>Your data, your device</div>
-          <div style={{ fontSize:14, color:"var(--aa-text2)", lineHeight:1.65, marginBottom:20 }}>
-            ZyncFin stores everything locally on your phone. Your financial data is <strong style={{color:"var(--aa-text)"}}>never sent to any server</strong> and is not shared with anyone — not even us.
-          </div>
-          <div style={{ background:"var(--aa-card)", borderRadius:14, padding:"14px 16px", marginBottom:24, border:"1px solid var(--aa-border)" }}>
-            {[["📱","Stored on your device only"],["🚫","No cloud sync — 100% local"],["👤","No account registration"],["🔐","Locked by your device PIN / Face ID"]].map(([ico,txt]) => (
-              <div key={txt} style={{ display:"flex", alignItems:"center", gap:10, marginBottom:10, lastChild:{marginBottom:0} }}>
-                <span style={{ fontSize:16 }}>{ico}</span>
-                <span style={{ fontSize:13, color:"var(--aa-text2)" }}>{txt}</span>
-              </div>
-            ))}
-          </div>
-          <div style={{ fontSize:13, color:"var(--aa-text3)", marginBottom:6 }}>What should we call you?</div>
-          <input
-            type="text"
-            placeholder="Your first name"
-            value={name}
-            onChange={e => setName(e.target.value)}
-            autoComplete="given-name"
-            style={{ width:"100%", padding:"14px 16px", borderRadius:14, border:"1px solid var(--aa-border2)", background:"var(--aa-input)", color:"var(--aa-text)", fontSize:15, fontFamily:"inherit", outline:"none", marginBottom:8, boxSizing:"border-box" }}
-          />
-          <div style={{ marginTop:"auto", display:"flex", gap:10, paddingTop:20 }}>
-            <button onClick={onSkip} style={{ flex:1, padding:"13px 0", borderRadius:14, border:"1px solid var(--aa-border)", background:"transparent", color:"var(--aa-text3)", fontSize:14, cursor:"pointer", fontFamily:"inherit" }}>Skip setup</button>
-            <button onClick={() => setStep(1)} style={{ flex:2, padding:"13px 0", borderRadius:14, border:"none", background:"var(--aa-acc-earn)", color:"#000", fontSize:14, fontWeight:700, cursor:"pointer", fontFamily:"inherit" }}>
-              Continue →
-            </button>
-          </div>
-        </div>
-      )}
+          <div style={fieldLabel}>What should we call you?</div>
+          <input type="text" placeholder="Your first name" value={name} onChange={e => setName(e.target.value)} autoComplete="given-name" style={{ ...slateInput, marginBottom:22 }} />
 
-      {/* ── STEP 1: Profile ── */}
-      {step === 1 && (
-        <div style={{ flex:1, display:"flex", flexDirection:"column", padding:"24px 28px", overflowY:"auto" }}>
-          <div style={{ fontSize:22, fontWeight:800, color:"var(--aa-text)", marginBottom:6 }}>
-            {name ? `Hi ${name}! Tell us a bit more` : "Tell us a bit more"}
-          </div>
-          <div style={{ fontSize:13, color:"var(--aa-text2)", marginBottom:24 }}>We'll pre-fill relevant categories for you.</div>
-
-          <div style={{ fontSize:13, color:"var(--aa-text3)", marginBottom:8 }}>Are you married / in a partnership?</div>
-          <div style={{ display:"flex", gap:10, marginBottom:18 }}>
-            {iBtn(!married, () => setMarried(false), "Single")}
-            {iBtn(married,  () => setMarried(true),  "Married / Partner")}
+          <div style={fieldLabel}>Are you married / partnered?</div>
+          <div style={{ display:"flex", gap:10, marginBottom: married ? 16 : 22 }}>
+            {pill(!married, () => setMarried(false), "Single", "var(--acc-budget)")}
+            {pill(married,  () => setMarried(true),  "Married / Partner", "var(--acc-budget)")}
           </div>
 
           {married && (
-            <>
-              <div style={{ fontSize:13, color:"var(--aa-text3)", marginBottom:6 }}>Partner's first name</div>
-              <input
-                type="text"
-                placeholder="Partner's name"
-                value={spouseName}
-                onChange={e => setSpouseName(e.target.value)}
-                style={{ width:"100%", padding:"13px 16px", borderRadius:14, border:"1px solid var(--aa-border2)", background:"var(--aa-input)", color:"var(--aa-text)", fontSize:15, fontFamily:"inherit", outline:"none", marginBottom:18, boxSizing:"border-box" }}
-              />
-            </>
+            <input type="text" placeholder="Partner's first name" value={spouseName} onChange={e => setSpouseName(e.target.value)} style={{ ...slateInput, marginBottom:22 }} />
           )}
 
-          <div style={{ fontSize:13, color:"var(--aa-text3)", marginBottom:8 }}>Country you're living in</div>
+          <div style={fieldLabel}>Country you're living in</div>
           <div style={{ display:"flex", flexWrap:"wrap", gap:8, marginBottom:24 }}>
-            {COUNTRIES.map(c => (
-              <button key={c} onClick={() => setCountry(c)} style={{
-                padding:"8px 16px", borderRadius:10, border:`1.5px solid ${country===c?"var(--aa-acc-inv)":"var(--aa-border)"}`,
-                background: country===c ? "rgba(59,139,240,.10)" : "var(--aa-card)",
-                color: country===c ? "var(--aa-acc-inv)" : "var(--aa-text2)",
-                fontSize:13, fontWeight: country===c ? 700 : 400, cursor:"pointer", fontFamily:"inherit"
-              }}>{c}</button>
-            ))}
+            {COUNTRIES.map(c => {
+              const on = country === c;
+              return (
+                <button key={c} onClick={() => setCountry(c)} style={{
+                  padding:"10px 16px", borderRadius:12, cursor:"pointer", fontFamily:"inherit", fontSize:13, fontWeight: on?800:500,
+                  border: on ? "none" : "1px solid var(--bg-3)",
+                  background: on ? "linear-gradient(135deg, var(--acc-save), color-mix(in srgb, var(--acc-save) 55%, var(--bg)))" : "var(--bg-2)",
+                  color: on ? "#241404" : "var(--tx-mut)",
+                  boxShadow: on ? "0 6px 16px color-mix(in srgb, var(--acc-save) 38%, transparent)" : "none",
+                }}>{c}</button>
+              );
+            })}
           </div>
 
-          <div style={{ marginTop:"auto", display:"flex", gap:10, paddingTop:20 }}>
-            <button onClick={() => setStep(0)} style={{ flex:1, padding:"13px 0", borderRadius:14, border:"1px solid var(--aa-border)", background:"transparent", color:"var(--aa-text3)", fontSize:14, cursor:"pointer", fontFamily:"inherit" }}>← Back</button>
-            <button onClick={goToTemplate} style={{ flex:2, padding:"13px 0", borderRadius:14, border:"none", background:"var(--aa-acc-earn)", color:"#000", fontSize:14, fontWeight:700, cursor:"pointer", fontFamily:"inherit" }}>
-              See my template →
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ── STEP 2: Template Preview (selectable) ── */}
-      {step === 2 && template && (
-        <div style={{ flex:1, display:"flex", flexDirection:"column", padding:"24px 28px", overflowY:"auto" }}>
-          <div style={{ fontSize:22, fontWeight:800, color:"var(--aa-text)", marginBottom:4 }}>Pick your categories</div>
-          <div style={{ fontSize:13, color:"var(--aa-text2)", marginBottom:20 }}>Based on {country} · {married?"Married":"Single"}. Tap to deselect what you don't need.</div>
-
-          {[["💰 Earn", template.earn, "var(--aa-acc-earn)"], ["🛒 Spend", template.exp, "var(--aa-acc-exp)"], ["📈 Invest", template.inv, "var(--aa-acc-inv)"]].map(([label, items, color]) => (
-            <div key={label} style={{ marginBottom:16 }}>
-              <div style={{ fontSize:12, fontWeight:700, color, marginBottom:6, textTransform:"uppercase", letterSpacing:.5 }}>{label}</div>
-              <div style={{ background:"var(--aa-card)", borderRadius:12, padding:"6px 0", border:"1px solid var(--aa-border)" }}>
-                {items.map((c, i) => {
-                  const on = !!selected[c.k];
-                  return (
-                    <div key={c.k} onClick={() => toggleItem(c.k)} style={{ display:"flex", alignItems:"center", gap:10, padding:"9px 14px", borderBottom: i < items.length-1 ? "1px solid var(--aa-line)" : "none", cursor:"pointer", opacity: on ? 1 : 0.38, transition:"opacity .15s" }}>
-                      <div style={{ width:18, height:18, borderRadius:5, border:`2px solid ${on ? color : "var(--aa-border2)"}`, background: on ? color : "transparent", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, transition:"all .15s" }}>
-                        {on && <span style={{ fontSize:10, color:"#000", fontWeight:900 }}>✓</span>}
-                      </div>
-                      <span style={{ display:"inline-flex", alignItems:"center", color:"var(--aa-text3)" }}><CatIcon k={c.k} i={c.i} size={15} /></span>
-                      <span style={{ fontSize:13, color:"var(--aa-text)", fontWeight: on?600:400 }}>{c.n}</span>
-                      {c.lim && <span style={{ marginLeft:"auto", fontSize:11, color:"var(--aa-text3)" }}>{fS(c.lim)} limit</span>}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-
-          <div style={{ display:"flex", gap:10, paddingTop:8, paddingBottom:8 }}>
-            <button onClick={() => setStep(1)} style={{ flex:1, padding:"13px 0", borderRadius:14, border:"1px solid var(--aa-border)", background:"transparent", color:"var(--aa-text3)", fontSize:14, cursor:"pointer", fontFamily:"inherit" }}>← Back</button>
-            <button onClick={handleStart} style={{ flex:2, padding:"13px 0", borderRadius:14, border:"none", background:"var(--aa-acc-earn)", color:"#000", fontSize:14, fontWeight:700, cursor:"pointer", fontFamily:"inherit" }}>
-              Start tracking 🚀
-            </button>
+          <div style={{ marginTop:"auto", display:"flex", gap:10, padding:"4px 0 24px" }}>
+            <button onClick={onSkip} style={ghostBtn}>Skip</button>
+            <button onClick={handleStart} style={primaryBtn}>Start tracking 🚀</button>
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }
-
 
 // ─── Memoized tab wrappers ────────────────────────────────────────────────────
 // Custom comparators ignore callback identity — App's handler functions get a new
@@ -1729,15 +1665,20 @@ async function fetchYahooPrice(symbol) {
 }
 
 // ─── PORTFOLIO TAB ───────────────────────────────────────────────────────────
-function _PortfolioTabImpl({ port, portSum, cadInr, showInr, onSetPort, livePrices, onFetchLive, liveLoading, liveFetchTs, cfg, onAddInvestmentContribution }) {
+function _PortfolioTabImpl({ port, portSum, cadInr, showInr, onSetPort, livePrices, onFetchLive, liveLoading, liveFetchTs, cfg, onAddInvestmentContribution, registeredAccounts = [] }) {
   const baseCur = (cfg?.baseCur || "CAD").toUpperCase();
   const defMkt = CURRENCY_MARKET_DEFAULTS[baseCur]?.market || "TSE";
   const defEx  = CURRENCY_MARKET_DEFAULTS[baseCur]?.tickerEx || "SHOP";
   const defName= CURRENCY_MARKET_DEFAULTS[baseCur]?.nameEx || "Company Name";
   const [showAdd, setShowAdd] = useState(false);
+  // form.acct now holds the exact investment-category KEY (e.g. "inv_tfsa1") or "" for none.
   const [form, setForm] = useState({ name:"", cur:baseCur, market:defMkt, ticker:"", pos:"", avg:"", price:"", acct:"" });
+  const [acctMenuOpen, setAcctMenuOpen] = useState(false); // custom registered-account dropdown
+  const [pressBtn, setPressBtn] = useState(null);          // active-press scale feedback ("add"|"cancel")
   const [detail, setDetail] = useState(null);
   const [editForm, setEditForm] = useState(null);
+  // Label for the currently-selected registered account (or the placeholder).
+  const acctLabel = registeredAccounts.find(a => a.key === form.acct)?.name || "None — taxable / non-registered";
 
   function closeDetail() { setDetail(null); setEditForm(null); }
   function startEdit(p) { setEditForm({ name:p.name, cur:p.cur, market:p.market||'', ticker:p.ticker||'', pos:String(p.pos), avg:String(p.avg), price:String(p.price) }); }
@@ -1767,15 +1708,17 @@ function _PortfolioTabImpl({ port, portSum, cadInr, showInr, onSetPort, livePric
     const market = (form.market||"").toUpperCase().trim();
     const mv2 = pos*price, buy = pos*avg, pl = mv2-buy;
     const rate = cur==="INR"?(cadInr?1/cadInr:0.016):cur==="USD"?1.36:1;
-    const acct = form.acct || ""; // "", "rrsp", "tfsa", or "fhsa"
+    const acct = form.acct || ""; // exact investment-category key (e.g. "inv_tfsa1") or ""
     const newPort = [...port, { name:form.name, cur, ticker, market, pos, avg, price, acct, mvCAD:mv2*rate, buyCAD:buy*rate, profit:pl*rate, pct:buy>0?(pl/buy)*100:0 }];
     onSetPort(newPort);
     // Registered-account buy → fold the cost basis (buy value in base currency) into this
-    // month's matching RRSP/TFSA/FHSA contribution. Only the BUY value is added.
+    // month's matching contribution category (the exact owner-attributed track the user picked).
+    // Only the BUY value is added; selling/removing the holding never reduces it.
     if (acct && buy > 0 && onAddInvestmentContribution) {
       onAddInvestmentContribution(acct, buy * rate);
     }
     setForm({ name:"", cur:baseCur, market:defMkt, ticker:"", pos:"", avg:"", price:"", acct:"" });
+    setAcctMenuOpen(false);
     setShowAdd(false);
     // Pass the fresh port directly — React's state may not have flushed by the time the timer fires.
     if (ticker) setTimeout(() => onFetchLive && onFetchLive(newPort), 300);
@@ -1876,40 +1819,109 @@ function _PortfolioTabImpl({ port, portSum, cadInr, showInr, onSetPort, livePric
         ＋ Add holding manually
       </button>
 
-      {/* Add form */}
-      {showAdd && (
-        <Card style={{ border:"1px solid var(--aa-border2)" }}>
-          <div style={{ fontSize:13, fontWeight:700, marginBottom:12, color:"var(--aa-text)" }}>Add Holding</div>
-          {[["name",`Name (e.g. ${defName})`,"text"],["cur",`Currency (${baseCur})`,"text"],["market",`Exchange (e.g. ${defMkt}) — optional`,"text"],["ticker",`Ticker (e.g. ${defEx}) — for live price`,"text"],["pos","Units / Shares","number"],["avg","Avg buy price","number"],["price","Current / buy price (required if no ticker)","number"]].map(([k,ph,type]) => (
-            <input key={k} type={type} placeholder={ph} value={form[k]} onChange={e=>setForm(f=>({...f,[k]:e.target.value}))}
-              style={{ width:"100%", padding:"9px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:9, color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none", marginBottom:8 }}
-            />
-          ))}
+      {/* Add form — liquid-glass slide-up sheet (Task 2). Slate fields, custom registered-account
+          dropdown driven by the live investment categories, CalcInput numeric entry, gradient CTA. */}
+      {showAdd && (() => {
+        const slateField = { width:"100%", padding:"14px 16px", background:"#1E293B", border:"1px solid rgba(255,255,255,0.08)", borderRadius:12, color:"#F1F5F9", fontFamily:"inherit", fontSize:14, outline:"none", boxSizing:"border-box" };
+        const slateLabel = { display:"block", fontSize:11, fontWeight:700, letterSpacing:".5px", color:"#94A3B8", textTransform:"uppercase", margin:"0 0 6px 2px" };
+        const textFields = [
+          ["name", "Name", `e.g. ${defName}`],
+          ["cur", "Currency", baseCur],
+          ["market", "Exchange (optional)", `e.g. ${defMkt}`],
+          ["ticker", "Ticker (for live price)", `e.g. ${defEx}`],
+        ];
+        const numFields = [
+          ["pos", "Units / Shares"],
+          ["avg", "Avg cost / share"],
+          ["price", "Current price (req. if no ticker)"],
+        ];
+        return (
+          <div onClick={() => { setAcctMenuOpen(false); setShowAdd(false); }}
+            style={{ position:"fixed", inset:0, zIndex:60, background:"rgba(0,0,0,.6)", display:"flex", alignItems:"flex-end", justifyContent:"center" }}>
+            <div onClick={e => e.stopPropagation()} style={{
+              width:"100%", maxWidth:560,
+              background:"var(--bg, #0B0E14)",
+              backdropFilter:"blur(24px)", WebkitBackdropFilter:"blur(24px)",
+              borderRadius:"22px 22px 0 0",
+              border:"1px solid rgba(255,255,255,0.08)", borderBottom:"none",
+              boxShadow:"0 -8px 40px rgba(0,0,0,.55)",
+              padding:"18px 18px calc(24px + env(safe-area-inset-bottom,0px))",
+              maxHeight:"92vh", overflowY:"auto",
+            }}>
+              <div style={{ width:36, height:4, borderRadius:2, background:"rgba(255,255,255,.2)", margin:"0 auto 16px" }} />
+              <div style={{ fontSize:18, fontWeight:800, color:"#F1F5F9", marginBottom:18 }}>Add Holding</div>
 
-          {/* Optional registered-account tag. When set, the holding's BUY value is added to
-              this month's matching RRSP/TFSA/FHSA contribution. Selling won't remove it. */}
-          <div style={{ fontSize:11, fontWeight:600, color:"var(--aa-text2)", margin:"2px 0 6px" }}>Registered account (optional)</div>
-          <div style={{ display:"flex", gap:6, marginBottom:10, flexWrap:"wrap" }}>
-            {[["","None"],["rrsp","RRSP"],["tfsa","TFSA"],["fhsa","FHSA"]].map(([val,lbl]) => (
-              <button key={val||"none"} onClick={() => setForm(f=>({...f, acct: val}))}
-                style={{ flex:"1 1 22%", padding:"8px 0", borderRadius:9, cursor:"pointer", fontSize:12, fontWeight:700, fontFamily:"inherit",
-                  border:`1px solid ${form.acct===val ? "var(--aa-acc-earn)" : "var(--aa-border2)"}`,
-                  background: form.acct===val ? "var(--aa-acc-earn)" : "var(--aa-card2)",
-                  color: form.acct===val ? "#000" : "var(--aa-text2)" }}>{lbl}</button>
-            ))}
-          </div>
-          {form.acct && (
-            <div style={{ fontSize:10.5, color:"var(--aa-text3)", marginBottom:10, lineHeight:1.5 }}>
-              ℹ️ The buy value will be added to your {form.acct.toUpperCase()} contribution for this month.
+              {textFields.map(([k, label, ph]) => (
+                <div key={k} style={{ marginBottom:14 }}>
+                  <label style={slateLabel}>{label}</label>
+                  <input value={form[k]} placeholder={ph} autoCapitalize={k==="ticker"||k==="cur"||k==="market" ? "characters" : "words"} autoCorrect="off"
+                    onChange={e => setForm(f => ({ ...f, [k]: e.target.value }))} style={slateField} />
+                </div>
+              ))}
+
+              {numFields.map(([k, label]) => (
+                <div key={k} style={{ marginBottom:14 }}>
+                  <label style={slateLabel}>{label}</label>
+                  <CalcInput value={form[k]} accent="var(--aa-acc-earn)" onChange={v => setForm(f => ({ ...f, [k]: v }))} />
+                </div>
+              ))}
+
+              {/* Registered-account custom dropdown — options mirror the live owner-attributed
+                  contribution categories (e.g. "Sri TFSA", "Saru RRSP"). Picking one folds this
+                  holding's buy value into that exact category for the current month. */}
+              {registeredAccounts.length > 0 && (
+                <div style={{ marginBottom:16, position:"relative" }}>
+                  <label style={slateLabel}>Registered account (optional)</label>
+                  <div onClick={() => setAcctMenuOpen(o => !o)}
+                    style={{ ...slateField, display:"flex", alignItems:"center", justifyContent:"space-between", cursor:"pointer" }}>
+                    <span style={{ color: form.acct ? "#F1F5F9" : "#64748B" }}>{acctLabel}</span>
+                    <span style={{ color:"#94A3B8", fontSize:12, transform: acctMenuOpen ? "rotate(180deg)" : "none", transition:"transform .18s" }}>▾</span>
+                  </div>
+                  {acctMenuOpen && (
+                    <div style={{ position:"absolute", left:0, right:0, top:"100%", marginTop:6, zIndex:5,
+                      background:"#0F172A", border:"1px solid rgba(255,255,255,0.1)", borderRadius:12,
+                      boxShadow:"0 12px 32px rgba(0,0,0,.5)", overflow:"hidden" }}>
+                      {[{ key:"", name:"None — taxable / non-registered" }, ...registeredAccounts].map(opt => (
+                        <div key={opt.key || "none"} onClick={() => { setForm(f => ({ ...f, acct: opt.key })); setAcctMenuOpen(false); }}
+                          style={{ padding:"13px 16px", fontSize:14, fontWeight: form.acct === opt.key ? 700 : 500,
+                            color: form.acct === opt.key ? "var(--aa-acc-earn)" : "#E2E8F0",
+                            background: form.acct === opt.key ? "rgba(0,200,120,.08)" : "transparent",
+                            borderBottom:"1px solid rgba(255,255,255,.05)", cursor:"pointer" }}>
+                          {opt.name}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {form.acct && (
+                    <div style={{ fontSize:11, color:"#64748B", marginTop:8, lineHeight:1.5 }}>
+                      ℹ️ The buy value is added to <b style={{ color:"#94A3B8" }}>{acctLabel}</b> for this month. Selling won't reduce it.
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div style={{ display:"flex", gap:10, marginTop:6 }}>
+                <button
+                  onClick={() => { setAcctMenuOpen(false); setShowAdd(false); }}
+                  onPointerDown={() => setPressBtn("cancel")} onPointerUp={() => setPressBtn(null)} onPointerLeave={() => setPressBtn(null)}
+                  style={{ flex:"0 0 38%", padding:"14px 0", borderRadius:12, cursor:"pointer", fontSize:14, fontWeight:700, fontFamily:"inherit",
+                    color:"#CBD5E1", background:"rgba(255,255,255,0.04)", border:"1px solid rgba(255,255,255,0.1)",
+                    transform: pressBtn==="cancel" ? "scale(0.98)" : "none", transition:"transform .1s" }}>
+                  Cancel
+                </button>
+                <button
+                  onClick={addHolding}
+                  onPointerDown={() => setPressBtn("add")} onPointerUp={() => setPressBtn(null)} onPointerLeave={() => setPressBtn(null)}
+                  style={{ flex:1, padding:"14px 0", borderRadius:12, border:"none", cursor:"pointer", fontSize:14, fontWeight:800, fontFamily:"inherit",
+                    color:"#fff", background:"linear-gradient(135deg, #10B981, #059669)", boxShadow:"0 6px 18px rgba(16,185,129,.3)",
+                    transform: pressBtn==="add" ? "scale(0.98)" : "none", transition:"transform .1s" }}>
+                  Add Holding
+                </button>
+              </div>
             </div>
-          )}
-
-          <div style={{ display:"flex", gap:8 }}>
-            <button onClick={addHolding} style={{ flex:1, padding:11, borderRadius:10, border:"none", cursor:"pointer", fontSize:13, fontWeight:700, color:"#000", background:"var(--aa-acc-earn)", fontFamily:"inherit" }}>Add</button>
-            <button onClick={() => setShowAdd(false)} style={{ flex:1, padding:11, borderRadius:10, border:"1px solid var(--aa-border2)", cursor:"pointer", fontSize:13, fontWeight:700, color:"var(--aa-text2)", background:"var(--aa-card2)", fontFamily:"inherit" }}>Cancel</button>
           </div>
-        </Card>
-      )}
+        );
+      })()}
 
       {/* Detail modal */}
       {detail !== null && port[detail] && (() => {
@@ -2221,6 +2233,8 @@ function SettingsTab({ focus, cats, onAddCat, onRenameCat, onDeleteCat, cfg, cad
   const [pDob,           setPDob]           = useState(cfg?.dob || "");
   const [pSpouse,        setPSpouse]        = useState(cfg?.spouseName || "");
   const [pMarried,       setPMarried]       = useState(!!(cfg?.spouseName));
+  const [countryMenuOpen, setCountryMenuOpen] = useState(false); // custom country dropdown (Task 4)
+  const [pressKey,        setPressKey]        = useState(null);   // active-press scale feedback
   const [familyEdit, setFamilyEdit] = useState(false);
   const [familyName, setFamilyName] = useState(cfg?.familyName || "");
   const [nameEdit, setNameEdit] = useState(false);
@@ -2356,26 +2370,34 @@ function SettingsTab({ focus, cats, onAddCat, onRenameCat, onDeleteCat, cfg, cad
           </div>
         ) : (
           <div>
-            <div style={{ fontSize:11, fontWeight:700, color:"var(--aa-text3)", marginBottom:10 }}>EDIT PERSONAL INFO</div>
-            <div style={{ fontSize:11, color:"var(--aa-text4)", marginBottom:4 }}>DATE OF BIRTH</div>
+            <div style={{ fontSize:13, fontWeight:800, color:"#F1F5F9", marginBottom:16 }}>Edit personal info</div>
+
+            <label style={{ display:"block", fontSize:11, fontWeight:700, letterSpacing:".5px", color:"#94A3B8", textTransform:"uppercase", margin:"0 0 6px 2px" }}>Date of birth</label>
             <input type="date" value={pDob} onChange={e => setPDob(e.target.value)}
-              style={{ width:"100%", minWidth:0, maxWidth:"100%", padding:"9px 12px", borderRadius:9, border:"1px solid var(--aa-border2)", background:"var(--aa-input)", color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none", marginBottom:10, boxSizing:"border-box", appearance:"none", WebkitAppearance:"none", display:"block" }} />
-            <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:10 }}>
-              <div style={{ fontSize:12, color:"var(--aa-text2)", fontWeight:500 }}>Married</div>
+              style={{ width:"100%", minWidth:0, maxWidth:"100%", padding:"14px 16px", borderRadius:12, border:"1px solid rgba(255,255,255,0.08)", background:"#1E293B", color:"#F1F5F9", fontFamily:"inherit", fontSize:14, outline:"none", marginBottom:16, boxSizing:"border-box", appearance:"none", WebkitAppearance:"none", display:"block" }} />
+
+            <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:10, padding:"14px 16px", marginBottom:16, borderRadius:12, border:"1px solid rgba(255,255,255,0.08)", background:"#1E293B" }}>
+              <div style={{ fontSize:14, fontWeight:600, color:"#F1F5F9" }}>Married / partnered</div>
               <Toggle on={pMarried} onClick={() => { setPMarried(m => !m); if(pMarried) setPSpouse(""); }} />
             </div>
+
             {pMarried && (
               <>
-                <div style={{ fontSize:11, color:"var(--aa-text4)", marginBottom:4 }}>SPOUSE NAME</div>
+                <label style={{ display:"block", fontSize:11, fontWeight:700, letterSpacing:".5px", color:"#94A3B8", textTransform:"uppercase", margin:"0 0 6px 2px" }}>Spouse name</label>
                 <input value={pSpouse} onChange={e => setPSpouse(e.target.value)} placeholder="Spouse name"
-                  style={{ width:"100%", padding:"9px 12px", borderRadius:9, border:"1px solid var(--aa-border2)", background:"var(--aa-input)", color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, outline:"none", marginBottom:10, boxSizing:"border-box" }} />
+                  style={{ width:"100%", padding:"14px 16px", borderRadius:12, border:"1px solid rgba(255,255,255,0.08)", background:"#1E293B", color:"#F1F5F9", fontFamily:"inherit", fontSize:14, outline:"none", marginBottom:16, boxSizing:"border-box" }} />
               </>
             )}
-            <div style={{ display:"flex", gap:8 }}>
-              <button onClick={() => { onSaveCfg({ ...cfg, dob: pDob, spouseName: pMarried ? pSpouse.trim() : "" }); setEditPersonal(false); showToast("Saved ✓"); }}
-                style={{ flex:1, padding:"9px 0", borderRadius:10, border:"none", background:"var(--aa-acc-earn)", color:"#000", fontSize:13, fontWeight:700, cursor:"pointer", fontFamily:"inherit" }}>Save</button>
-              <button onClick={() => setEditPersonal(false)}
-                style={{ padding:"9px 14px", borderRadius:10, border:"1px solid var(--aa-border2)", background:"transparent", color:"var(--aa-text3)", fontSize:13, cursor:"pointer", fontFamily:"inherit" }}>Cancel</button>
+
+            <div style={{ display:"flex", gap:10 }}>
+              <button
+                onClick={() => setEditPersonal(false)}
+                onPointerDown={() => setPressKey("pcancel")} onPointerUp={() => setPressKey(null)} onPointerLeave={() => setPressKey(null)}
+                style={{ flex:"0 0 38%", padding:"14px 0", borderRadius:12, border:"1px solid rgba(255,255,255,0.1)", background:"rgba(255,255,255,0.04)", color:"#CBD5E1", fontSize:14, fontWeight:700, cursor:"pointer", fontFamily:"inherit", transform: pressKey==="pcancel" ? "scale(0.98)" : "none", transition:"transform .1s" }}>Cancel</button>
+              <button
+                onClick={() => { onSaveCfg({ ...cfg, dob: pDob, spouseName: pMarried ? pSpouse.trim() : "" }); setEditPersonal(false); showToast("Saved ✓"); }}
+                onPointerDown={() => setPressKey("psave")} onPointerUp={() => setPressKey(null)} onPointerLeave={() => setPressKey(null)}
+                style={{ flex:1, padding:"14px 0", borderRadius:12, border:"none", background:"linear-gradient(135deg, #10B981, #059669)", boxShadow:"0 6px 18px rgba(16,185,129,.3)", color:"#fff", fontSize:14, fontWeight:800, cursor:"pointer", fontFamily:"inherit", transform: pressKey==="psave" ? "scale(0.98)" : "none", transition:"transform .1s" }}>Save</button>
             </div>
           </div>
         )}
@@ -2386,15 +2408,29 @@ function SettingsTab({ focus, cats, onAddCat, onRenameCat, onDeleteCat, cfg, cad
       <SLabel>Currency</SLabel>
       {/* Base currency — country selector */}
       <Card style={{ marginBottom:8 }}>
-        <div style={{ fontSize:11, fontWeight:700, color:"var(--aa-text3)", letterSpacing:.5, marginBottom:8 }}>YOUR COUNTRY</div>
-        <select value={selectedCountry} onChange={e => applyCountry(e.target.value)}
-          style={{ width:"100%", padding:"10px 12px", background:"var(--aa-input)", border:"1px solid var(--aa-border2)", borderRadius:10, color:"var(--aa-text)", fontFamily:"inherit", fontSize:13, fontWeight:600, outline:"none", marginBottom:12, appearance:"none", WebkitAppearance:"none", cursor:"pointer" }}>
-          {Object.keys(COUNTRY_CURRENCIES).map(c => (
-            <option key={c} value={c} style={{ background:"var(--aa-bg2)" }}>
-              {c}{COUNTRY_CURRENCIES[c] ? ` — ${COUNTRY_CURRENCIES[c]}` : ""}
-            </option>
-          ))}
-        </select>
+        <label style={{ display:"block", fontSize:11, fontWeight:700, letterSpacing:".5px", color:"#94A3B8", textTransform:"uppercase", margin:"0 0 6px 2px" }}>Your country</label>
+        {/* Custom slide-open select (Task 4) — replaces the native system picker. */}
+        <div style={{ position:"relative", marginBottom:12 }}>
+          <div onClick={() => setCountryMenuOpen(o => !o)}
+            style={{ width:"100%", padding:"14px 16px", background:"#1E293B", border:"1px solid rgba(255,255,255,0.08)", borderRadius:12, color:"#F1F5F9", fontFamily:"inherit", fontSize:14, fontWeight:600, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"space-between", boxSizing:"border-box" }}>
+            <span>{selectedCountry}{COUNTRY_CURRENCIES[selectedCountry] ? ` — ${COUNTRY_CURRENCIES[selectedCountry]}` : ""}</span>
+            <span style={{ color:"#94A3B8", fontSize:12, transform: countryMenuOpen ? "rotate(180deg)" : "none", transition:"transform .18s" }}>▾</span>
+          </div>
+          {countryMenuOpen && (
+            <div style={{ position:"absolute", left:0, right:0, top:"100%", marginTop:6, zIndex:6, maxHeight:280, overflowY:"auto",
+              background:"#0F172A", border:"1px solid rgba(255,255,255,0.1)", borderRadius:12, boxShadow:"0 12px 32px rgba(0,0,0,.5)" }}>
+              {Object.keys(COUNTRY_CURRENCIES).map(c => (
+                <div key={c} onClick={() => { applyCountry(c); setCountryMenuOpen(false); }}
+                  style={{ padding:"13px 16px", fontSize:14, fontWeight: c === selectedCountry ? 700 : 500,
+                    color: c === selectedCountry ? "var(--aa-acc-earn)" : "#E2E8F0",
+                    background: c === selectedCountry ? "rgba(0,200,120,.08)" : "transparent",
+                    borderBottom:"1px solid rgba(255,255,255,.05)", cursor:"pointer" }}>
+                  {c}{COUNTRY_CURRENCIES[c] ? ` — ${COUNTRY_CURRENCIES[c]}` : ""}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
         {selectedCountry === "Other" && (
           <div style={{ display:"flex", gap:8, alignItems:"center", marginTop:4 }}>
             <input value={otherCur} onChange={e => setOtherCur(e.target.value.toUpperCase())} maxLength={4} placeholder="USD"
@@ -3335,7 +3371,9 @@ export default function App() {
           return;
         }
       } catch {}
-      setScreen("login");
+      // True cold boot — no biometric, no last account. First-ever launch shows the
+      // onboarding carousel once; afterwards it goes straight to the login screen.
+      setScreen(ls.get("aaFamWelcomeSeen") ? "login" : "welcome");
     }
     boot();
   }, []);
@@ -3520,6 +3558,17 @@ export default function App() {
 
   function handleGuestLogin() {
     finishLogin(GUEST_EMAIL);
+  }
+
+  // Welcome-carousel actions (Task 3). Both mark the carousel as seen so it never shows again.
+  async function handleWelcomeSignIn() {
+    const acct = await signInWithGoogle({ forcePrompt: true }); // throws → carousel shows the error
+    ls.set("aaFamWelcomeSeen", true);
+    await handleLogin(acct);
+  }
+  function handleWelcomeOffline() {
+    ls.set("aaFamWelcomeSeen", true);
+    handleGuestLogin();
   }
 
   // After a successful Google sign-in, offer Face ID quick-unlock once per device per email.
@@ -3929,6 +3978,40 @@ export default function App() {
     });
   }, [user, screen]); // eslint-disable-line
 
+  // TASK 1 — Auto-join an incoming family share on first login.
+  // A freshly-invited member (e.g. the spouse) opens the app, logs in, and has NEVER manually
+  // switched workspaces — so there's no saved active workspace and they'd otherwise boot into a
+  // blank solo database. Here, once the Drive family roster is listed (via the existing correct
+  // sharedWithMe query in refreshAvailableFamilies → listIncomingFamilyShares), we detect a single
+  // unambiguous incoming share that they do NOT own and auto-switch to it. switchWorkspace handles
+  // the encrypted-file passphrase prompt and the lock-aware merge pull, so we never blow away local
+  // edits or try to read ciphertext without the key. Fires at most once per session.
+  const autoJoinAttemptedRef = useRef(false);
+  useEffect(() => {
+    if (autoJoinAttemptedRef.current) return;
+    if (!user || user === GUEST_EMAIL || screen !== "app") return;
+    // Already in (or moving to) a family workspace — nothing to auto-join.
+    if (workspace.kind !== "solo") { autoJoinAttemptedRef.current = true; return; }
+    // Wait until the roster has actually been listed before deciding.
+    if (!availableFamilies.length) return;
+    // If the user OWNS a family file, they're the master account — their solo data is the source
+    // of truth; don't pull someone else's. Only auto-join when there's exactly ONE inbound share.
+    const ownsFamily = availableFamilies.some(f => f.isOwner);
+    const inbound = availableFamilies.filter(f => !f.isOwner && f.fileId && f.ownerEmail);
+    if (ownsFamily || inbound.length !== 1) { autoJoinAttemptedRef.current = true; return; }
+    // If a previously-active family workspace was saved, the restore effect above owns that path.
+    Preferences.get({ key: `aaFamActiveWs_${user}` }).then(({ value }) => {
+      if (autoJoinAttemptedRef.current) return;
+      let saved = null;
+      try { saved = value ? JSON.parse(value) : null; } catch {}
+      autoJoinAttemptedRef.current = true;
+      if (saved?.kind === "family") return; // restore effect handles it
+      const share = inbound[0];
+      showToast(`Joining ${share.ownerEmail}'s family workspace…`);
+      switchWorkspace({ kind: "family", ownerEmail: share.ownerEmail, fileId: share.fileId });
+    });
+  }, [availableFamilies, screen, user, workspace.kind]); // eslint-disable-line
+
   // Poll family file every 5 minutes while we're in family mode and the app is foreground
   useEffect(() => {
     if (workspace.kind !== "family" || !googleToken || screen !== "app") return;
@@ -4123,30 +4206,35 @@ export default function App() {
     ls.set(PK, newPort);
   }
 
-  // When a holding is tagged RRSP / TFSA / FHSA on add, fold its BUY value (cost basis, in
-  // base currency) into the matching investment category's contribution for the CURRENT
-  // month — so registered-account buys count toward that month's RRSP/TFSA/FHSA total and
-  // its contribution-room tracking. Only buys add; selling a holding never reduces it (the
-  // contribution already happened in the month it was made). Returns the category name hit.
-  function handleAddInvestmentContribution(acct, amountCAD) {
-    const a = (acct || "").toLowerCase();
-    if (!["rrsp", "tfsa", "fhsa"].includes(a) || !(amountCAD > 0)) return null;
-    // Prefer the self-owned category for this account type; fall back to any match.
-    const invCats = cats.inv || [];
-    const match = invCats.find(c => new RegExp(a, "i").test(c.k) && c.o === "self")
-               || invCats.find(c => new RegExp(a, "i").test(c.k));
+  // When a holding is tagged with a registered account on add, fold its BUY value (cost basis,
+  // in base currency) into that EXACT investment category's contribution for the CURRENT month —
+  // so an owner-attributed registered buy (e.g. "Sri TFSA") counts toward that month's total and
+  // its contribution-room tracking. `catKey` is the precise category key chosen in the dropdown.
+  // Only buys add; selling/removing a holding never reduces it (the contribution already happened
+  // in the month it was made). Returns the category name hit, or null.
+  function handleAddInvestmentContribution(catKey, amountCAD) {
+    if (!catKey || !(amountCAD > 0)) return null;
+    const match = (cats.inv || []).find(c => c.k === catKey);
     if (!match) return null;
-    const existing = parseFloat(getMD(data, yr, mo)?.inv?.[match.k] || 0) || 0;
+    const existing = parseFloat(getMD(data, yr, mo)?.inv?.[catKey] || 0) || 0;
     const next = Math.round((existing + amountCAD) * 100) / 100;
     setData(prev => {
       const d = JSON.parse(JSON.stringify(prev));
       if (!d[yr]) d[yr] = {};
       if (!d[yr][mo]) d[yr][mo] = { earn:{}, exp:{}, inv:{} };
-      d[yr][mo].inv[match.k] = next;
+      d[yr][mo].inv[catKey] = next;
       return d;
     });
     return match.n;
   }
+
+  // Owner-attributed registered-account options for the portfolio add sheet, derived live from
+  // the investment categories (TFSA / RRSP / FHSA tracks, married-aware). Each is { key, name }
+  // e.g. { key:"inv_tfsa1", name:"Sri TFSA" } — the dropdown mirrors exactly what's configured.
+  const registeredAccounts = useMemo(
+    () => (cats.inv || []).filter(c => /tfsa|rrsp|fhsa/i.test(c.k)).map(c => ({ key: c.k, name: c.n })),
+    [cats.inv]
+  );
 
   function handleAddCat(sec, cat) {
     setCats(prev => ({ ...prev, [sec]: [...prev[sec], cat] }));
@@ -4255,6 +4343,7 @@ export default function App() {
   if (screen === "loading") return <div style={{ display:"flex", alignItems:"center", justifyContent:"center", height:"100vh", background:"#07080f" }} />;
   if (conflict) return <SyncConflictModal conflict={conflict} onResolve={resolveConflict} />;
   if (screen === "biolock") return <BioUnlockScreen email={bioEmail} onUnlock={handleBioUnlock} onFallback={handleBioFallbackToGoogle} />;
+  if (screen === "welcome") return <OnboardingCarousel onSignIn={handleWelcomeSignIn} onOffline={handleWelcomeOffline} />;
   if (screen === "login")  return <LoginScreen onLogin={handleLogin} onGuestLogin={handleGuestLogin} />;
   if (screen === "onboard") return <OnboardingScreen user={user} onComplete={handleOnboardComplete} onSkip={() => { ls.set(`aaFamOnb_${user}`, true); setScreen("app"); }} />;
 
@@ -4371,7 +4460,7 @@ export default function App() {
             onSetData={handleSetData} onSetLim={handleSetLim} onRenameCat={handleRenameCat}
             onAddCat={setAddCatSec} CalcInput={CalcInput}
             PortfolioTab={PortfolioTab}
-            portfolioProps={{ port, portSum, cadInr, showInr, onSetPort: handleSetPort, livePrices, onFetchLive: fetchLivePrices, liveLoading, liveFetchTs, cfg, onAddInvestmentContribution: handleAddInvestmentContribution }}
+            portfolioProps={{ port, portSum, cadInr, showInr, onSetPort: handleSetPort, livePrices, onFetchLive: fetchLivePrices, liveLoading, liveFetchTs, cfg, onAddInvestmentContribution: handleAddInvestmentContribution, registeredAccounts }}
           />
         )}
         {tab === "tools" && (
