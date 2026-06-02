@@ -420,6 +420,15 @@ VITE_GOOGLE_WEB_CLIENT_ID=000000-yyyyyy.apps.googleusercontent.com
 
 ---
 
+## Changelog — v2026.06.02.0700 (App icon refresh: brand-gradient glossy bar chart)
+
+- **App icon redesigned** (`assets/icon.svg`) keeping the bar-chart + dollar identity but on the signature **purple→teal brand gradient** (eased through a violet mid-stop) instead of the old navy backdrop. Anime-gloss treatment: top-left sheen, bottom vignette, rim light, and a glassy highlight on each of the four data bars (distinct blue/coral/amber/green retained). White **$ badge** top-right with a soft glow ring, glyph centered in the circle.
+- **All platform variants regenerated** via `capacitor-assets generate` (iOS AppIcon, Android mipmaps + round, PWA webp set) and `public/icon-192/512.png`; native `public/` copies synced through `npm run build` + `npx cap copy`. A short-lived "Z" monogram experiment was fully overwritten.
+
+Gate: build ✓ · cap copy ✓.
+
+---
+
 ## Changelog — v2026.06.01.1600 (Pulse INR mirror correction · black portfolio-panel text)
 
 - **Pulse INR mirror restored where it belongs.** Reverted the blanket removal: the net-worth hero subline and the four stat tiles (income / spent / invested / surplus) again show the converted (INR) value as a `sub`, but **only** when the Hub currency-conversion toggle is on (`showInr && cadInr`). The earlier change had wrongly stripped the conversion values themselves.
