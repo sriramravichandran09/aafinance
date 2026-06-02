@@ -420,6 +420,14 @@ VITE_GOOGLE_WEB_CLIENT_ID=000000-yyyyyy.apps.googleusercontent.com
 
 ---
 
+## Changelog — v2026.06.02.1030 (Notification permission requested up front)
+
+- **Fixed: iOS never showed the "Allow Notifications" prompt**, so no due-date / reminder notifications could ever fire and ZyncFin had no entry under iOS Settings → Notifications. Root cause: permission was only requested *lazily* inside `scheduleLoanReminder` / `scheduleReminderAt`, which short-circuit when there's nothing to schedule (no future-dated loan, no detected recurring bill) — so `ensureNotificationPermission()` was never reached. Now the app calls `ensureNotificationPermission()` **once on first native app entry** (in the boot effect, before `refreshAllNotifications`), guaranteeing the system prompt appears and the Settings entry exists. Local notifications need no extra Info.plist key or entitlement, so the request alone is sufficient. `npx cap copy ios` synced.
+
+Gate: build ✓.
+
+---
+
 ## Changelog — v2026.06.02.0900 (Multi-prepayment fix · net-worth recalc · Pulse year dropdown · portfolio + Vault polish)
 
 - **Multi-prepayment bug fixed (root cause).** `elapsedPeriod()` in BudgetTab used `Date.now()`, so a prepayment logged on the May row and one on the June row both mapped to *today's* period index and collided. It now derives the period from the **edited month** (`ymKey`). Also hardened the persistence dedup in `handlePrepayLiability` to key strictly on calendar month (`ym`) instead of also dropping entries that merely share a `period` — previously saving June erased May. Users can now log N prepayments across different months and each is retained.

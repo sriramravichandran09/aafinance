@@ -42,7 +42,7 @@ const PK_USER   = (email, ws) => `aaFamPort6_${email}${wsSuffix(ws)}`;
 const LIMK_USER = (email, ws) => `aaFamLims6_${email}${wsSuffix(ws)}`;
 const CK_USER   = (email, ws) => `aaFamCfg6_${email}${wsSuffix(ws)}`;
 const PLANK_USER = (email, ws) => `aaFamPlan6_${email}${wsSuffix(ws)}`;
-const APP_VERSION = "2026.06.02.1122";
+const APP_VERSION = "2026.06.02.1130";
 
 // ─── AURORA design tokens (ZyncFin 2.0) ───────────────────────────────────────
 // Per-section accents drive the gradient hero color. CSS vars are injected at
@@ -3143,6 +3143,15 @@ export default function App() {
     let cancelled = false;
     (async () => {
       try {
+        // Ask for notification permission up front, on first native app entry — independent of
+        // whether there's anything to schedule yet. The scheduling calls request lazily, but if
+        // the user has no future-dated loan or detected recurring bill, that path never runs and
+        // iOS never shows the prompt (so Settings has no ZyncFin notification entry at all). This
+        // guarantees the prompt appears so due-date / reminder notifications can actually fire.
+        const { ensureNotificationPermission } = await import("./utils/notifications.js");
+        if (cancelled) return;
+        await ensureNotificationPermission();
+        if (cancelled) return;
         const { refreshAllNotifications } = await import("./utils/notificationEngine.js");
         if (cancelled) return;
         await refreshAllNotifications({
