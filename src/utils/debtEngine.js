@@ -368,6 +368,25 @@ export function liabilityExpensesForMonth(liabilities, yr, mo) {
   return result;
 }
 
+// What the Flow tab should DISPLAY for each liability in a given month: the scheduled EMI
+// PLUS any extra/prepayment the user explicitly logged for that calendar month. Extras carry
+// a stable `ym` tag ("<year>-<monthIndex>") so the display never depends on the fragile
+// period→date approximation — the small "Scheduled payment" box still shows the bare EMI
+// (liabilityScheduledForMonth), while the row shows what was actually paid.
+export function liabilityDisplayForMonth(liabilities, yr, mo) {
+  const base = liabilityScheduledForMonth(liabilities, yr, mo);
+  const ymKey = `${yr}-${mo}`;
+  for (const l of (liabilities || [])) {
+    const key = `liab_${l.id}`;
+    if (base[key] == null) continue; // loan not active this month
+    const extra = (l.extraPayments || [])
+      .filter(ep => ep && ep.ym === ymKey)
+      .reduce((s, ep) => s + (parseFloat(ep.amount) || 0), 0);
+    if (extra) base[key] = Math.round((base[key] + extra) * 100) / 100;
+  }
+  return base;
+}
+
 // Scheduled (baseline) payment per loan for a month — IGNORING extra payments. This is
 // the stable EMI to diff a user's entry against when detecting a prepayment. Using the
 // extra-inclusive `liabilityExpensesForMonth` as the baseline causes the baseline to drift

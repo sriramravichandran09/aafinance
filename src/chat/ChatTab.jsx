@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { MONTHS, MONTHS_FULL, NOW, ls, fC, fS, getMD, secSum, rrspYearRange, rrspContributed, getEffectiveLim, _getSmartReminders, ZyncBotIcon } from "../App.jsx";
 import { scheduleLoanReminder, scheduleReminderAt } from "../utils/notifications.js";
 import { createBot } from "./botEngine.js";
+import { listenOnce, stopListening, speak, stopSpeaking, speechRecognitionSupported } from "../utils/voice.js";
 
 // Seeded Fisher–Yates shuffle for the suggestion-chip pool (stable per session).
 function _shuffleSeeded(arr, seed) {
@@ -69,6 +70,36 @@ export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, c
   const [chipPage, setChipPage] = useState(0);
   const bottomRef = useRef(null);
   const inputRef  = useRef(null);
+
+  // Voice: listening = mic capture in progress; voiceOn = read bot replies aloud (persisted).
+  const [listening, setListening] = useState(false);
+  const [voiceOn, setVoiceOn] = useState(() => { try { return localStorage.getItem("aaFamVoiceReplies") === "1"; } catch { return false; } });
+  const voiceSupported = speechRecognitionSupported();
+  // Stop any speech when the chat unmounts/closes.
+  useEffect(() => () => { stopSpeaking(); stopListening(); }, []);
+
+  async function handleMic() {
+    if (listening) { stopListening(); setListening(false); return; }
+    stopSpeaking();
+    setListening(true);
+    try {
+      const text = await listenOnce({ onPartial: (t) => setInput(t) });
+      setListening(false);
+      if (text && text.trim()) handleSendText(text.trim());
+    } catch (e) {
+      setListening(false);
+      onSetMessages(prev => [...(prev || []), { role: "ai", text: `🎤 ${e?.message || "Couldn't hear that"}. You can also type it.`, ts: Date.now() }]);
+    }
+  }
+
+  function toggleVoiceReplies() {
+    setVoiceOn(v => {
+      const next = !v;
+      try { localStorage.setItem("aaFamVoiceReplies", next ? "1" : "0"); } catch {}
+      if (!next) stopSpeaking();
+      return next;
+    });
+  }
 
   // Build personalized examples from actual categories
   const myEx     = displayName.toLowerCase().split(" ")[0];
@@ -211,6 +242,7 @@ export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, c
       { role: "user", text: text.trim(), ts: baseTs },
       { role: "ai",   text: result.text, card: result.card, ts: baseTs + 1 },
     ]);
+    if (voiceOn && result.text) speak(result.text); // read the reply aloud
     if (result.action) result.action();
 
     // Agentic async commands (sync / Face ID) resolve after a round-trip; append the outcome
@@ -222,6 +254,7 @@ export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, c
         .then(() => result.async())
         .then((followText) => {
           onSetMessages(prev => (prev || []).map(m => m.ts === pendingTs ? { ...m, text: followText || "Done ✓", transient: false } : m));
+          if (voiceOn && followText) speak(followText);
         })
         .catch(() => {
           onSetMessages(prev => (prev || []).map(m => m.ts === pendingTs ? { ...m, text: "Hmm, that didn't go through. Please try again.", transient: false } : m));
@@ -323,21 +356,50 @@ export default function ChatTab({ data, cats, yr, mo, onSetData, onSetDataFor, c
 
       {/* Input row */}
       <div style={{ display:"flex", gap:8, padding:"8px 14px", paddingBottom:"calc(12px + env(safe-area-inset-bottom, 0px))", borderTop:"1px solid var(--aa-border)", flexShrink:0, alignItems:"center" }}>
+        {/* Voice-replies toggle — read bot answers aloud */}
+        <button
+          onClick={toggleVoiceReplies}
+          title={voiceOn ? "Voice replies on" : "Voice replies off"}
+          style={{ width:34, height:34, borderRadius:"50%", border:"none", cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", fontSize:15, flexShrink:0,
+            background: voiceOn ? "color-mix(in srgb, var(--aa-acc-earn) 22%, transparent)" : "transparent",
+            color: voiceOn ? "var(--aa-acc-earn)" : "var(--aa-text3)" }}>
+          {voiceOn ? "🔊" : "🔇"}
+        </button>
         <input
           ref={inputRef}
           type="text"
-          placeholder="Ask anything or add an entry…"
+          placeholder={listening ? "Listening…" : "Ask anything or add an entry…"}
           value={input}
           onChange={e => setInput(e.target.value)}
           onKeyDown={e => { if (e.key === "Enter" && input.trim()) handleSendText(input); }}
           autoComplete="off" autoCapitalize="none" autoCorrect="off"
-          style={{ flex:1, padding:"10px 14px", borderRadius:22, border:"1px solid var(--aa-border2)", background:"var(--aa-input)", color:"var(--aa-text)", fontSize:13, fontFamily:"inherit", outline:"none" }}
+          style={{ flex:1, padding:"10px 14px", borderRadius:22, border:`1px solid ${listening ? "var(--aa-acc-earn)" : "var(--aa-border2)"}`, background:"var(--aa-input)", color:"var(--aa-text)", fontSize:13, fontFamily:"inherit", outline:"none" }}
         />
-        <button
-          onClick={() => { if (input.trim()) handleSendText(input); }}
-          style={{ width:38, height:38, borderRadius:"50%", border:"none", cursor: input.trim() ? "pointer" : "default", display:"flex", alignItems:"center", justifyContent:"center", fontSize:16, flexShrink:0, transition:"background .15s", background: input.trim() ? "var(--aa-acc-earn)" : "var(--aa-border)" }}>
-          ↑
-        </button>
+        {/* Mic button — tap to speak; only shown where speech recognition is available.
+            When there's typed text, this slot becomes the send arrow instead. */}
+        {input.trim() ? (
+          <button
+            onClick={() => handleSendText(input)}
+            style={{ width:38, height:38, borderRadius:"50%", border:"none", cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", fontSize:16, flexShrink:0, background:"var(--aa-acc-earn)", color:"#000" }}>
+            ↑
+          </button>
+        ) : voiceSupported ? (
+          <button
+            onClick={handleMic}
+            title={listening ? "Stop" : "Speak to ZyncBot"}
+            style={{ width:38, height:38, borderRadius:"50%", border:"none", cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", fontSize:16, flexShrink:0, transition:"background .15s, transform .15s",
+              background: listening ? "var(--aa-acc-exp)" : "var(--aa-acc-earn)", color:"#000",
+              transform: listening ? "scale(1.08)" : "none",
+              boxShadow: listening ? "0 0 0 6px color-mix(in srgb, var(--aa-acc-exp) 25%, transparent)" : "none" }}>
+            {listening ? "■" : "🎤"}
+          </button>
+        ) : (
+          <button
+            onClick={() => { if (input.trim()) handleSendText(input); }}
+            style={{ width:38, height:38, borderRadius:"50%", border:"none", cursor:"default", display:"flex", alignItems:"center", justifyContent:"center", fontSize:16, flexShrink:0, background:"var(--aa-border)" }}>
+            ↑
+          </button>
+        )}
       </div>
     </div>
   );

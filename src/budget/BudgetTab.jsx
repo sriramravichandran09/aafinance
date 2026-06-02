@@ -19,7 +19,8 @@ import Hero from "../components/Hero.jsx";
 import DonutSVG from "../components/DonutSVG.jsx";
 import CalcKeypad, { evalExpr, keyStyle } from "../components/CalcKeypad.jsx";
 import DebtTracker from "../vault/DebtTracker.jsx";
-import { ORB_VARS, orbColor, catEmoji } from "../components/orb.js";
+import { ORB_VARS, orbColor } from "../components/orb.js";
+import CatIcon from "../components/CatIcon.jsx";
 import { simulatePrepayment, periodsPerYear } from "../utils/debtEngine.js";
 import { tapLight, success } from "../utils/haptics.js";
 
@@ -81,11 +82,12 @@ export default function BudgetTab({
       sec,
       k: cat.k,
       name: cat.n,
-      // For liabilities prefill the STABLE scheduled EMI (baseline, no extras) so editing
-      // from it yields an intuitive prepayment delta. Using the extra-inclusive ledger value
-      // would drift the field upward after each prepayment.
+      // For liabilities prefill the amount ACTUALLY being paid this month (scheduled EMI +
+      // any prepayment already recorded for the month) so the field matches the category row.
+      // The prepayment delta is recomputed against the stable baseline (liabBaselineMap), which
+      // is shown separately in the "Scheduled payment" badge.
       amount: cat._isLiability
-        ? String(liabBaselineMap?.[cat.k] ?? (md?.[sec]?.[cat.k] || ""))
+        ? String(Math.round(((md?.[sec]?.[cat.k]) ?? liabBaselineMap?.[cat.k] ?? 0) * 100) / 100)
         : String(md?.[sec]?.[cat.k] || ""),
       accent,
       isLiability: !!cat._isLiability,
@@ -208,7 +210,7 @@ export default function BudgetTab({
                           display:"flex", alignItems:"center", justifyContent:"center",
                           fontSize:17, flexShrink:0,
                         }}>
-                          {catEmoji(cat)}
+                          <CatIcon cat={cat} size={19} title={cat.n} />
                         </div>
 
                         <div style={{ flex:1, minWidth:0 }}>
@@ -259,6 +261,7 @@ export default function BudgetTab({
         <CategoryEditSheet
           sheet={editSheet}
           mo={mo}
+          ymKey={`${yr}-${mo}`}
           MONTHS={MONTHS}
           fC={fC}
           fI={fI}
@@ -312,7 +315,7 @@ function elapsedPeriod(l) {
 
 // ── Unified edit sheet ────────────────────────────────────────────────────────
 function CategoryEditSheet({
-  sheet, mo, MONTHS, fC, fI, cadInr, showInr,
+  sheet, mo, ymKey, MONTHS, fC, fI, cadInr, showInr,
   onConfirm, onClose, onSetBudget, budgetValue,
   liabilities, liabBaselineMap, onPrepayLiability,
 }) {
@@ -368,7 +371,7 @@ function CategoryEditSheet({
     // Persist the payment delta (either direction) to history + the loan's extraPayments.
     if (sheet.isLiability && engineLoan && Math.abs(delta) > 0.5 && onPrepayLiability) {
       const period = elapsedPeriod(rawLoan);
-      onPrepayLiability(loanId, delta, engineLoan, period);
+      onPrepayLiability(loanId, delta, engineLoan, period, ymKey);
     }
     onConfirm({ name, amount: expr });
     onClose();

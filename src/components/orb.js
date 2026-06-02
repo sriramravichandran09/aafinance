@@ -60,3 +60,34 @@ export function catEmoji(cat) {
   if (!/^[a-z]+$/i.test(i)) return i;
   return "💠";
 }
+
+// ── Cel-shaded icon system (CatIcon.jsx) ──────────────────────────────────────
+// Resolve a category to a canonical glyph id. Mirrors catEmoji's precedence:
+// name keyword → icon code → default. Name keywords map to the most expressive glyph
+// (e.g. "car extra" → rocket, "rrsp" → target, "indian stock" → bull).
+const NAME_KEYWORDS_ID = [
+  ["car extra","rocket"], ["car emi","car"], ["car loan","car"], ["car insurance","shield"],
+  ["mortgage","home"], ["rent","home"], ["hydro","plug"], ["day care","bear"], ["daycare","bear"],
+  ["debit","cash"], ["credit card","card"],
+  ["emp contrib","building"], ["cra","maple"], ["other inc","bolt"],
+  ["tfsa","shield"], ["fhsa","key"], ["rrsp","target"], ["profit shar","handshake"],
+  ["indian stock","bull"], ["canada stock","trending"], ["stock","trending"],
+  ["saving","bank"], ["chitti","baby"], ["gold","coin"], ["pension","hourglass"],
+  ["ppf","calendar"], ["lic","scroll"], ["blr","map"], ["plot","map"], ["real estate","map"],
+  ["salary","briefcase"], ["loan","down"], ["misc","package"], ["insurance","shield"],
+];
+
+// Icon codes that are NOT themselves glyph ids (most are 1:1) get remapped here.
+const CODE_TO_ID = { users:"users" };
+
+export function catIconId(cat) {
+  const name = (cat?.n || "").toLowerCase();
+  for (const [kw, id] of NAME_KEYWORDS_ID) if (name.includes(kw)) return id;
+  const i = cat?.i;
+  if (!i) return "diamond";
+  if (CODE_TO_ID[i]) return CODE_TO_ID[i];
+  // structured icon code (alphabetic) maps straight to a glyph of the same name
+  if (/^[a-z]+$/i.test(i)) return i;
+  // literal emoji stored by the user → no vector glyph; fall back to default
+  return "diamond";
+}

@@ -37,13 +37,34 @@ export default function OverviewTab({
 
   // Use portSum.mv (live-price-aware, computed in App) rather than re-deriving from stale mvCAD.
   const portMV = portSum?.mv ?? (port || []).reduce((s, p) => s + (p.mvCAD || 0), 0);
-  // YTD invested — sum invest rows across all months up to and including the viewed month.
-  let ytdInv = 0;
-  for (let m = 0; m <= mo; m++) {
-    const r = data?.[yr]?.[m]?.inv;
-    if (r) ytdInv += Object.values(r).reduce((s, v) => s + (parseFloat(v) || 0), 0);
+
+  // Net worth = total investment saving (portfolio market value) + cash in hand to date.
+  // "Cash in hand" is the cumulative leftover across every month up to and including the
+  // viewed one: Σ(income − expense − investment contribution). Expense includes liability
+  // EMIs so it lines up with what the Flow tab shows (current month already merged in
+  // augData_; earlier months get EMIs added on the fly).
+  let cashInHand = 0;
+  // YTD (current fiscal year up to the viewed month) totals for the summary card.
+  let ytdEarn = 0, ytdExp = 0, ytdInv = 0;
+  const years = Object.keys(data || {}).map(Number).sort((a, b) => a - b);
+  for (const y of years) {
+    for (let m = 0; m < 12; m++) {
+      if (y > yr || (y === yr && m > mo)) continue; // only up to the viewed month
+      const rec = data?.[y]?.[m];
+      if (!rec) continue;
+      const isCurrent = y === yr && m === mo;
+      const mEarn = sum(rec.earn);
+      const mInv  = sum(rec.inv);
+      let mExp = sum(rec.exp);
+      if (!isCurrent && liabilities && liabilities.length) {
+        const liabExp = liabilityExpensesForMonth(liabilities, y, m);
+        mExp += Object.values(liabExp).reduce((s, v) => s + (parseFloat(v) || 0), 0);
+      }
+      cashInHand += mEarn - mExp - mInv;
+      if (y === yr) { ytdEarn += mEarn; ytdExp += mExp; ytdInv += mInv; }
+    }
   }
-  const netWorth = portMV + ytdInv;
+  const netWorth = portMV + cashInHand;
   // Decorative gauge: share of income kept this month (capped 0..100). Gives the ring meaning
   // while keeping the net-worth number centered inside it (Buddy-style).
   const savePct = earn > 0 ? Math.max(0, Math.min(100, (surplus / earn) * 100)) : 0;
@@ -87,22 +108,47 @@ export default function OverviewTab({
         innerIcon="💎"
         bigNumber={fC(netWorth)}
         smallBottomLabel={`As of ${MONTHS_FULL[mo]} ${yr}`}
-      >
-        {/* Net-worth currency mirror — rendered inside the hero (below the gauge) so it
-            sits within the gradient flow and isn't clipped by the rounded bottom edge. */}
-        {inr(netWorth) && (
-          <div style={{ textAlign:"center", marginTop:10, fontSize:13, fontFamily:"monospace", fontWeight:800, color:"#5b3fae", textShadow:"none" }}>
-            ≈ {inr(netWorth)}
-          </div>
-        )}
-      </Hero>
+      />
 
-      {/* Quick stats grid */}
+      {/* Quick stats grid — labelled with the viewed month so it's clear which period it is */}
       <div style={{ padding:"16px 16px 0", display:"grid", gridTemplateColumns:"1fr 1fr", gap:12 }}>
-        <StatTile label="This month income"  value={fC(earn)} sub={inr(earn)} color="var(--income)"  onClick={() => onGoTab("budget")} />
-        <StatTile label="This month spent"   value={fC(exp)}  sub={inr(exp)}  color="var(--expense)" onClick={() => onGoTab("budget")} />
-        <StatTile label="Invested this month" value={fC(inv)} sub={inr(inv)} color="var(--invest)"  onClick={() => onGoTab("save")} />
-        <StatTile label={surplus >= 0 ? "Surplus" : "Deficit"} value={fC(Math.abs(surplus))} sub={inr(Math.abs(surplus))} color={surplus >= 0 ? "var(--balance)" : "var(--expense)"} onClick={() => onGoTab("budget")} />
+        <StatTile label={`${MONTHS_FULL[mo]} income`}  value={fC(earn)} color="var(--income)"  onClick={() => onGoTab("budget")} />
+        <StatTile label={`${MONTHS_FULL[mo]} spent`}   value={fC(exp)}  color="var(--expense)" onClick={() => onGoTab("budget")} />
+        <StatTile label={`Invested in ${MONTHS_FULL[mo]}`} value={fC(inv)} color="var(--invest)"  onClick={() => onGoTab("save")} />
+        <StatTile label={surplus >= 0 ? "Surplus" : "Deficit"} value={fC(Math.abs(surplus))} color={surplus >= 0 ? "var(--balance)" : "var(--expense)"} onClick={() => onGoTab("budget")} />
+      </div>
+
+      {/* YTD summary — income / expense / invested for the year so far, with a mini bar chart */}
+      <div style={{ padding:"16px 16px 0" }}>
+        <div style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", padding:"16px 18px" }}>
+          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline", marginBottom:14 }}>
+            <div style={{ fontSize:11, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color:"var(--tx-mut)" }}>{yr} year to date</div>
+            <div style={{ fontSize:11, fontWeight:600, color:"var(--tx-dim)" }}>Jan–{MONTHS[mo]}</div>
+          </div>
+          {(() => {
+            const rows = [
+              ["Income",   ytdEarn, "var(--income)"],
+              ["Expense",  ytdExp,  "var(--expense)"],
+              ["Invested", ytdInv,  "var(--invest)"],
+            ];
+            const max = Math.max(1, ...rows.map(r => r[1]));
+            return (
+              <div style={{ display:"flex", flexDirection:"column", gap:11 }}>
+                {rows.map(([label, val, color]) => (
+                  <div key={label}>
+                    <div style={{ display:"flex", justifyContent:"space-between", marginBottom:4 }}>
+                      <span style={{ fontSize:12, fontWeight:600, color:"var(--tx-mut)" }}>{label}</span>
+                      <span style={{ fontSize:13, fontWeight:800, color:"var(--tx)" }}>{fC(val)}</span>
+                    </div>
+                    <div style={{ height:7, background:"var(--bg-3)", borderRadius:4, overflow:"hidden" }}>
+                      <div style={{ width:`${Math.round((val / max) * 100)}%`, height:"100%", background:color, borderRadius:4 }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
+        </div>
       </div>
 
       {/* Portfolio glance */}
@@ -112,7 +158,6 @@ export default function OverviewTab({
           <div style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline" }}>
             <div>
               <div style={{ fontSize:24, fontWeight:900, color:"var(--tx)" }}>{fC(portSum.mv)}</div>
-              {inr(portSum.mv) && <div style={{ fontSize:11, fontFamily:"monospace", color:"var(--tx-mut)", marginTop:1 }}>≈ {inr(portSum.mv)}</div>}
               <div style={{ fontSize:12, color: portSum.profit >= 0 ? "var(--income)" : "var(--expense)", fontWeight:600, marginTop:2 }}>
                 {portSum.profit >= 0 ? "▲" : "▼"} {fC(Math.abs(portSum.profit))} ({Math.abs(portSum.pct).toFixed(1)}%)
               </div>
@@ -135,7 +180,6 @@ export default function OverviewTab({
               <div style={{ fontSize:11, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color:"var(--tx-mut)" }}>Liabilities</div>
               <div style={{ textAlign:"right" }}>
                 <span style={{ fontSize:16, fontWeight:900, color:"var(--tx)" }}>{fC(totalBal)}</span>
-                {inr(totalBal) && <div style={{ fontSize:10, fontFamily:"monospace", color:"var(--tx-mut)", marginTop:1 }}>≈ {inr(totalBal)}</div>}
               </div>
             </div>
             <div style={{ display:"flex", flexDirection:"column", gap:9 }}>

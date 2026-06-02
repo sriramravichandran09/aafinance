@@ -1,0 +1,82 @@
+diff --git a/node_modules/@capacitor-community/speech-recognition/.swiftpm/xcode/xcuserdata/sriramravichandran.xcuserdatad/xcschemes/xcschememanagement.plist b/node_modules/@capacitor-community/speech-recognition/.swiftpm/xcode/xcuserdata/sriramravichandran.xcuserdatad/xcschemes/xcschememanagement.plist
+new file mode 100644
+index 0000000..829afa5
+--- /dev/null
++++ b/node_modules/@capacitor-community/speech-recognition/.swiftpm/xcode/xcuserdata/sriramravichandran.xcuserdatad/xcschemes/xcschememanagement.plist
+@@ -0,0 +1,14 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
++<plist version="1.0">
++<dict>
++	<key>SchemeUserState</key>
++	<dict>
++		<key>CapacitorCommunitySpeechRecognition.xcscheme_^#shared#^_</key>
++		<dict>
++			<key>orderHint</key>
++			<integer>15</integer>
++		</dict>
++	</dict>
++</dict>
++</plist>
+diff --git a/node_modules/@capacitor-community/speech-recognition/Package.swift b/node_modules/@capacitor-community/speech-recognition/Package.swift
+new file mode 100644
+index 0000000..14c834c
+--- /dev/null
++++ b/node_modules/@capacitor-community/speech-recognition/Package.swift
+@@ -0,0 +1,28 @@
++// swift-tools-version: 5.9
++// Added locally (via patch-package) so this Pod-only plugin integrates into the SPM-based
++// Capacitor iOS project. Compiles ONLY Plugin.swift — registration is handled by the
++// CAPBridgedPlugin conformance added to the class, so the legacy ObjC Plugin.m/.h are excluded.
++import PackageDescription
++
++let package = Package(
++    name: "CapacitorCommunitySpeechRecognition",
++    platforms: [.iOS(.v15)],
++    products: [
++        .library(
++            name: "CapacitorCommunitySpeechRecognition",
++            targets: ["SpeechRecognitionPlugin"])
++    ],
++    dependencies: [
++        .package(url: "https://github.com/ionic-team/capacitor-swift-pm.git", from: "8.0.0")
++    ],
++    targets: [
++        .target(
++            name: "SpeechRecognitionPlugin",
++            dependencies: [
++                .product(name: "Capacitor", package: "capacitor-swift-pm"),
++                .product(name: "Cordova", package: "capacitor-swift-pm")
++            ],
++            path: "ios/Plugin",
++            sources: ["Plugin.swift"])
++    ]
++)
+diff --git a/node_modules/@capacitor-community/speech-recognition/ios/Plugin/Plugin.swift b/node_modules/@capacitor-community/speech-recognition/ios/Plugin/Plugin.swift
+index 5d1b35b..eb0b563 100644
+--- a/node_modules/@capacitor-community/speech-recognition/ios/Plugin/Plugin.swift
++++ b/node_modules/@capacitor-community/speech-recognition/ios/Plugin/Plugin.swift
+@@ -3,7 +3,22 @@ import Capacitor
+ import Speech
+ 
+ @objc(SpeechRecognition)
+-public class SpeechRecognition: CAPPlugin {
++public class SpeechRecognition: CAPPlugin, CAPBridgedPlugin {
++
++    // Modern Capacitor (SPM) plugin registration — replaces the legacy ObjC CAP_PLUGIN macro
++    // in Plugin.m (which is excluded from the SPM target). Lists only methods that actually
++    // exist as @objc funcs below.
++    public let identifier = "SpeechRecognition"
++    public let jsName = "SpeechRecognition"
++    public let pluginMethods: [CAPPluginMethod] = [
++        CAPPluginMethod(name: "available", returnType: CAPPluginReturnPromise),
++        CAPPluginMethod(name: "start", returnType: CAPPluginReturnPromise),
++        CAPPluginMethod(name: "stop", returnType: CAPPluginReturnPromise),
++        CAPPluginMethod(name: "getSupportedLanguages", returnType: CAPPluginReturnPromise),
++        CAPPluginMethod(name: "isListening", returnType: CAPPluginReturnPromise),
++        CAPPluginMethod(name: "checkPermissions", returnType: CAPPluginReturnPromise),
++        CAPPluginMethod(name: "requestPermissions", returnType: CAPPluginReturnPromise)
++    ]
+ 
+     let defaultMatches = 5
+     let messageMissingPermission = "Missing permission"

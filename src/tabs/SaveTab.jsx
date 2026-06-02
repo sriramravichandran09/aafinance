@@ -4,7 +4,8 @@
 
 import { useState } from "react";
 import Hero from "../components/Hero.jsx";
-import { orbColor, catEmoji } from "../components/orb.js";
+import { orbColor } from "../components/orb.js";
+import CatIcon from "../components/CatIcon.jsx";
 import { evalExpr, keyStyle } from "../components/CalcKeypad.jsx";
 import { tapLight, success } from "../utils/haptics.js";
 
@@ -93,7 +94,7 @@ export default function SaveTab({
               >
                 <div style={{ display:"flex", alignItems:"center", gap:12, marginBottom: pct != null ? 7 : 0 }}>
                   <div style={{ width:34, height:34, borderRadius:"50%", background:color, boxShadow:`0 0 12px ${color}55`, display:"flex", alignItems:"center", justifyContent:"center", fontSize:17, flexShrink:0 }}>
-                    {catEmoji(cat)}
+                    <CatIcon cat={cat} size={19} title={cat.n} />
                   </div>
                   <span style={{ flex:1, fontSize:14, fontWeight:600, color:"var(--tx)" }}>{cat.n}</span>
                   <div style={{ textAlign:"right" }}>

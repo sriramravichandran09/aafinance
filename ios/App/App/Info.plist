@@ -2,12 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CAPACITOR_DEBUG</key>
+	<key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>ZyncFin</string>
+	<string>ZyncFin</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -20,10 +20,29 @@
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
 	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.92991304266-sj012tm0eq0rrnpc0ssdr4lr7d6lhsv8</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>GIDClientID</key>
+	<string>92991304266-sj012tm0eq0rrnpc0ssdr4lr7d6lhsv8.apps.googleusercontent.com</string>
+	<key>GIDServerClientID</key>
+	<string>92991304266-g954c8irtvqgo3kutc5r45el0do3dn78.apps.googleusercontent.com</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSFaceIDUsageDescription</key>
+	<string>ZyncFin uses Face ID to quickly unlock the app without signing in to Google every time.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>ZyncFin uses the microphone so you can talk to ZyncBot instead of typing.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>ZyncFin transcribes your voice on-device so ZyncBot can understand spoken requests.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>
@@ -45,24 +64,9 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
-	<key>UIViewControllerBasedStatusBarAppearance</key>
-	<true/>
 	<key>UIUserInterfaceStyle</key>
 	<string>Dark</string>
-	<key>NSFaceIDUsageDescription</key>
-	<string>ZyncFin uses Face ID to quickly unlock the app without signing in to Google every time.</string>
-	<key>GIDClientID</key>
-	<string>92991304266-sj012tm0eq0rrnpc0ssdr4lr7d6lhsv8.apps.googleusercontent.com</string>
-	<key>GIDServerClientID</key>
-	<string>92991304266-g954c8irtvqgo3kutc5r45el0do3dn78.apps.googleusercontent.com</string>
-	<key>CFBundleURLTypes</key>
-	<array>
-		<dict>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>com.googleusercontent.apps.92991304266-sj012tm0eq0rrnpc0ssdr4lr7d6lhsv8</string>
-			</array>
-		</dict>
-	</array>
+	<key>UIViewControllerBasedStatusBarAppearance</key>
+	<true/>
 </dict>
 </plist>

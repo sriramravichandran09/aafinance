@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ZyncFin · Anime icon style samples</title>
+<style>
+  :root{ --bg:#07080f; --bg-1:#0d0f1c; --bg-2:#131627; --tx:#e8eaf6; --tx-mut:rgba(232,234,246,.55); }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--tx);
+        font-family:'Inter',-apple-system,system-ui,sans-serif; padding:40px 24px 80px; }
+  h1{ font-size:22px; font-weight:900; letter-spacing:-.5px; text-align:center; margin:0 0 6px; }
+  .sub{ text-align:center; color:var(--tx-mut); font-size:13px; margin-bottom:38px; }
+  .row{ display:flex; gap:24px; justify-content:center; flex-wrap:wrap; max-width:980px; margin:0 auto; }
+  .card{ background:var(--bg-1); border:1px solid rgba(255,255,255,.06); border-radius:22px;
+         padding:26px 22px 22px; width:280px; text-align:center; }
+  .card h2{ font-size:15px; font-weight:800; margin:0 0 4px; }
+  .card p{ font-size:11.5px; line-height:1.6; color:var(--tx-mut); margin:0 0 18px; min-height:48px; }
+  .stage{ display:flex; gap:18px; justify-content:center; align-items:center;
+           background:var(--bg-2); border-radius:16px; padding:20px 0; }
+  .chip{ display:inline-block; margin-top:16px; font-size:10px; font-weight:800; letter-spacing:1px;
+         text-transform:uppercase; padding:5px 12px; border-radius:20px; }
+  .c1{ background:rgba(255,184,77,.14); color:#ffc97a; }
+  .c2{ background:rgba(155,127,244,.16); color:#b9a5ff; }
+  .c3{ background:rgba(244,63,160,.14); color:#ff7ad1; }
+  svg{ display:block; }
+</style>
+</head>
+<body>
+  <h1>Pick your anime icon style</h1>
+  <div class="sub">Same coin icon, three directions. The chosen one becomes the system for all ~25 category icons.</div>
+
+  <div class="row">
+
+    <!-- ───────────────── STYLE 1 — KAWAII / CHIBI PASTEL ───────────────── -->
+    <div class="card">
+      <h2>1 · Kawaii / chibi pastel</h2>
+      <p>Soft rounded shapes, cream outline, a little face, big glossy highlight + sparkles. Friendly &amp; playful.</p>
+      <div class="stage">
+        <!-- coin 88px -->
+        <svg width="88" height="88" viewBox="0 0 88 88" aria-label="kawaii coin">
+          <defs>
+            <radialGradient id="k_face" cx="38%" cy="34%" r="75%">
+              <stop offset="0%" stop-color="#ffe9a8"/>
+              <stop offset="55%" stop-color="#ffc964"/>
+              <stop offset="100%" stop-color="#f7a82e"/>
+            </radialGradient>
+          </defs>
+          <ellipse cx="44" cy="78" rx="24" ry="5" fill="rgba(0,0,0,.35)"/>
+          <circle cx="44" cy="42" r="34" fill="#fff7e6"/>
+          <circle cx="44" cy="42" r="30" fill="url(#k_face)" stroke="#fff7e6" stroke-width="0"/>
+          <circle cx="44" cy="42" r="22" fill="none" stroke="#f7a82e" stroke-width="3" opacity=".55"/>
+          <!-- cheeks -->
+          <circle cx="32" cy="48" r="4" fill="#ff9db0" opacity=".7"/>
+          <circle cx="56" cy="48" r="4" fill="#ff9db0" opacity=".7"/>
+          <!-- eyes -->
+          <circle cx="35" cy="40" r="3.6" fill="#4a361a"/>
+          <circle cx="53" cy="40" r="3.6" fill="#4a361a"/>
+          <circle cx="36.2" cy="38.7" r="1.2" fill="#fff"/>
+          <circle cx="54.2" cy="38.7" r="1.2" fill="#fff"/>
+          <!-- smile -->
+          <path d="M40 46 q4 4 8 0" fill="none" stroke="#4a361a" stroke-width="2.4" stroke-linecap="round"/>
+          <!-- gloss -->
+          <path d="M30 28 q8 -7 18 -4 q-12 1 -16 10 z" fill="#fff" opacity=".7"/>
+          <!-- sparkles -->
+          <g fill="#fff">
+            <path d="M70 24 l1.6 4 4 1.6 -4 1.6 -1.6 4 -1.6 -4 -4 -1.6 4 -1.6 z"/>
+            <path d="M16 58 l1 2.6 2.6 1 -2.6 1 -1 2.6 -1 -2.6 -2.6 -1 2.6 -1 z"/>
+          </g>
+        </svg>
+        <!-- house companion -->
+        <svg width="76" height="76" viewBox="0 0 88 88" aria-label="kawaii house">
+          <ellipse cx="44" cy="80" rx="26" ry="4.5" fill="rgba(0,0,0,.32)"/>
+          <path d="M16 44 L44 20 L72 44 Z" fill="#ff9db0" stroke="#fff7e6" stroke-width="4" stroke-linejoin="round"/>
+          <rect x="22" y="42" width="44" height="32" rx="8" fill="#ffe1a8" stroke="#fff7e6" stroke-width="4"/>
+          <rect x="38" y="54" width="12" height="20" rx="4" fill="#9b7ff4"/>
+          <circle cx="30" cy="40" r="3" fill="#4a361a"/><circle cx="58" cy="40" r="3" fill="#4a361a"/>
+          <path d="M40 46 q4 3 8 0" fill="none" stroke="#4a361a" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <span class="chip c1">warm · cute · rounded</span>
+    </div>
+
+    <!-- ───────────────── STYLE 2 — SLEEK CEL-SHADED ───────────────── -->
+    <div class="card">
+      <h2>2 · Sleek cel-shaded</h2>
+      <p>Bold dark outline, flat colour + one shadow band, diagonal gloss streak, neon edge. Modern shounen-UI.</p>
+      <div class="stage">
+        <svg width="88" height="88" viewBox="0 0 88 88" aria-label="cel-shaded coin">
+          <defs>
+            <linearGradient id="cel_g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#ffd76b"/>
+              <stop offset="100%" stop-color="#f5a623"/>
+            </linearGradient>
+          </defs>
+          <circle cx="44" cy="44" r="33" fill="url(#cel_g)" stroke="#15172a" stroke-width="4.5"/>
+          <!-- shadow band -->
+          <path d="M44 11 a33 33 0 0 1 0 66 a33 33 0 0 0 0 -66" fill="#15172a" opacity=".18"/>
+          <!-- inner ring -->
+          <circle cx="44" cy="44" r="23" fill="none" stroke="#15172a" stroke-width="3.5"/>
+          <!-- $ -->
+          <text x="44" y="55" text-anchor="middle" font-family="Inter,sans-serif" font-weight="900" font-size="30" fill="#15172a">$</text>
+          <!-- gloss streak -->
+          <path d="M24 26 l10 -4 -16 24 -4 -8 z" fill="#fff" opacity=".55"/>
+          <!-- neon edge accent -->
+          <circle cx="44" cy="44" r="36.5" fill="none" stroke="#9b7ff4" stroke-width="2" opacity=".5"/>
+        </svg>
+        <svg width="76" height="76" viewBox="0 0 88 88" aria-label="cel-shaded house">
+          <path d="M16 46 L44 20 L72 46 L72 74 L16 74 Z" fill="#14b8a6" stroke="#15172a" stroke-width="4.5" stroke-linejoin="round"/>
+          <path d="M44 20 L72 46 L72 74 L48 74 Z" fill="#15172a" opacity=".16"/>
+          <path d="M16 46 L44 20 L72 46" fill="none" stroke="#15172a" stroke-width="4.5" stroke-linejoin="round"/>
+          <rect x="36" y="52" width="16" height="22" fill="#ffd76b" stroke="#15172a" stroke-width="3.5"/>
+          <circle cx="44" cy="36" r="5" fill="#fff" stroke="#15172a" stroke-width="3"/>
+        </svg>
+      </div>
+      <span class="chip c2">bold · vibrant · sharp</span>
+    </div>
+
+    <!-- ───────────────── STYLE 3 — NEON SYNTHWAVE ───────────────── -->
+    <div class="card">
+      <h2>3 · Neon synthwave</h2>
+      <p>Glowing line-art, magenta→cyan gradient, outer-glow bloom, thin grid backdrop. Futuristic anime-tech.</p>
+      <div class="stage">
+        <svg width="88" height="88" viewBox="0 0 88 88" aria-label="neon coin">
+          <defs>
+            <linearGradient id="neon_g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#ff4fd8"/>
+              <stop offset="100%" stop-color="#4fe9ff"/>
+            </linearGradient>
+            <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="2.4" result="b"/>
+              <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <!-- grid -->
+          <g stroke="#4fe9ff" stroke-width=".5" opacity=".18">
+            <line x1="12" y1="30" x2="76" y2="30"/><line x1="12" y1="44" x2="76" y2="44"/>
+            <line x1="12" y1="58" x2="76" y2="58"/><line x1="30" y1="14" x2="30" y2="74"/>
+            <line x1="44" y1="14" x2="44" y2="74"/><line x1="58" y1="14" x2="58" y2="74"/>
+          </g>
+          <g filter="url(#glow)">
+            <circle cx="44" cy="44" r="31" fill="none" stroke="url(#neon_g)" stroke-width="3"/>
+            <circle cx="44" cy="44" r="21" fill="none" stroke="url(#neon_g)" stroke-width="2" opacity=".7"/>
+            <text x="44" y="54" text-anchor="middle" font-family="Inter,sans-serif" font-weight="900" font-size="26" fill="#fff">$</text>
+          </g>
+        </svg>
+        <svg width="76" height="76" viewBox="0 0 88 88" aria-label="neon house">
+          <defs>
+            <filter id="glow2" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="2.2" result="b"/>
+              <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <g stroke="#4fe9ff" stroke-width=".5" opacity=".15">
+            <line x1="12" y1="44" x2="76" y2="44"/><line x1="12" y1="60" x2="76" y2="60"/>
+          </g>
+          <g filter="url(#glow2)" fill="none" stroke="url(#neon_g)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M16 48 L44 22 L72 48 L72 74 L16 74 Z"/>
+            <rect x="37" y="54" width="14" height="20"/>
+          </g>
+        </svg>
+      </div>
+      <span class="chip c3">glow · electric · techy</span>
+    </div>
+
+  </div>
+</body>
+</html>
