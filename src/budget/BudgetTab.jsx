@@ -304,12 +304,16 @@ function toLoanEngine(l) {
   };
 }
 
-// Approximate current period index based on loan start date and frequency.
-function elapsedPeriod(l) {
+// Period index for the loan as of a specific calendar month (the one being edited), NOT "now".
+// Using the edited month is essential: a prepayment logged on the May row must land on May's
+// period, and June's on June's — otherwise both collapse onto today's period and overwrite each
+// other. `asOf` is a Date at the first of the edited month; falls back to now if absent.
+function elapsedPeriod(l, asOf) {
   if (!l?.startDate) return 0;
   const ppy = periodsPerYear(l.paymentFrequency || "monthly");
   const start = new Date(l.startDate);
-  const days = Math.max(0, (Date.now() - start.getTime()) / 86400000);
+  const ref = asOf instanceof Date ? asOf.getTime() : Date.now();
+  const days = Math.max(0, (ref - start.getTime()) / 86400000);
   return Math.floor(days / (365.25 / ppy));
 }
 
@@ -357,20 +361,27 @@ function CategoryEditSheet({
   const delta = sheet.isLiability && hasEntry && Math.abs(enteredAmt - baseline) > 0.5 ? (enteredAmt - baseline) : 0;
   const surplus = delta > 0 ? delta : 0; // kept for the existing positive-prepayment insight UI
 
+  // Date at the first of the edited month (ymKey = "<year>-<monthIndex>"), so the prepayment
+  // period maps to the month being edited rather than today.
+  const editedAsOf = useMemo(() => {
+    const [y, m] = String(ymKey || "").split("-").map(Number);
+    return Number.isFinite(y) && Number.isFinite(m) ? new Date(y, m, 1) : new Date();
+  }, [ymKey]);
+
   // Compute prepayment savings (memoised — only re-runs when surplus or loan changes)
   const prepayResult = useMemo(() => {
     if (!engineLoan || surplus < 0.5) return null;
     try {
-      const period = elapsedPeriod(rawLoan);
+      const period = elapsedPeriod(rawLoan, editedAsOf);
       return simulatePrepayment(engineLoan, { period, amount: surplus });
     } catch { return null; }
-  }, [engineLoan, surplus, rawLoan]);
+  }, [engineLoan, surplus, rawLoan, editedAsOf]);
 
   function handleSave() {
     success();
     // Persist the payment delta (either direction) to history + the loan's extraPayments.
     if (sheet.isLiability && engineLoan && Math.abs(delta) > 0.5 && onPrepayLiability) {
-      const period = elapsedPeriod(rawLoan);
+      const period = elapsedPeriod(rawLoan, editedAsOf);
       onPrepayLiability(loanId, delta, engineLoan, period, ymKey);
     }
     onConfirm({ name, amount: expr });

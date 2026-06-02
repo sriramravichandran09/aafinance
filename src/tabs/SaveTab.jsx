@@ -24,6 +24,15 @@ export default function SaveTab({
   PortfolioTab, portfolioProps,
 }) {
   const [editSheet, setEditSheet] = useState(null); // { cat } | null
+  // Per-section collapse (Contributions / Holdings), persisted like the Flow tab's sections.
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("aaFamVaultCollapsed")) || {}; } catch { return {}; }
+  });
+  const toggleCollapse = (sec) => setCollapsed(prev => {
+    const next = { ...prev, [sec]: !prev[sec] };
+    try { localStorage.setItem("aaFamVaultCollapsed", JSON.stringify(next)); } catch {}
+    return next;
+  });
   const invCats = (cats?.inv || []);
   const md = getMD(data, yr, mo);
 
@@ -60,14 +69,14 @@ export default function SaveTab({
       <div style={{ padding:"0 16px 0", display:"grid", gridTemplateColumns:"1fr 1fr", gap:10, marginTop:"-6px", marginBottom:"4px" }}>
         <div style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", padding:"12px 14px" }}>
           <div style={{ fontSize:10, fontWeight:700, letterSpacing:1.1, textTransform:"uppercase", color:"var(--tx-mut)", marginBottom:4 }}>YTD Contributed</div>
-          <div style={{ fontSize:18, fontWeight:800, color:"var(--invest)" }}>{fC(ytdTotal)}</div>
+          <div style={{ fontSize:18, fontWeight:800, color:"color-mix(in srgb, var(--invest) 78%, #fff)" }}>{fC(ytdTotal)}</div>
           {showInr && cadInr && fI && ytdTotal > 0 && <div style={{ fontSize:9, fontFamily:"monospace", color:"var(--tx-mut)", marginTop:2 }}>{fI(ytdTotal, cadInr)}</div>}
         </div>
         <div style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", padding:"12px 14px" }}>
           <div style={{ fontSize:10, fontWeight:700, letterSpacing:1.1, textTransform:"uppercase", color:"var(--tx-mut)", marginBottom:4 }}>
             {MONTHS[mo]} Contribution
           </div>
-          <div style={{ fontSize:18, fontWeight:800, color:"var(--invest)" }}>
+          <div style={{ fontSize:18, fontWeight:800, color:"color-mix(in srgb, var(--invest) 78%, #fff)" }}>
             {fC(rows.reduce((s, r) => s + r.thisMo, 0))}
           </div>
           {showInr && cadInr && fI && rows.reduce((s, r) => s + r.thisMo, 0) > 0 && (
@@ -77,9 +86,18 @@ export default function SaveTab({
       </div>
 
       <div style={{ padding:"16px 16px 0" }}>
-        <div style={{ fontSize:12, fontWeight:800, letterSpacing:1, textTransform:"uppercase", color:"var(--tx-mut)", padding:"0 4px 8px" }}>
-          Contributions · {MONTHS[mo]} {yr}
+        <div
+          onClick={() => tapLight() || toggleCollapse("contrib")}
+          style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"0 4px 8px", cursor:"pointer" }}
+        >
+          <span style={{ display:"flex", alignItems:"center", gap:6, fontSize:12, fontWeight:800, letterSpacing:1, textTransform:"uppercase", color:"var(--tx-mut)" }}>
+            <span style={{ display:"inline-block", transform: collapsed.contrib ? "rotate(-90deg)" : "rotate(0deg)", transition:"transform .18s", fontSize:10, opacity:.85 }}>▼</span>
+            Contributions · {MONTHS[mo]} {yr}
+            {collapsed.contrib && <span style={{ fontSize:10, fontWeight:600, textTransform:"none", letterSpacing:.3 }}>· {rows.length} item{rows.length !== 1 ? "s" : ""}</span>}
+          </span>
+          <span style={{ fontSize:13, fontWeight:800, color:"color-mix(in srgb, var(--invest) 78%, #fff)" }}>{fC(ytdTotal)}</span>
         </div>
+        {!collapsed.contrib && (
         <div style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", overflow:"hidden" }}>
           {rows.map(({ cat, ytd, lim, thisMo }) => {
             const pct = lim ? Math.min(100, (ytd / lim) * 100) : null;
@@ -98,7 +116,7 @@ export default function SaveTab({
                   </div>
                   <span style={{ flex:1, fontSize:14, fontWeight:600, color:"var(--tx)" }}>{cat.n}</span>
                   <div style={{ textAlign:"right" }}>
-                    <span style={{ fontSize:14, fontWeight:800, color:"var(--invest)" }}>
+                    <span style={{ fontSize:14, fontWeight:800, color:"color-mix(in srgb, var(--invest) 78%, #fff)" }}>
                       {fC(ytd)}{lim ? <span style={{ color:"var(--tx-mut)", fontWeight:600 }}> / {fS(lim)}</span> : null}
                     </span>
                     {showInr && cadInr && fI && ytd > 0 && (
@@ -111,7 +129,7 @@ export default function SaveTab({
                     <div style={{ width:`${pct}%`, height:"100%", background: over ? "var(--expense)" : "var(--invest)" }} />
                   </div>
                 )}
-                <div style={{ fontSize:10, color:"var(--tx-mut)", marginTop:5, fontWeight:600, paddingLeft:46 }}>
+                <div style={{ fontSize:10, color:"color-mix(in srgb, var(--tx) 70%, transparent)", marginTop:5, fontWeight:600, paddingLeft:46 }}>
                   {MONTHS[mo]}: {fC(thisMo)}
                 </div>
               </div>
@@ -121,11 +139,26 @@ export default function SaveTab({
             <span style={{ fontSize:18, lineHeight:1 }}>＋</span> Add investment
           </div>
         </div>
+        )}
       </div>
 
-      <div style={{ padding:"16px 0 0" }}>
-        <PortfolioTab {...portfolioProps} />
+      <div style={{ padding:"16px 16px 0" }}>
+        <div
+          onClick={() => tapLight() || toggleCollapse("holdings")}
+          style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"0 4px 8px", cursor:"pointer" }}
+        >
+          <span style={{ display:"flex", alignItems:"center", gap:6, fontSize:12, fontWeight:800, letterSpacing:1, textTransform:"uppercase", color:"var(--tx-mut)" }}>
+            <span style={{ display:"inline-block", transform: collapsed.holdings ? "rotate(-90deg)" : "rotate(0deg)", transition:"transform .18s", fontSize:10, opacity:.85 }}>▼</span>
+            Holdings
+          </span>
+          {portSum?.mv > 0 && <span style={{ fontSize:13, fontWeight:800, color:"var(--tx)" }}>{fC(portSum.mv)}</span>}
+        </div>
       </div>
+      {!collapsed.holdings && (
+        <div style={{ padding:"0 0 0" }}>
+          <PortfolioTab {...portfolioProps} />
+        </div>
+      )}
 
       {editSheet && (
         <InvestmentEditSheet

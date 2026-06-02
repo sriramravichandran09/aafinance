@@ -2,7 +2,7 @@
 
 import Hero from "../components/Hero.jsx";
 import DopamineBuffer from "../components/DopamineBuffer.jsx";
-import { currentStatus, periodsToLabel, liabilityExpensesForMonth } from "../utils/debtEngine.js";
+import { currentStatus, periodsToLabel, liabilityDisplayForMonth } from "../utils/debtEngine.js";
 
 // Normalise a stored liability into the shape the amortization engine expects.
 function _liabEngine(l) {
@@ -20,7 +20,7 @@ const _LOAN_ICONS = { mortgage:"🏠", car_loan:"🚗", personal:"📉", student
 
 export default function OverviewTab({
   user, cfg, yr, mo, data, port, portSum, fC, fS, fI,
-  MONTHS, MONTHS_FULL, secSum, BarChartSVG, onOpenChat, onGoTab,
+  MONTHS, MONTHS_FULL, secSum, BarChartSVG, onOpenChat, onGoTab, onSetYr, availableYears = [],
   showInr, cadInr, onToggleInr, fxDate, liabilities,
   impulseItems, onSetImpulse,
 }) {
@@ -55,7 +55,10 @@ export default function OverviewTab({
       const mInv  = sum(rec.inv);
       let mExp = sum(rec.exp);
       if (!isCurrent && liabilities && liabilities.length) {
-        const liabExp = liabilityExpensesForMonth(liabilities, y, m);
+        // Use the ym-tagged display value (scheduled EMI + that month's logged prepayments) so a
+        // prepayment recorded in a past month is reflected in net worth from any viewed month —
+        // the date-approximation variant could land an extra in the wrong calendar month.
+        const liabExp = liabilityDisplayForMonth(liabilities, y, m);
         mExp += Object.values(liabExp).reduce((s, v) => s + (parseFloat(v) || 0), 0);
       }
       cashInHand += mEarn - mExp - mInv;
@@ -86,7 +89,7 @@ export default function OverviewTab({
       // Current month already has EMIs in augData_; past months need them added.
       let expenseTotal = secSum(data, y, m, "exp");
       if (!isCurrentMonth && liabilities && liabilities.length) {
-        const liabExp = liabilityExpensesForMonth(liabilities, y, m);
+        const liabExp = liabilityDisplayForMonth(liabilities, y, m);
         expenseTotal += Object.values(liabExp).reduce((s, v) => s + (parseFloat(v) || 0), 0);
       }
       trend.push({ name: MONTHS[m], Income: secSum(data, y, m, "earn"), Expense: expenseTotal, Invested: secSum(data, y, m, "inv") });
@@ -115,8 +118,29 @@ export default function OverviewTab({
       {/* YTD summary — income / expense / invested for the year so far, with a mini bar chart */}
       <div style={{ padding:"16px 16px 0" }}>
         <div style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", padding:"16px 18px" }}>
-          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline", marginBottom:14 }}>
-            <div style={{ fontSize:11, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color:"var(--tx-mut)" }}>{yr} year to date</div>
+          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:14 }}>
+            <div style={{ display:"flex", alignItems:"center", gap:6 }}>
+              {onSetYr && availableYears.length > 0 ? (
+                <select
+                  value={yr}
+                  onChange={e => onSetYr(parseInt(e.target.value, 10))}
+                  aria-label="Select year"
+                  style={{
+                    background:"var(--bg-3)", border:"1px solid var(--bg-3)", borderRadius:8,
+                    color:"var(--tx)", fontSize:11, fontWeight:800, letterSpacing:1.2, textTransform:"uppercase",
+                    padding:"4px 24px 4px 9px", cursor:"pointer", fontFamily:"inherit", outline:"none",
+                    appearance:"none", WebkitAppearance:"none",
+                    backgroundImage:"url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'><path d='M1 3l4 4 4-4' fill='none' stroke='%23999' stroke-width='1.5'/></svg>\")",
+                    backgroundRepeat:"no-repeat", backgroundPosition:"right 8px center",
+                  }}
+                >
+                  {availableYears.map(y => <option key={y} value={y}>{y}</option>)}
+                </select>
+              ) : (
+                <span style={{ fontSize:11, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color:"var(--tx-mut)" }}>{yr}</span>
+              )}
+              <span style={{ fontSize:11, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color:"var(--tx-mut)" }}>year to date</span>
+            </div>
             <div style={{ fontSize:11, fontWeight:600, color:"var(--tx-dim)" }}>Jan–{MONTHS[mo]}</div>
           </div>
           {(() => {

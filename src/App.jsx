@@ -42,7 +42,7 @@ const PK_USER   = (email, ws) => `aaFamPort6_${email}${wsSuffix(ws)}`;
 const LIMK_USER = (email, ws) => `aaFamLims6_${email}${wsSuffix(ws)}`;
 const CK_USER   = (email, ws) => `aaFamCfg6_${email}${wsSuffix(ws)}`;
 const PLANK_USER = (email, ws) => `aaFamPlan6_${email}${wsSuffix(ws)}`;
-const APP_VERSION = "2026.06.02.1101";
+const APP_VERSION = "2026.06.02.1122";
 
 // ─── AURORA design tokens (ZyncFin 2.0) ───────────────────────────────────────
 // Per-section accents drive the gradient hero color. CSS vars are injected at
@@ -1725,7 +1725,7 @@ async function fetchYahooPrice(symbol) {
 }
 
 // ─── PORTFOLIO TAB ───────────────────────────────────────────────────────────
-function _PortfolioTabImpl({ port, portSum, cadInr, showInr, onSetPort, livePrices, onFetchLive, liveLoading, liveFetchTs, cfg, onAddInvestmentContribution, registeredAccounts = [] }) {
+function _PortfolioTabImpl({ port, portSum, cadInr, showInr, onSetPort, livePrices, onFetchLive, liveLoading, liveFetchTs, cfg, onAddInvestmentContribution, registeredAccounts = [], showToast = () => {} }) {
   const baseCur = (cfg?.baseCur || "CAD").toUpperCase();
   const defMkt = CURRENCY_MARKET_DEFAULTS[baseCur]?.market || "TSE";
   const defEx  = CURRENCY_MARKET_DEFAULTS[baseCur]?.tickerEx || "SHOP";
@@ -1766,10 +1766,15 @@ function _PortfolioTabImpl({ port, portSum, cadInr, showInr, onSetPort, livePric
     const acct = form.acct || ""; // "" or an exact investment-category key (e.g. "inv_tfsa1")
     const newPort = [...port, { name:form.name, cur, ticker, market, pos, avg, price, acct, mvCAD:mv2*rate, buyCAD:buy*rate, profit:pl*rate, pct:buy>0?(pl/buy)*100:0 }];
     onSetPort(newPort);
-    // Registered-account buy → fold the cost basis (buy value in base currency) into this
-    // month's matching RRSP/TFSA/FHSA contribution. Only the BUY value is added.
-    if (acct && buy > 0 && onAddInvestmentContribution) {
-      onAddInvestmentContribution(acct, buy * rate);
+    // Registered-account buy → fold the cost basis into this month's matching contribution.
+    // The buy value is units × the avg buy price; if the user only filled the current/buy price
+    // (avg left blank), fall back to that so the TFSA/RRSP/FHSA contribution still gets the entry.
+    if (acct && onAddInvestmentContribution) {
+      const basis = (avg > 0 ? buy : pos * price) * rate;
+      if (basis > 0) {
+        const catName = onAddInvestmentContribution(acct, basis);
+        if (catName) showToast(`${fC(basis)} added to ${catName} contribution ✓`);
+      }
     }
     setForm({ name:"", cur:baseCur, market:defMkt, ticker:"", pos:"", avg:"", price:"", acct:"" });
     setShowAdd(false);
@@ -1791,7 +1796,7 @@ function _PortfolioTabImpl({ port, portSum, cadInr, showInr, onSetPort, livePric
   return (
     <div>
       {/* Summary — Aurora gradient panel (full-bleed feel, matches the tab hero) */}
-      <div style={{ margin:"0 16px 12px", padding:"18px 20px", borderRadius:"var(--r-card)", color:"#000",
+      <div style={{ margin:"0 16px 12px", padding:"18px 20px", borderRadius:"var(--r-card)", color:"var(--tx)",
         background:"linear-gradient(135deg, var(--bg-3), color-mix(in srgb, var(--bg-3) 55%, var(--bg)))",
         border:"1px solid rgba(255,255,255,.06)",
         boxShadow:"0 10px 30px rgba(0,0,0,.35)" }}>
@@ -1800,7 +1805,7 @@ function _PortfolioTabImpl({ port, portSum, cadInr, showInr, onSetPort, livePric
         {showInr && cadInr && <div style={{ fontSize:11, opacity:.8, fontFamily:"monospace", marginTop:1 }}>{fI(mv,cadInr)}</div>}
         <div style={{ display:"flex", gap:12, marginTop:16 }}>
           {[["Total P&L", fC(profit)], ["Return", (profit>=0?"+":"")+pct.toFixed(2)+"%"]].map(([l,v]) => (
-            <div key={l} style={{ flex:1, background:"rgba(255,255,255,.14)", borderRadius:14, padding:"10px 12px" }}>
+            <div key={l} style={{ flex:1, background:"color-mix(in srgb, var(--tx) 9%, transparent)", borderRadius:14, padding:"10px 12px" }}>
               <div style={{ fontSize:10, fontWeight:700, textTransform:"uppercase", opacity:.85, marginBottom:3 }}>{l}</div>
               {/* Gain → modern green, loss → modern coral (legible on the amber panel) */}
               <div style={{ fontSize:18, fontWeight:900, color: profit>=0 ? "#34d399" : "#fb7185" }}>{profit>=0?"▲ ":"▼ "}{v}</div>
@@ -3105,9 +3110,16 @@ export default function App() {
     //    sees the adjustment on its next run (idempotent — replaces same-period entry).
     //    `ym` tags the calendar month the prepayment belongs to so the Flow row can show
     //    EMI + extra without relying on period→date approximation.
+    //    Dedup strictly by calendar month (`ym`): each month holds at most one extra entry,
+    //    and re-saving the same month replaces it. We must NOT also drop entries that merely
+    //    share a `period` — two different months can amortize to the same period index, and the
+    //    old `period`-based filter was wiping a prior month's prepayment (e.g. saving June erased
+    //    May). Entries without a `ym` (legacy) still fall back to period-based replacement.
     const next = liabilities.map(l => {
       if (l.id !== loanId) return l;
-      const filtered = (l.extraPayments || []).filter(ep => ep.period !== period && ep.ym !== ymKey);
+      const filtered = (l.extraPayments || []).filter(ep =>
+        ep.ym ? ep.ym !== ymKey : ep.period !== period
+      );
       return { ...l, extraPayments: [...filtered, { period, amount: delta, ym: ymKey }] };
     });
     saveLiabilities(next);
@@ -4341,6 +4353,8 @@ export default function App() {
             secSum={secSum} BarChartSVG={BarChartSVG}
             onOpenChat={() => setChatOpen(true)}
             onGoTab={setTab}
+            onSetYr={setYr}
+            availableYears={(() => { const ys = Object.keys(data || {}).map(Number); const cur = NOW.getFullYear(); if (!ys.includes(yr)) ys.push(yr); if (!ys.includes(cur)) ys.push(cur); return Array.from(new Set(ys)).sort((a,b)=>a-b); })()}
             liabilities={liabilities}
             impulseItems={impulseItems} onSetImpulse={saveImpulse}
             showInr={showInr} onToggleInr={() => setShowInr(v => !v)} fxDate={fxDate}
@@ -4375,7 +4389,7 @@ export default function App() {
             onSetData={handleSetData} onSetLim={handleSetLim} onRenameCat={handleRenameCat}
             onAddCat={setAddCatSec} CalcInput={CalcInput}
             PortfolioTab={PortfolioTab}
-            portfolioProps={{ port, portSum, cadInr, showInr, onSetPort: handleSetPort, livePrices, onFetchLive: fetchLivePrices, liveLoading, liveFetchTs, cfg, onAddInvestmentContribution: handleAddInvestmentContribution, registeredAccounts: (cats.inv || []).map(c => ({ k: c.k, n: c.n })) }}
+            portfolioProps={{ port, portSum, cadInr, showInr, onSetPort: handleSetPort, livePrices, onFetchLive: fetchLivePrices, liveLoading, liveFetchTs, cfg, onAddInvestmentContribution: handleAddInvestmentContribution, registeredAccounts: (cats.inv || []).map(c => ({ k: c.k, n: c.n })), showToast }}
           />
         )}
         {tab === "tools" && (
