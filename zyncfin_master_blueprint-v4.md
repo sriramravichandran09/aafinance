@@ -420,6 +420,18 @@ VITE_GOOGLE_WEB_CLIENT_ID=000000-yyyyyy.apps.googleusercontent.com
 
 ---
 
+## Changelog — v2026.06.01.1400 (Cel-shaded anime icon set · liability edit prefill · Pulse YTD card + month labels · contribution-account dropdown · neutral portfolio panel)
+
+- **Cel-shaded anime icon system.** New `src/components/CatIcon.jsx` — 40 vector glyphs (white ink-outline + flat fill + one cel shadow band) covering every icon code and named category. `orb.js` gains `catIconId()` (name-keyword → glyph id, mirroring `catEmoji`). Wired into Flow rows, Vault rows, and the Add-Category picker. Glyphs keep the orb colour so grouping still reads. Preview generators: `scripts/gen-icon-gallery.mjs` → `design/icon-gallery.html`; style chooser at `design/icon-style-samples.html`.
+- **Liability edit prefill.** Tapping a liability category now prefills the amount field with what's actually being paid this month (scheduled EMI + recorded prepayment), rounded to 2dp, so it matches the category row (was prefilling the bare baseline → looked stale). The "Scheduled payment" badge still shows the baseline EMI; the prepayment delta is computed against it.
+- **Pulse stat tiles** now label with the viewed month ("June income", "June spent", "Invested in June") instead of "This month …".
+- **Pulse YTD card** — new card under the stat grid: Income / Expense / Invested for the year-to-date with mini proportional bars + amounts.
+- **Pulse INR mirror removed** (net-worth hero line, stat-tile subs, portfolio & liability glances).
+- **Add Holding → contribution account is a real dropdown** built from `cats.inv` (owner-attributed categories, e.g. "Sri TFSA"), replacing the hardcoded None/RRSP/TFSA/FHSA chips. `handleAddInvestmentContribution` now resolves an exact category key first (legacy type-regex fallback kept); buy value posts to the chosen category.
+- **Total Portfolio panel** default gradient changed from amber to a neutral grey (`--bg-3`) with a hairline border.
+
+Gate: build ✓ · smoke 4/4 · golden 39/39 · loan-stress 50/50 · check-refs ✓.
+
 ## Changelog — v2026.06.01.1200 (Flow liability leak · liability EMI display · Pulse net worth redefined · portfolio Add-Holding popup · gain/loss colours · gradient buttons · voice mic fix)
 
 Batch of seven user-reported fixes:
