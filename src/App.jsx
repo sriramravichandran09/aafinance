@@ -42,7 +42,7 @@ const PK_USER   = (email, ws) => `aaFamPort6_${email}${wsSuffix(ws)}`;
 const LIMK_USER = (email, ws) => `aaFamLims6_${email}${wsSuffix(ws)}`;
 const CK_USER   = (email, ws) => `aaFamCfg6_${email}${wsSuffix(ws)}`;
 const PLANK_USER = (email, ws) => `aaFamPlan6_${email}${wsSuffix(ws)}`;
-const APP_VERSION = "2026.06.02.1130";
+const APP_VERSION = "2026.06.02.1142";
 
 // ─── AURORA design tokens (ZyncFin 2.0) ───────────────────────────────────────
 // Per-section accents drive the gradient hero color. CSS vars are injected at
@@ -3141,7 +3141,7 @@ export default function App() {
     if (screen !== "app" || !user || user === GUEST_EMAIL) return;
     if (!Capacitor.isNativePlatform()) return;
     let cancelled = false;
-    (async () => {
+    const run = async () => {
       try {
         // Ask for notification permission up front, on first native app entry — independent of
         // whether there's anything to schedule yet. The scheduling calls request lazily, but if
@@ -3161,8 +3161,17 @@ export default function App() {
           getMD, secSum, rrspContributed, rrspYearRange, getEffectiveLim, fC,
         });
       } catch { /* notifications are best-effort */ }
-    })();
-    return () => { cancelled = true; };
+    };
+    // Defer past first paint so the dynamic imports + plugin calls don't compete with the
+    // first interactive frame at launch (a contributor to the post-update freeze).
+    const ric = typeof requestIdleCallback === "function"
+      ? requestIdleCallback(run, { timeout: 4000 })
+      : setTimeout(run, 1500);
+    return () => {
+      cancelled = true;
+      if (typeof cancelIdleCallback === "function" && typeof ric === "number") cancelIdleCallback(ric);
+      else clearTimeout(ric);
+    };
   }, [screen, user]); // eslint-disable-line
   const [chatMessages, setChatMessages] = useState([]);
   // Track the visible viewport so the chat modal shrinks when the iOS keyboard appears.
@@ -3421,8 +3430,17 @@ export default function App() {
 
 
 
-  // FX — fetch once per day, cache in localStorage
-  useEffect(() => { fetchFX(); }, []); // eslint-disable-line
+  // FX — fetch once per day, cache in localStorage. Deferred past first paint so the network
+  // call + state update don't pile onto the launch frame.
+  useEffect(() => {
+    const id = typeof requestIdleCallback === "function"
+      ? requestIdleCallback(() => fetchFX(), { timeout: 3000 })
+      : setTimeout(() => fetchFX(), 1200);
+    return () => {
+      if (typeof cancelIdleCallback === "function" && typeof id === "number") cancelIdleCallback(id);
+      else clearTimeout(id);
+    };
+  }, []); // eslint-disable-line
 
   // Daily trend insights — deliver as ZyncBot message once per calendar day
   useEffect(() => {
@@ -3430,16 +3448,26 @@ export default function App() {
     const today = new Date().toISOString().slice(0, 10);
     const seenKey = `aaFamIns_${today}`;
     if (ls.get(seenKey)) return;
-    const found = evaluateInsights(data, cats, yr, mo);
-    if (found) {
-      const icons = { no_entries:"📝", same_income:"📊", cc_increase:"💳", no_invest:"📈", spend_spike:"⚠️", savings_drop:"📉", room_left:"🏦", cat_jump:"🚨" };
-      const icon  = icons[found.type] || "💡";
-      setChatMessages(prev => [
-        ...(prev || []),
-        { role:"ai", isInsight:true, text:`${icon} **Trend Insight**\n\n${found.msg}`, ts: Date.now() },
-      ]);
-      ls.set(seenKey, true);
-    }
+    // Defer past first paint — the insight scan loops months and we don't need it on frame 1.
+    const work = () => {
+      const found = evaluateInsights(data, cats, yr, mo);
+      if (found) {
+        const icons = { no_entries:"📝", same_income:"📊", cc_increase:"💳", no_invest:"📈", spend_spike:"⚠️", savings_drop:"📉", room_left:"🏦", cat_jump:"🚨" };
+        const icon  = icons[found.type] || "💡";
+        setChatMessages(prev => [
+          ...(prev || []),
+          { role:"ai", isInsight:true, text:`${icon} **Trend Insight**\n\n${found.msg}`, ts: Date.now() },
+        ]);
+        ls.set(seenKey, true);
+      }
+    };
+    const id = typeof requestIdleCallback === "function"
+      ? requestIdleCallback(work, { timeout: 5000 })
+      : setTimeout(work, 2000);
+    return () => {
+      if (typeof cancelIdleCallback === "function" && typeof id === "number") cancelIdleCallback(id);
+      else clearTimeout(id);
+    };
   }, [screen]); // eslint-disable-line
 
   async function fetchFX(force = false) {
@@ -3491,15 +3519,17 @@ export default function App() {
   function showToast(msg) { setToast(msg); setTimeout(() => setToast(""), 2400); }
 
   function loadUserData(email, ws = workspace) {
+    // NOTE: we deliberately do NOT ls.set() the values we just ls.get() here — the per-slot
+    // persistence effects below write the in-memory state back on the next commit anyway, so
+    // re-serializing + re-writing during load was a redundant main-thread write storm at boot
+    // (a notable contributor to the post-update launch freeze).
     // cfg
     const savedCfg = ls.get(CK_USER(email, ws)) || ls.get(CK);
     setCfg(savedCfg ? { ...DEFAULT_CFG, ...savedCfg } : DEFAULT_CFG);
-    ls.set(CK_USER(email, ws), savedCfg || DEFAULT_CFG);
 
     // data — strip any stale liability EMI keys left in the ledger (they're always injected)
     const loadedData = stripLiabKeys(ls.get(SK_USER(email, ws)) || {});
     setData(loadedData);
-    ls.set(SK_USER(email, ws), loadedData);
     setPlan(ls.get(PLANK_USER(email, ws)) || {});
 
     // cats — apply lim overrides from DCATS so limits never get stuck;

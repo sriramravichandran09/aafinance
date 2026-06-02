@@ -420,6 +420,21 @@ VITE_GOOGLE_WEB_CLIENT_ID=000000-yyyyyy.apps.googleusercontent.com
 
 ---
 
+## Changelog — v2026.06.02.1200 (Launch-freeze perf pass)
+
+Addressed the few-second freeze on app launch after an update (tabs + bot stutter, then fine). Four fixes:
+
+- **Removed the boot write storm.** `loadUserData()` was calling `ls.set()` on cfg/data right after `ls.get()`-ing them; the per-slot persistence effects already write the in-memory state back on the next commit, so this was redundant `JSON.stringify` + localStorage writes on the main thread at the worst moment. Dropped the redundant sets.
+- **Trimmed fonts to the latin subset.** `main.jsx` imported all 6 Inter weights across every script (latin/ext, cyrillic/ext, greek/ext, vietnamese) = **42 `@font-face` rules + 42 woff2 files**. App is English/INR, so switched to `@fontsource/inter/latin-*` → **6 files**, cutting first-layout font resolution cost.
+- **Deferred boot side-effects past first paint** via `requestIdleCallback` (timeout fallback): the notification permission/refresh, the daily FX fetch, and the trend-insight scan no longer compete with the first interactive frame.
+- **Warm the lazy ZyncBot chunk on idle** in `main.jsx`, so the first bot open doesn't pay the import/parse cost.
+
+(Confirmed not the cause: the service worker is disabled on native — `main.jsx` guards it behind `!isNativePlatform()`.)
+
+Gate: build ✓ · smoke 4/4 · golden 39/39 · loan-stress 50/50 · check-refs ✓ · `cap copy ios` ✓.
+
+---
+
 ## Changelog — v2026.06.02.1030 (Notification permission requested up front)
 
 - **Fixed: iOS never showed the "Allow Notifications" prompt**, so no due-date / reminder notifications could ever fire and ZyncFin had no entry under iOS Settings → Notifications. Root cause: permission was only requested *lazily* inside `scheduleLoanReminder` / `scheduleReminderAt`, which short-circuit when there's nothing to schedule (no future-dated loan, no detected recurring bill) — so `ensureNotificationPermission()` was never reached. Now the app calls `ensureNotificationPermission()` **once on first native app entry** (in the boot effect, before `refreshAllNotifications`), guaranteeing the system prompt appears and the Settings entry exists. Local notifications need no extra Info.plist key or entitlement, so the request alone is sufficient. `npx cap copy ios` synced.

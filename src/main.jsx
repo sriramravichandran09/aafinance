@@ -3,12 +3,14 @@ import ReactDOM from 'react-dom/client'
 import { Capacitor } from '@capacitor/core'
 // Self-host Inter so the UI renders correctly offline and inside the native shell (no
 // flash-of-fallback-font waiting on the Google Fonts CDN). Weights match the design system.
-import '@fontsource/inter/400.css'
-import '@fontsource/inter/500.css'
-import '@fontsource/inter/600.css'
-import '@fontsource/inter/700.css'
-import '@fontsource/inter/800.css'
-import '@fontsource/inter/900.css'
+// Latin subset only — the app is English/INR, so the cyrillic/greek/vietnamese subsets
+// (which add ~36 extra @font-face rules + font files) only slowed first layout at launch.
+import '@fontsource/inter/latin-400.css'
+import '@fontsource/inter/latin-500.css'
+import '@fontsource/inter/latin-600.css'
+import '@fontsource/inter/latin-700.css'
+import '@fontsource/inter/latin-800.css'
+import '@fontsource/inter/latin-900.css'
 import App from './App.jsx'
 
 // Service worker only runs in the browser PWA — not inside the native Capacitor shell
@@ -17,6 +19,12 @@ if (!Capacitor.isNativePlatform() && 'serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js')
   })
 }
+
+// Warm the lazy ZyncBot chunk in the background once the app is idle, so the first time the
+// user opens the bot it's already imported + parsed (no first-open stall). Best-effort.
+const _warmChat = () => { import('./chat/ChatTab.jsx').catch(() => {}); };
+if (typeof requestIdleCallback === 'function') requestIdleCallback(_warmChat, { timeout: 4000 });
+else setTimeout(_warmChat, 2500);
 
 class ErrorBoundary extends React.Component {
   constructor(props) { super(props); this.state = { err: null, info: null }; }
