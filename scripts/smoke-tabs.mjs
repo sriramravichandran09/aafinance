@@ -100,9 +100,10 @@ check("OverviewTab", { Comp: OverviewTab, props: {
   fI:(n,r)=>"₹"+Math.round((n||0)*(r||0)),
   MONTHS, MONTHS_FULL, secSum, BarChartSVG, onOpenChat:noop, onGoTab:noop,
   showInr:true, cadInr:61.5, onToggleInr:noop, fxDate:"2026-05-30",
+  onSetYr:noop, availableYears:[2025, 2026],
   liabilities:[{ id:"liab_x", name:"Home Loan", loanClass:"mortgage", initialPrincipal:400000, amortizationYears:25, annualInterestRate:5, paymentFrequency:"monthly", startDate:"2024-01-01" }],
   impulseItems:[], onSetImpulse:noop,
-}}, ["net worth", "ZyncBot", "Insights", "In My Pocket Today", "Savings rate", "6-month trend", "mirror", "Liabilities", "Home Loan", "Impulse buffer"]);
+}}, ["net worth", "ZyncBot", "Insights", "In My Pocket Today", "Savings rate", "6-month trend", "₹", "year to date", "Liabilities", "Home Loan", "Impulse buffer"]);
 
 check("SaveTab", { Comp: SaveTab, props: {
   portSum, fC, fS, yr:2026, mo:4, data, cats, lims,

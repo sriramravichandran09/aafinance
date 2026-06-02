@@ -420,6 +420,21 @@ VITE_GOOGLE_WEB_CLIENT_ID=000000-yyyyyy.apps.googleusercontent.com
 
 ---
 
+## Changelog — v2026.06.02.0900 (Multi-prepayment fix · net-worth recalc · Pulse year dropdown · portfolio + Vault polish)
+
+- **Multi-prepayment bug fixed (root cause).** `elapsedPeriod()` in BudgetTab used `Date.now()`, so a prepayment logged on the May row and one on the June row both mapped to *today's* period index and collided. It now derives the period from the **edited month** (`ymKey`). Also hardened the persistence dedup in `handlePrepayLiability` to key strictly on calendar month (`ym`) instead of also dropping entries that merely share a `period` — previously saving June erased May. Users can now log N prepayments across different months and each is retained.
+- **Net worth now recalculates from any viewed month.** OverviewTab's cash-in-hand (and the 6-month trend) used `liabilityExpensesForMonth` (date-approximated extras) for past months, so a prepayment recorded in May wasn't reflected when viewing June. Switched to `liabilityDisplayForMonth` (ym-tagged extras) so past-month prepayments flow into net worth regardless of the viewed month.
+- **Pulse YTD card: year is now a dropdown.** The "{year} year to date" label became a `<select>` (built from `availableYears`) that calls `onSetYr`, letting the user switch the viewed year directly from the card.
+- **Portfolio panel text is theme-aware.** The grey-gradient Total Portfolio panel switched from hardcoded `#000` to `var(--tx)` (white in dark, dark in light); P&L sub-tile background uses `color-mix(var(--tx) 9%)` so it reads in both themes.
+- **Add Holding → TFSA/registered contribution now posts reliably.** The contribution basis falls back to `units × current/buy price` when the avg-buy field is blank (was computing buy=0 and posting nothing), and a confirmation toast fires. Sheet still auto-closes after Add Holding.
+- **Vault sections collapsible.** Contributions and Holdings headers now have a rotating-chevron collapse toggle (mirroring Flow's Income/Expense sections), persisted in `aaFamVaultCollapsed`.
+- **Vault dark-mode brightness.** Investment value figures brightened via `color-mix(var(--invest) 78%, #fff)`; the per-row month sub-line uses `color-mix(var(--tx) 70%)` instead of the dull `--tx-mut`.
+- **Smoke test updated**: dropped the stale "mirror" assertion for OverviewTab (the INR-mirror toggle card was removed earlier); now asserts the INR conversion value (`₹`) and the YTD "year to date" label render.
+
+Gate: build ✓ · smoke 4/4 · golden 39/39 · loan-stress 50/50 · check-refs ✓.
+
+---
+
 ## Changelog — v2026.06.02.0700 (App icon refresh: brand-gradient glossy bar chart)
 
 - **App icon redesigned** (`assets/icon.svg`) keeping the bar-chart + dollar identity but on the signature **purple→teal brand gradient** (eased through a violet mid-stop) instead of the old navy backdrop. Anime-gloss treatment: top-left sheen, bottom vignette, rim light, and a glassy highlight on each of the four data bars (distinct blue/coral/amber/green retained). White **$ badge** top-right with a soft glow ring, glyph centered in the circle.
