@@ -24,8 +24,6 @@ export default function OverviewTab({
   showInr, cadInr, onToggleInr, fxDate, liabilities,
   impulseItems, onSetImpulse,
 }) {
-  const baseCur = cfg?.baseCur || "CAD";
-  const convCur = cfg?.convCur || "INR";
   // Currency-mirror helper: returns the converted string only when the mirror toggle is on.
   const inr = (n) => (showInr && cadInr && fI ? fI(n, cadInr) : "");
   // data is already augData_ (current month has liability EMIs merged in by App.jsx).
@@ -69,10 +67,6 @@ export default function OverviewTab({
   // while keeping the net-worth number centered inside it (Buddy-style).
   const savePct = earn > 0 ? Math.max(0, Math.min(100, (surplus / earn) * 100)) : 0;
 
-  // FX staleness: rate is stale if it wasn't fetched today
-  const today = new Date().toISOString().slice(0, 10);
-  const fxStale = fxDate && fxDate !== today;
-
   // ── Insights (moved here from the Budget tab) ────────────────────────────────
   const now = new Date();
   const isCurMonth = yr === now.getFullYear() && mo === now.getMonth();
@@ -107,15 +101,15 @@ export default function OverviewTab({
         gaugePct={savePct}
         innerIcon="💎"
         bigNumber={fC(netWorth)}
-        smallBottomLabel={`As of ${MONTHS_FULL[mo]} ${yr}`}
+        smallBottomLabel={inr(netWorth) ? `${inr(netWorth)} · As of ${MONTHS_FULL[mo]} ${yr}` : `As of ${MONTHS_FULL[mo]} ${yr}`}
       />
 
       {/* Quick stats grid — labelled with the viewed month so it's clear which period it is */}
       <div style={{ padding:"16px 16px 0", display:"grid", gridTemplateColumns:"1fr 1fr", gap:12 }}>
-        <StatTile label={`${MONTHS_FULL[mo]} income`}  value={fC(earn)} color="var(--income)"  onClick={() => onGoTab("budget")} />
-        <StatTile label={`${MONTHS_FULL[mo]} spent`}   value={fC(exp)}  color="var(--expense)" onClick={() => onGoTab("budget")} />
-        <StatTile label={`Invested in ${MONTHS_FULL[mo]}`} value={fC(inv)} color="var(--invest)"  onClick={() => onGoTab("save")} />
-        <StatTile label={surplus >= 0 ? "Surplus" : "Deficit"} value={fC(Math.abs(surplus))} color={surplus >= 0 ? "var(--balance)" : "var(--expense)"} onClick={() => onGoTab("budget")} />
+        <StatTile label={`${MONTHS_FULL[mo]} income`}  value={fC(earn)} sub={inr(earn)} color="var(--income)"  onClick={() => onGoTab("budget")} />
+        <StatTile label={`${MONTHS_FULL[mo]} spent`}   value={fC(exp)}  sub={inr(exp)}  color="var(--expense)" onClick={() => onGoTab("budget")} />
+        <StatTile label={`Invested in ${MONTHS_FULL[mo]}`} value={fC(inv)} sub={inr(inv)} color="var(--invest)"  onClick={() => onGoTab("save")} />
+        <StatTile label={surplus >= 0 ? "Surplus" : "Deficit"} value={fC(Math.abs(surplus))} sub={inr(Math.abs(surplus))} color={surplus >= 0 ? "var(--balance)" : "var(--expense)"} onClick={() => onGoTab("budget")} />
       </div>
 
       {/* YTD summary — income / expense / invested for the year so far, with a mini bar chart */}
@@ -239,25 +233,6 @@ export default function OverviewTab({
       {onSetImpulse && (
         <div style={{ padding:"12px 16px 0" }}>
           <DopamineBuffer items={impulseItems || []} onSetItems={onSetImpulse} fC={fC} monthlyIncome={earn} avgDailySpend={daysElapsed > 0 ? exp / daysElapsed : exp} />
-        </div>
-      )}
-
-      {/* FX Mirror quick toggle */}
-      {onToggleInr && (
-        <div style={{ margin:"0 16px 12px", display:"flex", alignItems:"center", justifyContent:"space-between", padding:"10px 14px", background:"var(--bg-1)", borderRadius:"var(--r-card)" }}>
-          <div>
-            <div style={{ fontSize:12, fontWeight:700, color:"var(--tx)" }}>{convCur} mirror</div>
-            {cadInr ? (
-              <div style={{ fontSize:10, color: fxStale ? "#e8a530" : "var(--tx-mut)", fontWeight:600, marginTop:2 }}>
-                {fxStale ? "⚠ stale · " : ""}1 {baseCur} = {cadInr.toFixed(2)} {convCur}{fxDate && !fxStale ? " · live" : ""}
-              </div>
-            ) : (
-              <div style={{ fontSize:10, color:"var(--tx-mut)", marginTop:2 }}>Rate not loaded — open Hub → Settings</div>
-            )}
-          </div>
-          <div onClick={onToggleInr} style={{ width:44, height:24, borderRadius:12, background: showInr ? "var(--acc-overview)" : "var(--bg-3)", cursor:"pointer", position:"relative", transition:"background .2s", flexShrink:0 }}>
-            <div style={{ position:"absolute", top:2, left: showInr ? 22 : 2, width:20, height:20, borderRadius:10, background:"#fff", boxShadow:"0 1px 4px rgba(0,0,0,.3)", transition:"left .2s" }} />
-          </div>
         </div>
       )}
 

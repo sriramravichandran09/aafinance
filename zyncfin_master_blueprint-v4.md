@@ -420,6 +420,16 @@ VITE_GOOGLE_WEB_CLIENT_ID=000000-yyyyyy.apps.googleusercontent.com
 
 ---
 
+## Changelog — v2026.06.01.1600 (Pulse INR mirror correction · black portfolio-panel text)
+
+- **Pulse INR mirror restored where it belongs.** Reverted the blanket removal: the net-worth hero subline and the four stat tiles (income / spent / invested / surplus) again show the converted (INR) value as a `sub`, but **only** when the Hub currency-conversion toggle is on (`showInr && cadInr`). The earlier change had wrongly stripped the conversion values themselves.
+- **Removed the standalone "INR mirror" toggle card** from the bottom of Pulse (the row with the enable switch). Currency conversion is now driven solely from Hub → Settings; Pulse just reflects the active state. Dropped the now-dead `baseCur`/`convCur`/`fxStale`/`fxDate` locals tied to that card.
+- **Total Portfolio panel text → black.** The grey-gradient summary panel ("Total Portfolio" label + total value) now uses `color:#000`; the P&L sub-tiles keep their green/coral accents.
+
+Gate: build ✓.
+
+---
+
 ## Changelog — v2026.06.01.1400 (Cel-shaded anime icon set · liability edit prefill · Pulse YTD card + month labels · contribution-account dropdown · neutral portfolio panel)
 
 - **Cel-shaded anime icon system.** New `src/components/CatIcon.jsx` — 40 vector glyphs (white ink-outline + flat fill + one cel shadow band) covering every icon code and named category. `orb.js` gains `catIconId()` (name-keyword → glyph id, mirroring `catEmoji`). Wired into Flow rows, Vault rows, and the Add-Category picker. Glyphs keep the orb colour so grouping still reads. Preview generators: `scripts/gen-icon-gallery.mjs` → `design/icon-gallery.html`; style chooser at `design/icon-style-samples.html`.

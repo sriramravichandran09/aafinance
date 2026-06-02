@@ -1,51 +1,91 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
   <defs>
-    <!-- Deep brand backdrop so the bars (and white space) read with less empty margin -->
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0d1b2e"/>
-      <stop offset="100%" stop-color="#060a14"/>
+    <!-- Signature brand backdrop: purple (acc-overview #9b7ff4) to teal (acc-budget #14b8a6),
+         eased through a violet mid-stop for the anime-soft gradient look. -->
+    <linearGradient id="bg" x1="6%" y1="2%" x2="96%" y2="100%">
+      <stop offset="0%"   stop-color="#a98cff"/>
+      <stop offset="44%"  stop-color="#7b6ef0"/>
+      <stop offset="100%" stop-color="#14b8a6"/>
     </linearGradient>
+
+    <!-- Glossy top-left sheen + bottom vignette so the tile feels like lit glass. -->
+    <radialGradient id="sheen" cx="26%" cy="18%" r="72%">
+      <stop offset="0%"  stop-color="#ffffff" stop-opacity="0.38"/>
+      <stop offset="40%" stop-color="#ffffff" stop-opacity="0.08"/>
+      <stop offset="72%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vignette" cx="80%" cy="94%" r="82%">
+      <stop offset="0%"  stop-color="#03332f" stop-opacity="0.28"/>
+      <stop offset="60%" stop-color="#03332f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%"  stop-color="#ffffff" stop-opacity="0.5"/>
+      <stop offset="13%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- The four data bars keep their distinct colours; each gets a top-light gloss. -->
     <linearGradient id="bar1" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#5aa0ff"/>
-      <stop offset="100%" stop-color="#1a73e8"/>
+      <stop offset="0%" stop-color="#8fc2ff"/><stop offset="100%" stop-color="#2f7ff0"/>
     </linearGradient>
     <linearGradient id="bar2" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#ff6b5e"/>
-      <stop offset="100%" stop-color="#d62d20"/>
+      <stop offset="0%" stop-color="#ff948a"/><stop offset="100%" stop-color="#e23b2e"/>
     </linearGradient>
     <linearGradient id="bar3" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#ffd24d"/>
-      <stop offset="100%" stop-color="#f6a609"/>
+      <stop offset="0%" stop-color="#ffe07a"/><stop offset="100%" stop-color="#f6a609"/>
     </linearGradient>
     <linearGradient id="bar4" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#52d680"/>
-      <stop offset="100%" stop-color="#1e9e48"/>
+      <stop offset="0%" stop-color="#79e89c"/><stop offset="100%" stop-color="#19a64d"/>
     </linearGradient>
-    <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur in="SourceAlpha" stdDeviation="14"/>
-      <feOffset dx="0" dy="10" result="offsetblur"/>
-      <feComponentTransfer><feFuncA type="linear" slope="0.30"/></feComponentTransfer>
+
+    <!-- Glassy highlight overlay painted on the upper third of every bar. -->
+    <linearGradient id="barGloss" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%"  stop-color="#ffffff" stop-opacity="0.55"/>
+      <stop offset="55%" stop-color="#ffffff" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+
+    <filter id="softShadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="16"/>
+      <feOffset dx="0" dy="14" result="b"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.32"/></feComponentTransfer>
       <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
   </defs>
 
-  <!-- Rounded square background -->
+  <!-- Brand-gradient rounded square (iOS squircle radius). -->
   <rect width="1024" height="1024" rx="224" ry="224" fill="url(#bg)"/>
+  <rect width="1024" height="1024" rx="224" ry="224" fill="url(#vignette)"/>
+  <rect width="1024" height="1024" rx="224" ry="224" fill="url(#sheen)"/>
 
-  <!-- Bar chart group — wider bars, minimal gaps (24px), pushed to fill the canvas so there's
-       far less empty whitespace. Shared baseline at y=812, ascending heights. -->
+  <!-- Ascending bar chart — shared baseline at y=812, chunky rounded bars, minimal gaps. -->
   <g filter="url(#softShadow)">
-    <rect x="150" y="512" width="172" height="300" rx="40" ry="40" fill="url(#bar1)"/>
-    <rect x="346" y="392" width="172" height="420" rx="40" ry="40" fill="url(#bar2)"/>
-    <rect x="542" y="272" width="172" height="540" rx="40" ry="40" fill="url(#bar3)"/>
-    <rect x="738" y="152" width="172" height="660" rx="40" ry="40" fill="url(#bar4)"/>
+    <g>
+      <rect x="150" y="512" width="172" height="300" rx="44" ry="44" fill="url(#bar1)"/>
+      <rect x="150" y="512" width="172" height="300" rx="44" ry="44" fill="url(#barGloss)"/>
+    </g>
+    <g>
+      <rect x="346" y="392" width="172" height="420" rx="44" ry="44" fill="url(#bar2)"/>
+      <rect x="346" y="392" width="172" height="420" rx="44" ry="44" fill="url(#barGloss)"/>
+    </g>
+    <g>
+      <rect x="542" y="272" width="172" height="540" rx="44" ry="44" fill="url(#bar3)"/>
+      <rect x="542" y="272" width="172" height="540" rx="44" ry="44" fill="url(#barGloss)"/>
+    </g>
+    <g>
+      <rect x="738" y="152" width="172" height="660" rx="44" ry="44" fill="url(#bar4)"/>
+      <rect x="738" y="152" width="172" height="660" rx="44" ry="44" fill="url(#barGloss)"/>
+    </g>
   </g>
 
-  <!-- Dollar badge anchored on the tallest bar, slightly larger -->
+  <!-- White $ badge anchored on the tallest bar, with a soft glow ring. -->
   <g transform="translate(824 196)">
+    <circle cx="0" cy="0" r="150" fill="#ffffff" opacity="0.18"/>
     <circle cx="0" cy="0" r="128" fill="#ffffff" filter="url(#softShadow)"/>
-    <text x="0" y="0" font-family="-apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif"
-      font-size="186" font-weight="900" fill="#1e9e48"
-      text-anchor="middle" dominant-baseline="central">$</text>
+    <text x="0" y="60" font-family="-apple-system, 'SF Pro Display', 'Helvetica Neue', Arial, sans-serif"
+      font-size="172" font-weight="900" fill="#19a64d"
+      text-anchor="middle">$</text>
   </g>
+
+  <!-- Top edge rim light to finish the glossy look. -->
+  <rect width="1024" height="1024" rx="224" ry="224" fill="url(#rim)"/>
 </svg>

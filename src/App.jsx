@@ -42,7 +42,7 @@ const PK_USER   = (email, ws) => `aaFamPort6_${email}${wsSuffix(ws)}`;
 const LIMK_USER = (email, ws) => `aaFamLims6_${email}${wsSuffix(ws)}`;
 const CK_USER   = (email, ws) => `aaFamCfg6_${email}${wsSuffix(ws)}`;
 const PLANK_USER = (email, ws) => `aaFamPlan6_${email}${wsSuffix(ws)}`;
-const APP_VERSION = "2026.06.02.0105";
+const APP_VERSION = "2026.06.02.1101";
 
 // ─── AURORA design tokens (ZyncFin 2.0) ───────────────────────────────────────
 // Per-section accents drive the gradient hero color. CSS vars are injected at
@@ -1791,7 +1791,7 @@ function _PortfolioTabImpl({ port, portSum, cadInr, showInr, onSetPort, livePric
   return (
     <div>
       {/* Summary — Aurora gradient panel (full-bleed feel, matches the tab hero) */}
-      <div style={{ margin:"0 16px 12px", padding:"18px 20px", borderRadius:"var(--r-card)", color:"#fff",
+      <div style={{ margin:"0 16px 12px", padding:"18px 20px", borderRadius:"var(--r-card)", color:"#000",
         background:"linear-gradient(135deg, var(--bg-3), color-mix(in srgb, var(--bg-3) 55%, var(--bg)))",
         border:"1px solid rgba(255,255,255,.06)",
         boxShadow:"0 10px 30px rgba(0,0,0,.35)" }}>
