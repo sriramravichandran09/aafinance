@@ -66,7 +66,7 @@ export default function SaveTab({
       />
 
       {/* YTD stats row */}
-      <div style={{ padding:"0 16px 0", display:"grid", gridTemplateColumns:"1fr 1fr", gap:10, marginTop:"-6px", marginBottom:"4px" }}>
+      <div className="zf-rise" style={{ padding:"0 16px 0", display:"grid", gridTemplateColumns:"1fr 1fr", gap:10, marginTop:"-6px", marginBottom:"4px" }}>
         <div style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", padding:"12px 14px" }}>
           <div style={{ fontSize:10, fontWeight:700, letterSpacing:1.1, textTransform:"uppercase", color:"var(--tx-mut)", marginBottom:4 }}>YTD Contributed</div>
           <div style={{ fontSize:18, fontWeight:800, color:"color-mix(in srgb, var(--invest) 78%, #fff)" }}>{fC(ytdTotal)}</div>
@@ -85,7 +85,7 @@ export default function SaveTab({
         </div>
       </div>
 
-      <div style={{ padding:"16px 16px 0" }}>
+      <div className="zf-rise" style={{ padding:"16px 16px 0", animationDelay:".08s" }}>
         <div
           onClick={() => tapLight() || toggleCollapse("contrib")}
           style={{ display:"flex", justifyContent:"space-between", alignItems:"center", padding:"0 4px 8px", cursor:"pointer" }}

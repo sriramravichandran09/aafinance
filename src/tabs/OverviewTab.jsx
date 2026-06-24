@@ -108,7 +108,7 @@ export default function OverviewTab({
       />
 
       {/* Quick stats grid — labelled with the viewed month so it's clear which period it is */}
-      <div style={{ padding:"16px 16px 0", display:"grid", gridTemplateColumns:"1fr 1fr", gap:12 }}>
+      <div className="zf-rise" style={{ padding:"16px 16px 0", display:"grid", gridTemplateColumns:"1fr 1fr", gap:12 }}>
         <StatTile label={`${MONTHS_FULL[mo]} income`}  value={fC(earn)} sub={inr(earn)} color="var(--income)"  onClick={() => onGoTab("budget")} />
         <StatTile label={`${MONTHS_FULL[mo]} spent`}   value={fC(exp)}  sub={inr(exp)}  color="var(--expense)" onClick={() => onGoTab("budget")} />
         <StatTile label={`Invested in ${MONTHS_FULL[mo]}`} value={fC(inv)} sub={inr(inv)} color="var(--invest)"  onClick={() => onGoTab("save")} />
@@ -116,8 +116,8 @@ export default function OverviewTab({
       </div>
 
       {/* YTD summary — income / expense / invested for the year so far, with a mini bar chart */}
-      <div style={{ padding:"16px 16px 0" }}>
-        <div style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", padding:"16px 18px" }}>
+      <div className="zf-rise" style={{ padding:"16px 16px 0", animationDelay:".06s" }}>
+        <div style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", padding:"16px 18px", border:"1px solid var(--bg-2)" }}>
           <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:14 }}>
             <div style={{ display:"flex", alignItems:"center", gap:6 }}>
               {onSetYr && availableYears.length > 0 ? (
@@ -158,8 +158,8 @@ export default function OverviewTab({
                       <span style={{ fontSize:12, fontWeight:600, color:"var(--tx-mut)" }}>{label}</span>
                       <span style={{ fontSize:13, fontWeight:800, color:"var(--tx)" }}>{fC(val)}</span>
                     </div>
-                    <div style={{ height:7, background:"var(--bg-3)", borderRadius:4, overflow:"hidden" }}>
-                      <div style={{ width:`${Math.round((val / max) * 100)}%`, height:"100%", background:color, borderRadius:4 }} />
+                    <div style={{ height:6, background:"var(--bg-3)", borderRadius:6, overflow:"hidden" }}>
+                      <div style={{ width:`${Math.round((val / max) * 100)}%`, height:"100%", background:`linear-gradient(90deg, ${color}, color-mix(in srgb, ${color} 70%, #fff))`, borderRadius:6, transition:"width .4s cubic-bezier(.22,.61,.36,1)" }} />
                     </div>
                   </div>
                 ))}
@@ -171,16 +171,24 @@ export default function OverviewTab({
 
       {/* Portfolio glance */}
       {port && port.length > 0 && (
-        <div onClick={() => onGoTab("save")} style={{ margin:"16px", padding:"16px 18px", background:"var(--bg-1)", borderRadius:"var(--r-card)", cursor:"pointer" }}>
+        <div onClick={() => onGoTab("save")} className="zf-press zf-rise" style={{ margin:"16px", padding:"16px 18px", background:"var(--bg-1)", borderRadius:"var(--r-card)", cursor:"pointer", animationDelay:".12s" }}>
           <div style={{ fontSize:11, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color:"var(--tx-mut)", marginBottom:8 }}>Portfolio</div>
-          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline" }}>
+          <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
             <div>
-              <div style={{ fontSize:24, fontWeight:900, color:"var(--tx)" }}>{fC(portSum.mv)}</div>
-              <div style={{ fontSize:12, color: portSum.profit >= 0 ? "var(--income)" : "var(--expense)", fontWeight:600, marginTop:2 }}>
-                {portSum.profit >= 0 ? "▲" : "▼"} {fC(Math.abs(portSum.profit))} ({Math.abs(portSum.pct).toFixed(1)}%)
+              <div style={{ fontSize:26, fontWeight:900, color:"var(--tx)", letterSpacing:"-.4px" }}>{fC(portSum.mv)}</div>
+              <div style={{ display:"flex", alignItems:"center", gap:6, marginTop:4 }}>
+                <span style={{
+                  display:"inline-flex", alignItems:"center", gap:3,
+                  background: portSum.profit >= 0 ? "color-mix(in srgb, var(--income) 15%, transparent)" : "color-mix(in srgb, var(--expense) 15%, transparent)",
+                  color: portSum.profit >= 0 ? "var(--income)" : "var(--expense)",
+                  borderRadius:"var(--r-pill)", padding:"3px 8px",
+                  fontSize:11, fontWeight:800,
+                }}>
+                  {portSum.profit >= 0 ? "▲" : "▼"} {fC(Math.abs(portSum.profit))} ({Math.abs(portSum.pct).toFixed(1)}%)
+                </span>
               </div>
             </div>
-            <div style={{ fontSize:11, color:"var(--tx-mut)", fontWeight:600 }}>{port.length} holding{port.length === 1 ? "" : "s"} ›</div>
+            <div style={{ fontSize:12, color:"var(--tx-mut)", fontWeight:600 }}>{port.length} holding{port.length === 1 ? "" : "s"} ›</div>
           </div>
         </div>
       )}
@@ -193,7 +201,7 @@ export default function OverviewTab({
         });
         const totalBal = rows.reduce((s, r) => s + r.st.balanceNow, 0);
         return (
-          <div onClick={() => onGoTab("budget")} style={{ margin:"16px", padding:"16px 18px", background:"var(--bg-1)", borderRadius:"var(--r-card)", cursor:"pointer" }}>
+          <div onClick={() => onGoTab("budget")} className="zf-press zf-rise" style={{ margin:"16px", padding:"16px 18px", background:"var(--bg-1)", borderRadius:"var(--r-card)", cursor:"pointer", animationDelay:".18s" }}>
             <div style={{ display:"flex", justifyContent:"space-between", alignItems:"baseline", marginBottom:10 }}>
               <div style={{ fontSize:11, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color:"var(--tx-mut)" }}>Liabilities</div>
               <div style={{ textAlign:"right" }}>
@@ -222,27 +230,29 @@ export default function OverviewTab({
       })()}
 
       {/* Insights */}
-      <div style={{ padding:"0 16px" }}>
-        <div style={{ fontSize:12, fontWeight:800, letterSpacing:1, textTransform:"uppercase", color:"var(--tx-mut)", padding:"4px 4px 10px" }}>Insights</div>
+      <div className="zf-rise" style={{ padding:"0 16px", animationDelay:".24s" }}>
+        <div style={{ fontSize:11, fontWeight:800, letterSpacing:1.2, textTransform:"uppercase", color:"var(--tx-mut)", padding:"4px 4px 10px" }}>Insights</div>
 
         <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12, marginBottom:12 }}>
-          <div style={{ background:"linear-gradient(135deg, var(--acc-overview), color-mix(in srgb, var(--acc-overview) 55%, var(--bg)))", borderRadius:"var(--r-card)", padding:"14px 16px", color:"#fff" }}>
-            <div style={{ fontSize:10, fontWeight:700, letterSpacing:1, textTransform:"uppercase", opacity:.85, marginBottom:6 }}>In My Pocket Today</div>
-            <div style={{ fontSize:22, fontWeight:900 }}>{fC(dailyLeft)}</div>
-            <div style={{ fontSize:10, fontWeight:600, opacity:.85, marginTop:3 }}>
+          <div style={{ background:"linear-gradient(135deg, var(--acc-overview), color-mix(in srgb, var(--acc-overview) 45%, var(--bg)))", borderRadius:"var(--r-card)", padding:"16px", color:"#fff", boxShadow:"0 4px 20px color-mix(in srgb, var(--acc-overview) 30%, transparent)" }}>
+            <div style={{ fontSize:9, fontWeight:800, letterSpacing:1.1, textTransform:"uppercase", opacity:.8, marginBottom:8 }}>In My Pocket Today</div>
+            <div style={{ fontSize:24, fontWeight:900, letterSpacing:"-.5px" }}>{fC(dailyLeft)}</div>
+            <div style={{ fontSize:10, fontWeight:600, opacity:.8, marginTop:5 }}>
               {daysLeft > 0 ? `${daysLeft}d left · ${fC(surplus)} surplus` : "month ended"}
             </div>
           </div>
-          <div style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", padding:"14px 16px" }}>
-            <div style={{ fontSize:10, fontWeight:700, letterSpacing:1, textTransform:"uppercase", color:"var(--tx-mut)", marginBottom:6 }}>Savings rate</div>
-            <div style={{ fontSize:22, fontWeight:900, color: savRate >= 20 ? "var(--balance)" : "var(--tx)" }}>{savRate}%</div>
-            <div style={{ fontSize:10, fontWeight:600, color:"var(--tx-mut)", marginTop:3 }}>{savRate >= 20 ? "✅ on track" : "target ≥ 20%"}</div>
+          <div style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", padding:"16px", border:"1px solid var(--bg-2)" }}>
+            <div style={{ fontSize:9, fontWeight:800, letterSpacing:1.1, textTransform:"uppercase", color:"var(--tx-mut)", marginBottom:8 }}>Savings rate</div>
+            <div style={{ fontSize:24, fontWeight:900, letterSpacing:"-.5px", color: savRate >= 20 ? "var(--balance)" : savRate >= 10 ? "var(--invest)" : "var(--expense)" }}>{savRate}%</div>
+            <div style={{ fontSize:10, fontWeight:600, color:"var(--tx-mut)", marginTop:5 }}>
+              {savRate >= 20 ? "🎯 on track" : savRate >= 10 ? "📈 getting there" : "target ≥ 20%"}
+            </div>
           </div>
         </div>
 
         {BarChartSVG && (
-          <div style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", padding:"14px 12px" }}>
-            <div style={{ fontSize:10, fontWeight:700, letterSpacing:1, textTransform:"uppercase", color:"var(--tx-mut)", marginBottom:6, padding:"0 4px" }}>6-month trend</div>
+          <div style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", padding:"16px 12px", border:"1px solid var(--bg-2)" }}>
+            <div style={{ fontSize:10, fontWeight:700, letterSpacing:1, textTransform:"uppercase", color:"var(--tx-mut)", marginBottom:8, padding:"0 4px" }}>6-month trend</div>
             <BarChartSVG data={trend} height={170} fmtY={fS} fmtT={fC} series={[
               { key:"Income",   color:"var(--income)"  },
               { key:"Expense",  color:"var(--expense)" },
@@ -261,14 +271,17 @@ export default function OverviewTab({
       )}
 
       {/* ZyncBot launcher — pinned to the baseline, after the analytics charts */}
-      <div onClick={onOpenChat} style={{ margin:"16px", padding:"16px 18px", background:"linear-gradient(135deg, #f6c343, #d99815)", borderRadius:"var(--r-card)", color:"#3a2a05", cursor:"pointer", boxShadow:"0 8px 24px rgba(217,152,21,.28)" }}>
-        <div style={{ fontSize:11, fontWeight:800, letterSpacing:1.4, textTransform:"uppercase", opacity:.75, marginBottom:6 }}>$ Ask ZyncBot</div>
-        <div style={{ fontSize:14, fontWeight:700, lineHeight:1.5 }}>
-          "How am I doing?" · "Net worth" · "Can I afford 500?" · "Max out RRSP"
+      <div onClick={onOpenChat} className="zf-press zf-rise" style={{ margin:"16px", padding:"18px 20px", background:"linear-gradient(135deg, #f6c343 0%, #e8a800 60%, #c78a00 100%)", borderRadius:"var(--r-card)", color:"#2a1d00", cursor:"pointer", boxShadow:"0 8px 32px rgba(217,152,21,.35)", animationDelay:".30s" }}>
+        <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:8 }}>
+          <div style={{ fontSize:22, lineHeight:1 }}>🤖</div>
+          <div style={{ fontSize:11, fontWeight:900, letterSpacing:1.5, textTransform:"uppercase", opacity:.7 }}>Ask ZyncBot</div>
         </div>
-        <div style={{ marginTop:10, display:"flex", flexWrap:"wrap", gap:6 }}>
+        <div style={{ fontSize:13, fontWeight:700, lineHeight:1.55, opacity:.85 }}>
+          "How am I doing?" · "Net worth" · "Can I afford $500?" · "Max out RRSP"
+        </div>
+        <div style={{ marginTop:12, display:"flex", flexWrap:"wrap", gap:7 }}>
           {["How am I doing?", "Spending trend", "Net worth"].map(q => (
-            <span key={q} style={{ background:"rgba(58,42,5,.14)", borderRadius:"var(--r-pill)", padding:"5px 11px", fontSize:11, fontWeight:700 }}>{q}</span>
+            <span key={q} style={{ background:"rgba(0,0,0,.12)", borderRadius:"var(--r-pill)", padding:"6px 13px", fontSize:11, fontWeight:800 }}>{q}</span>
           ))}
         </div>
       </div>
@@ -278,10 +291,11 @@ export default function OverviewTab({
 
 function StatTile({ label, value, color, onClick, sub }) {
   return (
-    <div onClick={onClick} style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", padding:"14px 16px", cursor:"pointer" }}>
-      <div style={{ fontSize:10, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color:"var(--tx-mut)", marginBottom:6 }}>{label}</div>
-      <div style={{ fontSize:18, fontWeight:800, color }}>{value}</div>
-      {sub && <div style={{ fontSize:10, fontFamily:"monospace", color:"var(--tx-mut)", marginTop:2 }}>{sub}</div>}
+    <div onClick={onClick} className="zf-press" style={{ background:"var(--bg-1)", borderRadius:"var(--r-card)", padding:"14px 16px", cursor:"pointer", position:"relative", overflow:"hidden", border:"1px solid var(--bg-2)" }}>
+      <div style={{ position:"absolute", top:0, left:0, right:0, height:3, background:`linear-gradient(90deg, ${color}, color-mix(in srgb, ${color} 40%, transparent))`, borderRadius:"var(--r-card) var(--r-card) 0 0" }} />
+      <div style={{ fontSize:10, fontWeight:700, letterSpacing:1.2, textTransform:"uppercase", color:"var(--tx-mut)", marginBottom:6, marginTop:4 }}>{label}</div>
+      <div style={{ fontSize:19, fontWeight:900, color, letterSpacing:"-.3px" }}>{value}</div>
+      {sub && <div style={{ fontSize:10, fontFamily:"monospace", color:"var(--tx-mut)", marginTop:3 }}>{sub}</div>}
     </div>
   );
 }

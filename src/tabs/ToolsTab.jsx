@@ -51,8 +51,8 @@ export default function ToolsTab({
 
       <div style={{ padding:"16px" }}>
         <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12 }}>
-          {TILES.map(t => (
-            <TileCard key={t.key} tile={t} onTap={() => handleTile(t)} />
+          {TILES.map((t, i) => (
+            <TileCard key={t.key} tile={t} onTap={() => handleTile(t)} delay={i * 0.05} />
           ))}
         </div>
       </div>
@@ -77,31 +77,33 @@ export default function ToolsTab({
 }
 
 // ── Single tile card ──────────────────────────────────────────────────────────
-function TileCard({ tile: t, onTap }) {
+function TileCard({ tile: t, onTap, delay = 0 }) {
   return (
-    <div onClick={onTap} style={{
-      background: "rgba(255,255,255,.04)",
-      backdropFilter: "blur(16px)",
-      WebkitBackdropFilter: "blur(16px)",
-      border: "1px solid rgba(255,255,255,.08)",
+    <div onClick={onTap} className="zf-press zf-rise" style={{
+      background: "var(--bg-1)",
+      border: "1px solid var(--bg-2)",
       borderRadius: "var(--r-tile)", padding: "16px", cursor: "pointer",
-      position: "relative", transition: "background .15s",
+      position: "relative",
+      animationDelay: `${delay}s`,
     }}>
       {/* State dot for in-place toggles */}
       {t.action === "toggleBio" && (
         <div style={{
-          position:"absolute", top:14, right:14, width:9, height:9,
-          borderRadius:"50%", background: t.on ? "var(--balance)" : "var(--tx-dim)",
+          position:"absolute", top:14, right:14, width:10, height:10,
+          borderRadius:"50%",
+          background: t.on ? "var(--balance)" : "var(--tx-dim)",
+          boxShadow: t.on ? "0 0 8px var(--balance)" : "none",
         }} />
       )}
       <div style={{
-        width:48, height:48, borderRadius:14,
+        width:46, height:46, borderRadius:13,
         display:"flex", alignItems:"center", justifyContent:"center",
-        background: t.color, fontSize:22, marginBottom:10,
-        boxShadow: `0 6px 16px color-mix(in srgb, ${t.color} 40%, transparent)`,
+        background: `color-mix(in srgb, ${t.color} 22%, var(--bg-2))`,
+        fontSize:22, marginBottom:12,
+        border: `1px solid color-mix(in srgb, ${t.color} 35%, transparent)`,
       }}>{t.icon}</div>
-      <div style={{ fontSize:14, fontWeight:700, color:"var(--tx)", marginBottom:2 }}>{t.title}</div>
-      <div style={{ fontSize:11, color:"var(--tx-mut)", lineHeight:1.45 }}>{t.desc}</div>
+      <div style={{ fontSize:14, fontWeight:700, color:"var(--tx)", marginBottom:3 }}>{t.title}</div>
+      <div style={{ fontSize:11, color:"var(--tx-mut)", lineHeight:1.5 }}>{t.desc}</div>
     </div>
   );
 }
