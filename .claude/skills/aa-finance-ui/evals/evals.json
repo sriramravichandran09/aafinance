@@ -1,0 +1,73 @@
+{
+  "skill_name": "aa-finance-ui",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Add a 'Daily Burn Rate' card to the OverviewTab in the aa-finance app. It should show how much money is left to spend per day for the rest of the month, styled to match the existing card design.",
+      "expected_output": "A new card added to src/tabs/OverviewTab.jsx using --bg-1 background, --r-card border radius, --acc-overview accent color, zf-rise animation class, and computing burn = surplus / remainingDays. Uses CSS vars for all colors, not hardcoded hex.",
+      "files": ["src/tabs/OverviewTab.jsx"],
+      "assertions": [
+        {
+          "name": "uses-css-vars-for-color",
+          "description": "The added code uses CSS custom property references like var(--acc-overview) or var(--tx) rather than hardcoded hex color values for the card's accent or text colors"
+        },
+        {
+          "name": "uses-animation-class",
+          "description": "The new card element has a className that includes a zf-* animation class (e.g., zf-rise or zf-fade)"
+        },
+        {
+          "name": "computes-remaining-days",
+          "description": "The code calculates the remaining days in the month (e.g., daysInMonth - today.getDate()) and divides surplus by that value to produce a daily burn rate"
+        },
+        {
+          "name": "uses-card-surface-vars",
+          "description": "The card background uses var(--bg-1) and border-radius uses var(--r-card), not hardcoded equivalents"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "The Budget tab in the aa-finance app feels a bit plain. Add a subtle colored top border to each category row that matches the orb color of the category, to give it more visual character.",
+      "expected_output": "Edit src/budget/BudgetTab.jsx to add a borderTop or borderLeft style on category rows using the orb color (from orbColor() or --orb-* vars). Should not break existing press/tap behavior, and still uses zf-press class.",
+      "files": ["src/budget/BudgetTab.jsx"],
+      "assertions": [
+        {
+          "name": "uses-orb-color-for-border",
+          "description": "The border style on category rows references the category's orb color dynamically (via orbColor() call or --orb-* CSS var), not a single static color applied to all rows"
+        },
+        {
+          "name": "border-style-present",
+          "description": "A borderLeft or borderTop property is added to category row elements in BudgetTab.jsx"
+        },
+        {
+          "name": "preserves-zf-press",
+          "description": "The zf-press className on category row elements is still present in the output (not accidentally removed during the edit)"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "I want to add a 'Quick Add' floating action button to the aa-finance OverviewTab that opens a bottom sheet where the user can log a quick expense. Style it with the app's design system.",
+      "expected_output": "Adds a FAB (position: fixed, bottom + safe-area, --acc-overview color, zf-pop animation, >=44px touch target) and a bottom sheet (zf-sheet animation, backdrop, --bg-1 background, safe-area padding, backdrop dismiss). State managed with useState in OverviewTab.jsx. Uses CSS vars throughout.",
+      "files": ["src/tabs/OverviewTab.jsx"],
+      "assertions": [
+        {
+          "name": "fab-uses-css-vars",
+          "description": "The FAB button styling uses CSS var tokens (e.g., var(--acc-overview)) rather than hardcoded color values"
+        },
+        {
+          "name": "sheet-uses-zf-sheet-class",
+          "description": "The bottom sheet wrapper element has className containing zf-sheet"
+        },
+        {
+          "name": "uses-safe-area-inset",
+          "description": "The FAB or sheet bottom padding includes env(safe-area-inset-bottom) for iOS safe area support"
+        },
+        {
+          "name": "no-new-props-added",
+          "description": "The component's export default function signature is unchanged — new state is managed internally with useState, no new props were added to the function parameters"
+        }
+      ]
+    }
+  ]
+}
